@@ -87,8 +87,10 @@ section.bottom-grid:not(:has(> .panel:not([hidden]))) {
   white-space: nowrap;
 }
 #ewsPanel .ews-tab:first-child {
+  flex-grow: 1.65;
   margin-left: 0;
   border-radius: 8px 0 0 8px;
+  white-space: normal;
 }
 #ewsPanel .ews-tab:last-child {
   border-radius: 0 8px 8px 0;
@@ -96,6 +98,20 @@ section.bottom-grid:not(:has(> .panel:not([hidden]))) {
 #ewsPanel .ews-tab[aria-selected='true'] {
   position: relative;
   z-index: 1;
+}
+#ewsPanel .ews-tab[data-map-visible]::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 4px;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+  vertical-align: 1px;
+}
+#ewsPanel .ews-tab[data-map-visible='true']::after {
+  border-color: var(--cyan);
+  background: var(--cyan);
 }
 #ewsPanel .ews-tab:focus-visible {
   z-index: 2;

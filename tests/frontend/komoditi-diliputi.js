@@ -1,5 +1,5 @@
 // Senarai putih komoditi (config/komoditi-diliputi.json) pada kedua-dua tab: Pemantauan (Komoditi 17 jenis, Varieti
-// lata, pasangan tiada data dimatikan) dan Intervensi (penapis sama, bekalan dummy hanya bagi varieti yang dipetakan).
+// lata, pasangan tiada data dimatikan) dan Intervensi (penapis sama, tiada data bekalan).
 // Jalankan dari root: node --no-warnings tests/frontend/komoditi-diliputi.js
 // KOMODITI_SHOTS=<folder> menyimpan tangkapan skrin dikliping (maks 1600x1600) dengan senarai Komoditi/Varieti terbuka.
 const fs = require('node:fs');
@@ -27,7 +27,7 @@ const JENIS = [...new Set(cfg.pasangan.map((p) => p.jenis))].sort((a, b) =>
   a.localeCompare(b, 'ms'),
 );
 const varietiJenis = (j) => cfg.pasangan.filter((p) => p.jenis === j);
-// Teks komoditi/varieti yang bukan dalam senarai (dummy lama dan data lain) tidak boleh muncul dalam penapis.
+// Teks komoditi/varieti yang bukan dalam senarai (data lama dan data lain) tidak boleh muncul dalam penapis.
 const TAK_DILIPUTI = [
   'Ayam Proses Super',
   'Ikan Kembung',
@@ -280,40 +280,23 @@ const TAK_DILIPUTI = [
       idSah.every((n) => labelSah.has(n)),
       [...new Set(idSah.filter((n) => !labelSah.has(n)))],
     );
-    // Bekalan dummy hanya bagi varieti yang dipetakan; selainnya "Tiada data bekalan (dummy)" dan tidak Kritikal
+    // Tiada data bekalan: rekod Intervensi tiada medan `row`/`cls.supply`; tahap hanya daripada status harga
     const bekalan = await ev(() => {
       const r = IV_TEST.recsNow();
-      const tiada = r.filter((x) => x.cls.supply.state === 'tiada');
       return {
         bil: r.length,
-        tiada: tiada.length,
-        alasan: [...new Set(tiada.map((x) => x.cls.supply.reason))],
-        kritikalTanpaBekalan: tiada.filter((x) => x.cls.level === 'kritikal').length,
+        adaRow: r.filter((x) => 'row' in x).length,
+        adaSupply: r.filter((x) => 'supply' in x.cls).length,
+        kritikalTanpaStatus: r.filter(
+          (x) => x.cls.level === 'kritikal' && x.price.statusKongsi !== 'merah',
+        ).length,
         ayamHidup: r.filter((x) => x.commodityId === 'ayam-hidup').length,
-        ayamHidupTiada: r.filter(
-          (x) => x.commodityId === 'ayam-hidup' && x.cls.supply.state === 'tiada',
-        ).length,
-        kulai: r.filter(
-          (x) =>
-            x.commodityId === 'cili-merah-kulai-kulai-hibrid' && x.cls.supply.state !== 'tiada',
-        ).length,
+        kulai: r.filter((x) => x.commodityId === 'cili-merah-kulai-kulai-hibrid').length,
       };
     });
-    ok(
-      'Intervensi: varieti tanpa bekalan dummy = "Tiada data bekalan (dummy)"',
-      bekalan.tiada > 0 && bekalan.alasan.join() === 'Tiada data bekalan (dummy)',
-      bekalan,
-    );
-    ok(
-      'Intervensi: tiada Kritikal tanpa data bekalan',
-      bekalan.kritikalTanpaBekalan === 0,
-      bekalan,
-    );
-    ok(
-      'Intervensi: Ayam Hidup tiada bekalan, Cili Merah Kulai ada bekalan dummy',
-      bekalan.ayamHidup > 0 && bekalan.ayamHidup === bekalan.ayamHidupTiada && bekalan.kulai > 0,
-      bekalan,
-    );
+    ok('Intervensi: rekod tiada medan bekalan (row, cls.supply)', bekalan.bil > 0 && bekalan.adaRow === 0 && bekalan.adaSupply === 0, bekalan);
+    ok('Intervensi: Kritikal hanya bagi status harga merah', bekalan.kritikalTanpaStatus === 0, bekalan);
+    ok('Intervensi: Ayam Hidup dan Cili Merah Kulai wujud', bekalan.ayamHidup > 0 && bekalan.kulai > 0, bekalan);
     await page.close();
   } finally {
     await browser.close();

@@ -1,0 +1,29 @@
+{
+  "versi": 1,
+  "institusi": [
+    {
+      "negeri": "PAHANG",
+      "daerah": "KUANTAN",
+      "nama": "PASAR BORONG KUANTAN",
+      "lat": 3.83,
+      "lon": 103.3,
+      "status": "geokod"
+    },
+    {
+      "negeri": "PAHANG",
+      "daerah": "KUANTAN",
+      "nama": "PASAR BESAR KUANTAN",
+      "lat": 3.81,
+      "lon": 103.32,
+      "status": "anggaran"
+    },
+    {
+      "negeri": "PAHANG",
+      "daerah": "KUANTAN",
+      "nama": "PASAR AWAM UJI",
+      "lat": null,
+      "lon": null,
+      "status": "tiada koordinat"
+    }
+  ]
+}

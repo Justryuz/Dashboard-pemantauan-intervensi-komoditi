@@ -1,6 +1,6 @@
 # Dashboard Pemantauan Intervensi Komoditi
 
-Dashboard pemantauan dan intervensi komoditi FAMA bagi 15 Pusat Operasi (PO). Data cuaca, banjir dan kualiti udara serta senario yang dijana daripadanya ialah data sebenar (MET Malaysia, Open-Meteo, JPS Malaysia, JPS Selangor, JAS MyEQMS) dan berita AI Muse (Google Drive db-curated) ialah data sebenar; selebihnya (harga, stok dll.) ialah data dummy/simulasi. Dashboard ialah alat sokongan keputusan, bukan sistem amaran rasmi.
+Dashboard pemantauan dan intervensi komoditi FAMA bagi 15 Pusat Operasi (PO). Data cuaca, banjir dan kualiti udara serta senario yang dijana daripadanya ialah data sebenar (MET Malaysia, Open-Meteo, JPS Malaysia, JPS Selangor, JAS MyEQMS) dan berita AI Muse (Google Drive db-curated) ialah data sebenar; harga datang daripada DB Harga dan daerah PO daripada pemetaan FIS 2.1, manakala angka logistik PO ialah kapasiti maksimum daripada infografik. Dashboard ialah alat sokongan keputusan, bukan sistem amaran rasmi.
 
 ## Struktur
 
@@ -24,7 +24,7 @@ Dashboard pemantauan dan intervensi komoditi FAMA bagi 15 Pusat Operasi (PO). Da
 │   │   ├── intervensi.js       Tab Intervensi: harga, bekalan, logistik, mobilisasi, margin, AI Muse
 │   │   └── theme-toggle.js     Butang tukar tema
 │   └── data/
-│       └── dashboard-data.js   Data dummy (objek DATA): PO, rekod harga, logistik
+│       └── dashboard-data.js   Data rujukan (objek DATA): PO, logistik infografik; daerah daripada FIS 2.1
 ├── api/                        Pelayan statik + API (server.js) dan folder routes/controllers/services/...
 ├── config/
 │   ├── app.config.js           Konfigurasi sisi pelanggan (gaya peta). Tiada rahsia.
@@ -32,7 +32,7 @@ Dashboard pemantauan dan intervensi komoditi FAMA bagi 15 Pusat Operasi (PO). Da
 ├── data/                       raw/ dan processed/ (diabaikan git)
 ├── docs/                       spesifikasi, rujukan, laporan, pembentangan (.pptx)
 ├── scripts/                    Skrip utiliti
-├── tests/                      api/ (cuaca-api, banjir-api, ipu-api, muse-api, harga-db-unit, harga-db-api), helpers/ (fixture, api-stub), fixtures/ (data contoh JPS/JAS/Muse, harga-db),  frontend/ (smoke, click-all, cuaca, banjir, ipu, muse, ews-ai, filter-bar, ams, startup-csp, harga-pemantauan, harga-intervensi, harga-seragam, snapshot, intervensi-test)
+├── tests/                      api/ (cuaca-api, banjir-api, ipu-api, muse-api, harga-db-unit, harga-db-api), helpers/ (fixture, api-stub), fixtures/ (data contoh ujian JPS/JAS/Muse, harga-db; bukan data dashboard),  frontend/ (smoke, click-all, cuaca, banjir, ipu, muse, ews-ai, filter-bar, ams, startup-csp, harga-pemantauan, harga-intervensi, harga-seragam, snapshot, intervensi-test)
 │                               scripts/ambil-cuaca.js, ambil-banjir.js, ambil-ipu.js, ambil-muse.js, ambil-harga-db.js  Skrip CLI ambil data (npm run cuaca:ambil / banjir:ambil / ipu:ambil / muse:ambil / harga:ambil)
 │                               api/services/cuaca.js, banjir.js, kualiti-udara.js, muse.js, muse-lokasi.js, harga-db.js, harga-db-kira.js, util-rangkaian.js  Pengambil, normalisasi, risiko, senario, cache, berita AI Muse dan harga sebenar
 ├── .env.example                Templat pembolehubah persekitaran
@@ -146,6 +146,11 @@ Komoditi dan varieti yang diliputi Pemantauan dan Intervensi ditetapkan di `conf
 - `DB_HARGA_POLL_JAM`: selang sync harga (lalai 6). `DB_HARGA_AMBANG_JAM`: umur maksimum cache ambang sebelum diambil semula (lalai 24).
 - `DB_HARGA_AUTO`: `0` mematikan sync automatik. `DB_HARGA_EXCLUDE_IDS`: id baris ujian yang dikecualikan (lalai `6912893` hingga `6912897`).
 - `HARGA_RINGKAS_FILE`, `HARGA_AMBANG_FILE`, `HARGA_META_FILE`: lokasi cache (lalai `data/processed/harga-ringkas.json`, `harga-ambang.json`, `harga-meta.json`, diabaikan git).
+- `HARGA_INSTITUSI_FILE`: cache harga ikut institusi (lalai `data/processed/harga-institusi.json`). `INSTITUSI_KOORDINAT_FILE`: koordinat institusi (lalai `config/institusi-koordinat.json`).
+
+**Harga ikut institusi (peta Intervensi).** Setiap sync turut menarik baris BORONG dan RUNCIT bagi 4 minggu ISO terakhir dengan lajur `institusi` ke `harga-institusi.json` (nama `TIADA MAKLUMAT…` diabaikan). `/api/harga?aras=institusi&peringkat=BORONG|RUNCIT` memulangkan satu baris setiap institusi dan komoditi, dengan `institusi`, `lat`, `lon` dan `lokasiStatus`. Status dibanding dengan ambang negeri kerana ambang tiada pada aras institusi. Setiap baris turut membawa `poTambahan` (id PO tambahan yang meliputi daerah itu). Di tab Intervensi, selepas PO utama dipilih, atau petak PO tambahan diklik (institusi dalam daerah seliaannya), mod Bekalan memaparkan pasar borong (BORONG, amaran bila harga turun) dan mod Pasaran memaparkan pasar runcit (RUNCIT); warna penanda = status terburuk komoditi yang lulus penapis, pop-up menyenaraikan 5 komoditi beramaran dahulu (Lihat lagi untuk selebihnya).
+
+**Koordinat institusi.** `config/institusi-koordinat.json` (dalam git) dijana oleh `npm run institusi:geokod` melalui OpenStreetMap Nominatim (1 permintaan sesaat; data © penyumbang OpenStreetMap, ODbL). Status: `geokod` (dijumpai), `kawasan` (padanan kawasan, bukan bangunan), `anggaran` (tidak dijumpai; pusat daerah GeoJSON + ofset 1–3 km), `disahkan` (disunting tangan, tidak ditimpa oleh skrip). Padanan lebih 50 km dari pusat daerah ditolak. Untuk membetulkan lokasi, sunting `lat`/`lon` entri itu dan tukar `status` kepada `disahkan`; `--semula` menjana semula semua entri kecuali `disahkan`.
 
 **Sync.** Pelayan menyegerak semasa permulaan dan setiap 6 jam; `npm run harga:ambil` melakukannya sekali dari terminal dan mencetak ringkasan (tanpa kunci). Setiap larian mengambil baris baharu mengikut `created_at`, menarik semula semua baris bagi tarikh yang tersentuh, dan merekonsiliasi 3 minggu ISO terakhir (baris diubah atau dipadam di sumber turut dikemas kini). Hanya 12 minggu terkini disimpan. PostgREST memulangkan maksimum 1000 baris sehingga data diambil berhalaman (`limit` dan `offset`); tiada agregat atau RPC, jadi pengagregatan dibuat di pelayan. Tamat masa 15 saat, 3 percubaan semula; jika sync gagal, cache terakhir yang baik kekal.
 
@@ -153,7 +158,9 @@ Komoditi dan varieti yang diliputi Pemantauan dan Intervensi ditetapkan di `conf
 
 **Minggu lengkap.** Minggu ISO (Isnin hingga Ahad) lengkap jika Ahadnya jatuh pada atau sebelum tarikh data terkini. Paparan lalai ialah minggu lengkap terkini; minggu semasa yang belum lengkap ditanda `separa` dan statusnya kelabu "Minggu belum lengkap". Pilihan `bulan` memilih minggu lengkap terkini yang Ahadnya dalam bulan itu. Data dianggap `lapuk` jika tarikh terkini lebih 8 hari daripada hari ini.
 
-**Peraturan alarm** (satu objek `AMBANG_ALARM` dalam `api/services/harga-db-kira.js`: `zMerah=2`, `zKuning=1`, `minRekod=8`, `staleHari=8`, `minggu=12`). Mod ditentukan oleh peringkat: Pengeluar = LADANG (alarm bila harga turun), Pengguna = RUNCIT (alarm bila harga naik). BORONG ialah pembanding, sentiasa kelabu.
+**Peraturan alarm** (satu objek `AMBANG_ALARM` dalam `api/services/harga-db-kira.js`: `zMerah=2`, `zKuning=1`, `minRekod=8`, `staleHari=8`, `minggu=12`). Mod ditentukan oleh peringkat: Pengeluar = LADANG (alarm bila harga turun), Pengguna = RUNCIT (alarm bila harga naik). BORONG ialah pembanding (kelabu) kecuali dengan `arah`. Setiap baris membawa `arah` (`naik`/`turun`/`null`).
+
+**Dua arah (`arah=dua`, tab Pemantauan).** Semua peringkat (LADANG, BORONG, RUNCIT) dinilai dalam kedua-dua arah dengan peraturan yang sama, dicerminkan: turun seperti Pengeluar (`-z`, lantai, perubahan turun) dan naik seperti Pengguna (`+z`, siling, perubahan naik). Status = yang terburuk; `arah` = arah yang mencetuskan amaran. Jika kedua-dua arah sama taraf (cth. z naik >= 1 dan turun >= ambang % minggu ini), arah utama peringkat didahulukan (LADANG/BORONG turun, RUNCIT naik) dan sebab arah lain ditambah selepas "juga". `amaranPo` turut membawa `arah` dan `arahSemua`. Status PO, warna peta, KPI dan senarai isu Pemantauan mengira ketiga-tiga peringkat; pop-up memaparkan ▲ naik / ▼ turun. Tab Intervensi kekal satu arah (Bekalan = BORONG `arah=turun`, Pasaran = RUNCIT).
 
 - `z = (harga - mean) / sd` (mean dan sd tahun asas, kebiasaannya 2025; sesetengah kunci jatuh balik ke 2022 hingga 2024). Sah hanya jika `sd > 0` dan `bilangan_rekod >= 8`. Arah: Pengeluar `-z`, Pengguna `+z`.
 - Had dasar: Pengeluar `harga <= floor_warning` (lantai), Pengguna `harga >= ceiling_warning` (siling).
@@ -165,19 +172,20 @@ Komoditi dan varieti yang diliputi Pemantauan dan Intervensi ditetapkan di `conf
 - Pengeluar tanpa data ladang: status kelabu "Tiada harga ladang" dengan `ganti` (harga borong berlabel). Alarm tidak dijana daripada harga ganti.
 
 **Hos di Vercel.** Vercel ialah serverless: tiada penjadual dan sistem fail hanya boleh dibaca. Oleh itu:
+
 - `api/index.js` ialah satu fungsi untuk semua `/api/*` (`vercel.json` rewrite); ia memanggil pengendali `api/server.js`. Cache dibaca daripada `DATA_DIR` (`api/services/laluan-data.js`; lalai `data/processed`).
 - `.github/workflows/vercel-deploy.yml` (setiap jam, setiap push ke `main`, atau manual) menjalankan skrip `*:ambil`, menyalin cache ke `api/_data` dan menjalankan `vercel deploy --prod`. Deployment automatik Git dimatikan (`git.deploymentEnabled: false`) supaya deployment sentiasa ada cache.
 - GitHub Secrets diperlukan: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `DB_HARGA_URL`, `DB_HARGA_PUBLISHABLE_KEY`, `PBI_*` (5) dan `MET_API_TOKEN` (pilihan). `.vercelignore` mengecualikan rahsia, data mentah, ujian dan dokumen.
 - Had: data dikemas kini setiap jam (bukan 30 minit); sejarah amaran banjir JPS bermula semula setiap larian.
-**Harga Cadangan PSI (tab Intervensi > Simulasi Margin & Harga AI).** Formula daripada `Prompt_Dashboard_Harga_Cadangan_PSI.md` (bulanan, setiap PO utama dan varieti; BELIAN = ladang, JUALAN = borong, tiada campur aras). Enjin tulen `api/services/psi-kira.js` (diuji dengan contoh Seksyen 9: RM3.42, julat RM3.08–RM3.76; `tests/api/psi-unit.js`). Harga RM dibundarkan ke sen pada setiap langkah seperti contoh itu. Ambang: margin minimum 5%, data lapuk 35 hari (`TETAPAN`).
+  **Harga Cadangan PSI (tab Intervensi > Simulasi Margin & Harga AI).** Formula daripada `Prompt_Dashboard_Harga_Cadangan_PSI.md` (bulanan, setiap PO utama dan varieti; BELIAN = ladang, JUALAN = borong, tiada campur aras). Enjin tulen `api/services/psi-kira.js` (diuji dengan contoh Seksyen 9: RM3.42, julat RM3.08–RM3.76; `tests/api/psi-unit.js`). Harga RM dibundarkan ke sen pada setiap langkah seperti contoh itu. Ambang: margin minimum 5%, data lapuk 35 hari (`TETAPAN`).
 - Sumber: AMI = DB Harga (Supabase, purata bulanan PO); FIS = Power BI FIS 2.1 jadual `Master` (Sumber FIS, Peringkat LADANG/BORONG, "Tiada Maklumat" dikecualikan, lajur `pusat operasi`); SISDA = Supabase `v3_harga_forecast_2026` aras NEGERI (negeri PO).
 - Padanan varieti FIS kepada varieti DB Harga: `config/psi-padanan-fis.json` (cadangan awal, perlu disahkan; telur PAPAN 30 biji ditukar ke per biji).
 - Muat semula data: `npm run psi:ambil` (perlu `DB_HARGA_*` dan `PBI_*` dalam `.env`) menulis `data/processed/psi-bulanan.json`; pelayan membaca fail ini (`GET /api/psi?po=&variety=[&bulan=YYYY-MM]`). Tiada penjadual automatik.
-**Amaran PO (daripada status daerah).** Setiap baris `aras=po` (15 PO utama) membawa `amaranPo` `{status, sebab, daerah{merah,kuning,hijau,kelabu,jumlah,sah}, daerahMerah[]}`, dikira bagi setiap peringkat, komoditi dan varieti. Peta, pop-up, KPI dan tab Intervensi memakai `amaranPo` untuk status PO; status purata PO (`status`) kekal dalam respons. Turutan (`AMBANG_ALARM.amaranPoKuning = 0.3`, `amaranPoLiputan = 0.5`):
+  **Amaran PO (daripada status daerah).** Setiap baris `aras=po` (15 PO utama) membawa `amaranPo` `{status, sebab, daerah{merah,kuning,hijau,kelabu,jumlah,sah}, daerahMerah[]}`, dikira bagi setiap peringkat, komoditi dan varieti. Peta, pop-up, KPI dan tab Intervensi memakai `amaranPo` untuk status PO; status purata PO (`status`) kekal dalam respons. Turutan (`AMBANG_ALARM.amaranPoKuning = 0.3`, `amaranPoLiputan = 0.5`):
 - **Merah**: sekurang-kurangnya 1 daerah dalam liputan PO merah.
 - **Kuning**: tiada daerah merah, dan sama ada >= 30% daerah sah kuning, atau status purata PO sendiri merah/kuning.
 - **Hijau**: tiada syarat di atas dan >= 50% daripada semua daerah liputan PO (config FIS) ada data sah.
-- **Kelabu**: selain itu (data daerah tidak cukup). BORONG sentiasa kelabu. PO tambahan belum ada `amaranPo`.
+- **Kelabu**: selain itu (data daerah tidak cukup). BORONG kelabu tanpa `arah`. PO tambahan belum ada `amaranPo`.
 
 **Pusat Operasi (pemetaan FIS 2.1).** Satu sumber: `config/pemetaan-po-fis.json` (dikesan git, tanpa rahsia), diambil daripada model semantik Power BI **FIS Version 2.1** (jadual `Master`, lajur `Pusat Operasi`, `Negeri`, `Daerah`) dan ditanda `disahkan (FIS 2.1)`. Pelayan membaca config ini (`api/services/pemetaan-po.js`) dan tidak memanggil Power BI semasa jalan. Pelayar membaca cerminan yang dijana, `src/data/pemetaan-po-fis.js`, dan `src/data/pemetaan-po-terap.js` menerapkannya pada `DATA.po[].districts` (15 PO utama) dan `DATA.poTambahan` (PO tambahan). Harga kekal daripada DB Harga (Supabase); Power BI hanya memberi pemetaan PO kepada daerah.
 
@@ -200,15 +208,13 @@ Komoditi dan varieti yang diliputi Pemantauan dan Intervensi ditetapkan di `conf
 
 Kawalan peta berada di penjuru kanan atas peta. Pada skrin 640 px dan ke bawah, kawalan runtuh menjadi satu butang **Lapisan**.
 
-- **Peta asas**: Lalai (CARTO), Terrain (OpenTopoMap, zum maks 17), Jalan (OpenStreetMap, zum maks 19) dan Satelit (Esri World Imagery, zum maks 19). Pilihan disimpan dalam `localStorage` (`fama_peta_asas`). Tukar peta asas memuat semula gaya peta dan memasang semula lapisan tindihan (stesen banjir JPS, Amaran Rasmi). Penanda PO ialah elemen DOM dan tidak terjejas. Atribusi setiap peta dipaparkan pada kawalan atribusi. Tile dimuat oleh pelayar seperti biasa tanpa prefetch; hanya cache HTTP piawai digunakan.
+- **Peta asas** menggunakan gaya Lalai CARTO Voyager. Atribusi dipaparkan pada peta dan jubin menggunakan cache HTTP pelayar.
 - **Amaran Rasmi** (togol, label `Amaran Rasmi (N aktif · M)` = tag panel EWS): titik peta dibina daripada senarai yang sama dengan kad EWS > Amaran Rasmi (`window.famaAmaranRasmi()` / peristiwa `fama:amaran-rasmi` dari `app.js`: gabungan MET api + data.gov.my + JPS, dedupe, susunan, 7 terkini + amaran aktif, Aktif/Tamat pada masa `kini` yang sama). `src/js/lapisan-amaran.js` tidak mengambil data sendiri. Lokasi: daerah yang disebut dalam teks (mis. "Sabah: Sandakan (Telupid dan Paitan)") ditanda pada titik tengah daerah GeoJSON dengan garis poligon nipis; selainnya titik tengah negeri; amaran laut sahaja pada pusat kawasan laut anggaran (jadual `LAUT`, dilabel anggaran); yang tidak dikenal pasti ditanda "tidak dipetakan" (tiada lokasi direka). Warna ialah warna cip tahap panel (dibaca daripada CSS). Aktif pekat (BAHAYA berdenyut), Tamat pudar (garis daerah putus-putus); kotak "Tunjuk amaran tamat" dalam legenda. Klik item/pin panel terbang ke titik dan buka pop-up; "Lihat lagi" dalam pop-up menyorot item panel. Amaran data.gov.my yang tidak menyamai amaran `api.met.gov.my` masuk ke kad Amaran Rasmi dengan sumber "MET Malaysia (data.gov.my)".
 - **Radar cuaca**: iframe Windy telah diganti dengan lapisan cuaca natif (bahagian "Lapisan cuaca" di bawah).
 - **Google Maps**: pop-up PO, stesen banjir JPS dan amaran cuaca ada pautan "Buka di Google Maps" (`https://www.google.com/maps/search/?api=1&query=lat,lng`). Pautan sahaja, tiada API. Baris kad Stesen Banjir JPS tiada pautan kerana baris ialah butang.
 - Ikon penanda Leaflet (cdnjs) tidak diperlukan; peta menggunakan penanda sendiri dan CDN tidak ditambah.
 
 **Amaran data.gov.my (pelayan).** `GET /api/met-malaysia` memulangkan cache amaran ternormal. Semakan setiap 30 minit (`AMARAN_DG_POLL_MIN`), tamat masa 20 s, 1 percubaan semula, `User-Agent: FAMA-dashboard-prototype`. Had kadar data.gov.my kira-kira 4 permintaan seminit. Cache: `data/processed/amaran-datagov.json` (`AMARAN_DG_CACHE_FILE`; `AMARAN_DG_AUTO=0` mematikan pengambilan automatik). Tanpa cache, respons ialah 200 dengan `amaran: []`. Setiap amaran ada `pendua` jika sama dengan amaran MET yang sedia ada.
-
-**Had tile.** Tile OpenStreetMap untuk penggunaan ringan sahaja ([dasar tile OSM](https://operations.osmfoundation.org/policies/tiles/)); untuk production gunakan penyedia tile yang sesuai. OpenTopoMap juga untuk penggunaan sederhana. Peta tab Intervensi (`src/js/intervensi.js`) belum mendapat pilihan peta asas dan pautan Google Maps (cadangan susulan).
 
 ## Lapisan cuaca
 
@@ -249,11 +255,11 @@ Menu **Lapisan cuaca** pada peta utama (dalam butang `Lapisan` pada mobil): Rada
 
 **Tab Intervensi dan harga sebenar:**
 
-- Mod Pengeluar = harga LADANG (amaran bila harga turun); mod Pengguna = harga RUNCIT (amaran bila harga naik). Tahap harga = status kongsi pelayan: merah, kuning, hijau atau kelabu (tiada ambang). Ambang prototaip lama (±8% / ±15%), tindihan senario T1-T8 dan ramalan dummy tidak lagi memacu penilaian harga; panel "Tetapan Ambang (prototaip)" disembunyikan. Ramalan dipaparkan "tiada (prototaip)".
-- **Selari dengan Pemantauan:** pengesahan bekalan dikecualikan buat masa ini (tiada data bekalan sebenar). Harga merah = **Kritikal**, kuning = Waspada, hijau = Normal, kelabu = Tiada ambang; penanda tidak berkelip. Warna PO di peta Intervensi = `amaranPo` pelayan bagi peringkat mod semasa (Bekalan = Ladang, Pasaran = Runcit), terburuk merentas komoditi tertapis. Kuning = Waspada. Kelabu = "Tiada ambang" (penanda dan kawasan daerah kelabu, tidak pernah hijau, tidak disenaraikan sebagai isu).
+- Mod Pengeluar = harga LADANG (amaran bila harga turun); mod Pengguna = harga RUNCIT (amaran bila harga naik). Tahap harga = status kongsi pelayan: merah, kuning, hijau atau kelabu (tiada ambang). Data dummy lama (rekod harga, ramalan, tindihan senario T1-T8) telah dibuang; panel "Tetapan Ambang (boleh ditetapkan)" disembunyikan dan nilainya tidak menentukan status harga. Ramalan tidak dipaparkan (tiada ramalan).
+- **Status harga pada peta:** merah = **Kritikal**, kuning = **Perlu Perhatian**, hijau = **Stabil**, kelabu = **Tiada ambang**. Peta Intervensi menggunakan status pelayan bagi mod semasa (Bekalan = Borong, Pasaran = Runcit) dan komoditi tertapis. Pengesahan bekalan dikecualikan buat masa ini.
 - Pengeluar tanpa harga ladang: tiada alarm; harga borong dipaparkan sebagai ganti berlabel "Harga borong (ganti, tiada data ladang)" di bawah senarai keutamaan.
 - Skor keutamaan harga = |z| arah merugikan mod (z daripada ambang tahun asas) ÷ 4 (maks 1); tiada z = 0.
-- Komoditi Intervensi (`DATA.komoditi`, masih berkait dengan bekalan dummy) dipadankan kepada (komoditi, varieti) DB Harga mengikut nama varieti (cth. Cili Merah = varieti "CILI MERAH ..."); jika ada beberapa varieti sepadan, baris paling teruk dipaparkan. Komoditi tanpa varieti sepadan tiada rekod harga.
+- Komoditi Intervensi (senarai `config/komoditi-diliputi.json`; `DATA.komoditi` sudah dibuang) dipadankan kepada (komoditi, varieti) DB Harga mengikut nama varieti (cth. Cili Merah = varieti "CILI MERAH ..."); jika ada beberapa varieti sepadan, baris paling teruk dipaparkan. Komoditi tanpa varieti sepadan tiada rekod harga.
 - **Penunjuk mod Bekalan = harga Borong** (dinilai arah turun: amaran bila harga borong turun atau di bawah lantai; `/api/harga?peringkat=BORONG&arah=turun`). Mod Pasaran = harga Runcit. Tab Pemantauan tidak berubah (Borong kekal pembanding kelabu).
 - Mobilisasi: harga sumber/destinasi dan harga rujukan lalai = harga BORONG PO minggu lengkap terkini ("dari DB Harga").
 - Margin: **Harga Borong Jual** lalai = harga BORONG PO minggu terkini (andaian: jadual `harga_borong_mingguan` sepadan dengan "harga jualan borong yang diperhatikan"); **Harga Borong Beli** kekal input pengguna tanpa nilai lalai (definisi tidak berubah); Harga Belian Ladang lalai = harga LADANG PO.
@@ -272,7 +278,7 @@ Menu **Lapisan cuaca** pada peta utama (dalam butang `Lapisan` pada mobil): Rada
 
 - `index.html` dikecilkan daripada ~840 KB (2,286 baris) kepada ~735 baris HTML sahaja.
 - CSS inline dipecah kepada 4 fail dan JS inline kepada 6 fail mengikut modul.
-- Data dummy (`DATA`) dipindah ke `src/data/dashboard-data.js`, satu rekod setiap baris.
+- `DATA` dalam `src/data/dashboard-data.js` kini hanya data rujukan PO dan logistik infografik. Data dummy dibuang; lihat `docs/LAPORAN-BUANG-DATA-DUMMY.md`.
 - Semua CSS, JS dan HTML diformat dengan Prettier (`.prettierrc`). Logik dan rekaan tidak diubah.
 - Disahkan dengan tangkapan skrin sebelum/selepas (desktop 1440 px, mudah alih 390 px, tema cerah, tab intervensi).
 

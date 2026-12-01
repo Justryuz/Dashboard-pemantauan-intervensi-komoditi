@@ -3,9 +3,24 @@
    Data amaran dan banjir dirender oleh app.js (renderMetAlerts, renderFloodCard). Sentimen dimuat
    melalui FamaMuse (muse-data.js) yang dikongsi dengan tab Intervensi. Menukar tab tidak memuat data. */
 const EWS_TABS = {
-  amaran: { tab: 'ewsTabAmaran', view: 'ewsViewAmaran' },
-  banjir: { tab: 'ewsTabBanjir', view: 'ewsViewBanjir' },
-  sentimen: { tab: 'ewsTabSentimen', view: 'ewsViewSentimen' },
+  amaran: {
+    tab: 'ewsTabAmaran',
+    view: 'ewsViewAmaran',
+    tunjuk: () => window.FamaAmaranPeta?.tunjuk(),
+    tetap: (v) => window.FamaAmaranPeta?.tetapTunjuk(v),
+  },
+  banjir: {
+    tab: 'ewsTabBanjir',
+    view: 'ewsViewBanjir',
+    tunjuk: () => banjirLapisan.tunjuk,
+    tetap: tetapLapisanBanjir,
+  },
+  sentimen: {
+    tab: 'ewsTabSentimen',
+    view: 'ewsViewSentimen',
+    tunjuk: () => window.FamaSentimenPeta?.tunjuk(),
+    tetap: (v) => window.FamaSentimenPeta?.tetapTunjuk(v),
+  },
 };
 const EWS_URUTAN = ['amaran', 'banjir', 'sentimen'];
 const EWS_BAND = {
@@ -146,6 +161,17 @@ function renderEwsSubtajuk() {
   const el = $('ewsSubtitle');
   if (el) el.textContent = ewsSubtajuk();
 }
+function renderEwsLapisan(nama) {
+  const lapisan = EWS_TABS[nama];
+  const tab = $(lapisan.tab);
+  const tunjuk = lapisan.tunjuk();
+  if (!tab || tunjuk === undefined) return;
+  tab.dataset.mapVisible = String(tunjuk);
+  tab.setAttribute(
+    'aria-description',
+    tunjuk ? 'Lapisan peta dipaparkan' : 'Lapisan peta disembunyikan',
+  );
+}
 // Menerapkan tab terpilih (state.ewsTab) ke DOM. Tiada fetch.
 function renderEws() {
   if (!EWS_TABS[state.ewsTab]) state.ewsTab = 'amaran';
@@ -158,6 +184,7 @@ function renderEws() {
       tab.tabIndex = aktif ? 0 : -1;
     }
     if (view) view.hidden = !aktif;
+    renderEwsLapisan(k);
   });
   renderEwsSubtajuk();
 }
@@ -194,7 +221,14 @@ function initEws() {
   if (!bar) return Promise.resolve();
   bar.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-ews-tab]');
-    if (b) setEwsTab(b.dataset.ewsTab);
+    if (!b) return;
+    const nama = b.dataset.ewsTab;
+    const lapisan = EWS_TABS[nama];
+    const sedangTunjuk = lapisan.tunjuk();
+    // Memilih tab membuka lapisannya. Tekan tab terpilih untuk menogol lapisan.
+    const tunjuk = state.ewsTab !== nama || !sedangTunjuk;
+    setEwsTab(nama);
+    if (tunjuk !== sedangTunjuk) lapisan.tetap(tunjuk);
   });
   bar.addEventListener('keydown', (ev) => {
     const b = ev.target.closest('[data-ews-tab]');

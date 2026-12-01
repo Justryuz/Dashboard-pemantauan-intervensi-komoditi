@@ -332,7 +332,7 @@
   color: var(--muted);
   margin-bottom: 2px;
 }
-.ams-dummy-chip {
+.ams-nota-chip {
   display: inline-block;
   font-size: 11px;
   color: var(--tffd58a);

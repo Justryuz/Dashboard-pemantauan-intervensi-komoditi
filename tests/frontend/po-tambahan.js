@@ -66,7 +66,7 @@ const ok = (nama, cond, info) => {
   const tangkap = async (page, sel, nama) => {
     if (!SHOTS) return;
     fs.mkdirSync(SHOTS, { recursive: true });
-    await page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: 'start' }), sel);
+    await page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: 'center' }), sel);
     await sleep(900);
     const b = await (await page.$(sel)).boundingBox();
     const sc = await page.evaluate(() => ({ x: scrollX, y: scrollY }));
@@ -138,7 +138,7 @@ const ok = (nama, cond, info) => {
       });
       ok(
         T + 'butang dalam kumpulan Lapisan tambahan',
-        kump.sama && kump.adik.includes('petaAmaranBtn') && kump.adik.includes('petaDaerahBtn'),
+        kump.sama && !kump.adik.includes('petaAmaranBtn') && kump.adik.includes('petaDaerahBtn'),
         kump,
       );
 
@@ -224,7 +224,8 @@ const ok = (nama, cond, info) => {
       await dekat();
       await sleep(900);
       const POP = '.maplibregl-popup:has(.po-tbh-popup)';
-      const bilPop = (sel = '#map') => ev((s) => document.querySelectorAll(s + ' .po-tbh-popup').length, sel);
+      const bilPop = (sel = '#map') =>
+        ev((s) => document.querySelectorAll(s + ' .po-tbh-popup').length, sel);
       ok(T + 'pop-up PO tambahan tertutup sebelum hover', (await bilPop()) === 0);
       await page.hover('#map .po-tbh[data-po-tbh="tbh-puchong"]');
       await page.waitForSelector(POP, { timeout: 5000 });
@@ -235,6 +236,7 @@ const ok = (nama, cond, info) => {
           gmaps: !!p.querySelector('a.gmaps-link'),
           z: getComputedStyle(p).zIndex,
           tutup: !!p.querySelector('.maplibregl-popup-close-button'),
+          gelap: p.classList.contains('po-hover-popup'),
         };
       }, POP);
       const hov = pop.teks;
@@ -244,19 +246,14 @@ const ok = (nama, cond, info) => {
         hov,
       );
       ok(
-        T + 'pop-up hover: nama, negeri, daerah, status, sebab',
+        T + 'pop-up hover (gaya PO utama): nama, nama FIS · negeri · status, daerah, amaran/sebab',
         /Puchong \(PO tambahan\)/.test(pop.teks) &&
-          /Negeri: Selangor/.test(pop.teks) &&
-          /Klang, Petaling/.test(pop.teks) &&
-          /Status harga: /.test(pop.teks) &&
-          /Sebab: /.test(pop.teks),
-        pop.teks,
-      );
-      ok(
-        T + "pop-up hover: 'Tiada data logistik', sumber FIS 2.1, lokasi anggaran",
-        /Tiada data logistik/.test(pop.teks) &&
-          /Pemetaan: FIS 2\.1 \(Power BI\)/.test(pop.teks) &&
-          /Lokasi anggaran: titik tengah daerah seliaan/.test(pop.teks),
+          /Pusat Operasi Puchong · Selangor · ● /.test(pop.teks) &&
+          /Daerah seliaan: Klang, Petaling/.test(pop.teks) &&
+          // dengan amaran: senarai 'Amaran harga' (▲ naik / ▼ turun); tanpa amaran: nota sebab
+          (/Amaran harga \(\d+ kunci merah\/kuning\)/.test(pop.teks) ||
+            /Tiada data harga|Tiada ambang/.test(pop.teks)) &&
+          pop.gelap,
         pop.teks,
       );
       ok(
@@ -272,7 +269,8 @@ const ok = (nama, cond, info) => {
       await page.hover('#map .po-tbh[data-po-tbh="tbh-puchong"]');
       await page.waitForSelector(POP, { timeout: 5000 });
       const kotak = await (await page.$(POP + ' .po-tbh-popup')).boundingBox();
-      await page.mouse.move(kotak.x + kotak.width / 2, kotak.y + kotak.height / 2);
+      // bahagian atas pop-up (pop-up dengan senarai amaran boleh melepasi bawah viewport)
+      await page.mouse.move(kotak.x + kotak.width / 2, kotak.y + Math.min(30, kotak.height / 2));
       await sleep(700);
       ok(T + 'kursor dalam pop-up: kekal terbuka', (await bilPop()) === 1);
       await page.mouse.move(5, 5);
@@ -285,7 +283,9 @@ const ok = (nama, cond, info) => {
       await page.hover(`#map .po-tbh[data-po-tbh="${lain}"]`);
       await sleep(100);
       const satu = await ev(() =>
-        [...document.querySelectorAll('.po-tbh-popup .banjir-popup-tajuk')].map((e) => e.textContent),
+        [...document.querySelectorAll('.po-tbh-popup .ph-name')].map(
+          (e) => e.textContent,
+        ),
       );
       ok(T + 'hanya satu pop-up PO tambahan pada satu masa', satu.length === 1, satu);
       await page.mouse.move(5, 5);
@@ -329,7 +329,10 @@ const ok = (nama, cond, info) => {
       await tangkap(page, '.map-panel', `pemantauan-${tema}-1440-on`);
 
       // klik petak: pop-up lengkap + drill-down + dropdown + sorot daerah
-      ok(T + 'paparan Malaysia: lapisan daerah tersembunyi', (await ev(() => map.getLayoutProperty('daerah-isi', 'visibility'))) === 'none');
+      ok(
+        T + 'paparan Malaysia: lapisan daerah tersembunyi',
+        (await ev(() => map.getLayoutProperty('daerah-isi', 'visibility'))) === 'none',
+      );
       await dekat();
       await sleep(900);
       await ev(() => map.jumpTo({ zoom: 7.5 }));
@@ -373,7 +376,10 @@ const ok = (nama, cond, info) => {
       );
       ok(
         T + 'drill-down: poligon Klang dan Petaling berwarna status, penanda daerah dipaparkan',
-        'Klang' in dr.sorot && 'Petaling' in dr.sorot && dr.daerahMarker.length === 2 && dr.daerahVis === 'visible',
+        'Klang' in dr.sorot &&
+          'Petaling' in dr.sorot &&
+          dr.daerahMarker.length === 2 &&
+          dr.daerahVis === 'visible',
         dr,
       );
       ok(
@@ -391,6 +397,9 @@ const ok = (nama, cond, info) => {
       await tangkap(page, '.map-panel', `pemantauan-${tema}-1440-drill`);
 
       // reset ke paparan kebangsaan, kemudian OFF
+      await page.$eval('#backMap', (b) =>
+        b.scrollIntoView({ block: 'center', behavior: 'instant' }),
+      );
       await page.click('#backMap');
       await sedia(page);
       await sleep(1200);
@@ -495,6 +504,41 @@ const ok = (nama, cond, info) => {
         iv,
       );
       ok(T + 'Intervensi: PO utama di atas petak (DOM)', iv.urutan, iv);
+      if (tema === 'gelap') {
+        for (const [mod, peringkat, arah] of [
+          ['pengeluar', 'BORONG', 'turun'],
+          ['pengguna', 'RUNCIT'],
+        ]) {
+          const jangkaan = await ev(
+            async (m, pr, ah) => {
+              IV_TEST.dispatch('setMode', m);
+              const query = { peringkat: pr, aras: 'po_tambahan' };
+              if (ah) query.arah = ah;
+              const { baris } = await HARGADB.ringkasan(query);
+              return Object.fromEntries(
+                DATA.poTambahan.map((p) => [
+                  p.id,
+                  HARGADB.statusTerburuk(baris.filter((r) => r.po === p.id).map((r) => r.status)),
+                ]),
+              );
+            },
+            mod,
+            peringkat,
+            arah,
+          );
+          const tambah = await ev(() =>
+            [...document.querySelectorAll('#ivMap .po-tbh')].map((el) => ({
+              id: el.dataset.poTbh,
+              status: /status-(\w+)/.exec(el.className)[1],
+            })),
+          );
+          ok(
+            T + `Intervensi: inti PO tambahan menggunakan status ${peringkat}`,
+            tambah.length === 25 && tambah.every((p) => p.status === jangkaan[p.id]),
+          );
+        }
+        await ev(() => IV_TEST.dispatch('setMode', 'pengeluar'));
+      }
       await page.hover('#ivMap .po-tbh[data-po-tbh="tbh-tangkak"]');
       await page.waitForSelector('#ivMap .po-tbh-popup', { timeout: 5000 });
       const ivh = await ev(() => document.querySelector('#ivMap .po-tbh-popup').innerText);

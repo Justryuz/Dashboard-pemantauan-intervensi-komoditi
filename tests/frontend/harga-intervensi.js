@@ -1,5 +1,5 @@
 // Tab Intervensi memakai harga sebenar (DB Harga, fixture tests/fixtures/harga-db): senarai keutamaan daripada
-// status sebenar, Kritikal (berkelip) hanya dengan pengesahan bekalan, "Amaran harga" tanpa pengesahan, kelabu
+// status sebenar, Kritikal (berkelip) bagi status merah, kelabu
 // bukan hijau, Pengeluar tanpa ladang (ganti borong), harga mobilisasi, margin, sejarah spread, lencana,
 // keadaan memuat/ralat/lapuk/file://.
 // Jalankan dari root: node --no-warnings tests/frontend/harga-intervensi.js
@@ -89,7 +89,7 @@ function mingguan(titik, terkini) {
       await sleep(400);
     };
 
-    // 1. Lencana, label dan tiada baki dummy harga
+    // 1. Lencana, label dan tiada baki data rekaan harga
     const teks = await ev(() => ({
       lencana: document.getElementById('ivHargaLencana').innerText,
       keadaan: document.getElementById('ivHargaKeadaan').hidden,
@@ -102,8 +102,8 @@ function mingguan(titik, terkini) {
     ok('tiada lencana lapuk', !/lapuk/i.test(teks.lencana), teks.lencana);
     ok('blok keadaan tersembunyi bila data sedia', teks.keadaan === true);
     ok(
-      'kepala: DB Harga + bekalan dummy',
-      /DB Harga/.test(teks.kepala) && /DATA DUMMY/.test(teks.kepala),
+      'kepala: DB Harga, tiada DATA DUMMY',
+      /DB Harga/.test(teks.kepala) && !/DATA DUMMY/.test(teks.kepala),
       teks.kepala,
     );
     ok('IV_PRICE_OVERLAY tiada', teks.overlay === 'undefined', teks.overlay);
@@ -115,7 +115,7 @@ function mingguan(titik, terkini) {
     );
 
     // 2. Bekalan (mod pengeluar): penunjuk = harga Borong dinilai arah turun (/api/harga?peringkat=BORONG&arah=turun).
-    //    Tahap: merah = Kritikal, kuning = Waspada; label "Harga borong ..."; kelabu tidak dalam senarai isu.
+    //    Tahap: merah = Kritikal, kuning = Perlu Perhatian; label "Harga borong ..."; kelabu tidak dalam senarai isu.
     await mod('pengeluar');
     const borPA = (await api('peringkat=BORONG&aras=po&arah=turun')).baris;
     const borDA = (await api('peringkat=BORONG&aras=daerah&arah=turun')).baris;
@@ -128,7 +128,9 @@ function mingguan(titik, terkini) {
     const TAHAP = { merah: 'kritikal', kuning: 'waspada' };
     ok(
       'Bekalan: senarai isu = Borong merah/kuning, label harga borong',
-      P1.every((x) => TAHAP[x.st] === x.level && /^Harga borong (jatuh|berwaspada)$/.test(x.label)),
+      P1.every((x) =>
+        TAHAP[x.st] === x.level && /^Harga borong (jatuh|perlu perhatian)$/.test(x.label),
+      ),
       P1.slice(0, 5),
     );
     const isuApi = borDA.filter(
@@ -191,7 +193,7 @@ function mingguan(titik, terkini) {
       (x) => x.po === 'perlis' && x.commodity === 'cili-merah-kulai-kulai-hibrid',
     );
     ok(
-      'Pengguna: Kangar merah = Kritikal (tanpa pengesahan bekalan)',
+      'Pengguna: Kangar merah = Kritikal',
       kng && kng.level === 'kritikal' && kng.label === 'Kenaikan harga runcit',
       kng,
     );
@@ -201,8 +203,8 @@ function mingguan(titik, terkini) {
       /z = /.test(rujukan) && /asas 20\d\d/.test(rujukan),
       rujukan.slice(0, 400),
     );
-    ok('ramalan: tiada (prototaip)', /Ramalan: tiada \(prototaip\)/.test(rujukan));
-    ok('tiada sisihan/forecast dummy', !/forecast RM|sisihan [+-]/.test(rujukan));
+    ok('tiada ramalan/prototaip pada baris', !/Ramalan|prototaip/.test(rujukan), rujukan.slice(0, 400));
+    ok('tiada sisihan/forecast', !/forecast RM|sisihan [+-]/.test(rujukan));
 
     // 4. Mod Bekalan menilai harga Borong (arah turun): tiada senarai ganti ladang; status = API BORONG arah=turun
     await mod('pengeluar');

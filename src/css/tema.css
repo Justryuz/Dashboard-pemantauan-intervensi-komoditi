@@ -479,3 +479,23 @@ html[data-theme='cerah'] {
   --ipu-berbahaya: #6b1f8f;
   --bj-fg-umum: #35597c;
 }
+
+/* --- arah amaran harga: naik (ton panas) / turun (ton sejuk); berasingan daripada warna tahap merah/kuning --- */
+:root {
+  --arah-naik-fg: #ffa36b;
+  --arah-naik-bg: rgba(255, 122, 61, 0.16);
+  --arah-naik-bd: rgba(255, 122, 61, 0.55);
+  --arah-turun-fg: #9fb4ff;
+  --arah-turun-bg: rgba(110, 130, 255, 0.16);
+  --arah-turun-bd: rgba(110, 130, 255, 0.55);
+  --arah-naik-solid: #f26a2e;
+  --arah-turun-solid: #5b6cf0;
+}
+html[data-theme='cerah'] {
+  --arah-naik-fg: #9a3a00;
+  --arah-naik-bg: rgba(242, 106, 46, 0.12);
+  --arah-naik-bd: rgba(190, 75, 10, 0.5);
+  --arah-turun-fg: #2f3fb0;
+  --arah-turun-bg: rgba(91, 108, 240, 0.12);
+  --arah-turun-bd: rgba(47, 63, 176, 0.45);
+}

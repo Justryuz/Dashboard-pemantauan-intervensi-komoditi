@@ -1,4 +1,5 @@
 // Ujian Tab Intervensi (index.html melalui api/server.js). Jalankan dari root: node --no-warnings tests/frontend/intervensi-test.js
+// Ujian lama, tidak dalam npm test: asersi bekalan/stok, kesiapsiagaan logistik, id komoditi dummy dan label DATA DUMMY sudah tidak berlaku (data dummy dibuang); jangan dijadikan penanda regresi.
 const fs=require('fs');const os=require('os');const path=require('path');const cp=require('child_process');
 const puppeteer=require(path.resolve(__dirname,'../../.agents/tasks/bt/node_modules/puppeteer-core'));const server=require('../../api/server.js');require('../helpers/cuaca-fixture.js').pasangCache();require('../helpers/banjir-fixture.js').pasangSemuaCache();require('../helpers/muse-fixture.js').pasangCacheMuse(); // /api/cuaca deterministik (cuaca sebenar menggantikan senario dummy S01-S03/banjir)
 const ROOT=path.resolve(__dirname,'..','..'),A=path.join(ROOT,'.agents','tasks'),T=fs.mkdtempSync(path.join(os.tmpdir(),'iv-test-'));const EDGE=process.env.BROWSER_PATH||'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
@@ -120,9 +121,9 @@ async function panelShots(pg,n){
   await ev(()=>document.getElementById('ivMapBack').click());await sleep(900);
   const z0=await ev(()=>IV_TEST.map().getZoom());
   await ev(i=>document.querySelector('#ivMap .po-marker[data-iv-po="'+i+'"]').click(),id);await sleep(1100);
-  const r=await ev(i=>({z:IV_TEST.map().getZoom(),name:document.getElementById('ivLogBody').innerText,sel:IV_TEST.state().selectedPOId,mob:document.getElementById('ivMobHead').innerText+document.getElementById('ivMobCtl').innerText,mar:document.getElementById('ivMarCtl').innerText,dist:document.querySelectorAll('#ivMap .iv-dist').length,outs:document.querySelectorAll('#ivMap .iv-out').length,poly:IV_TEST.map().getSource&&!!IV_TEST.map().getSource('iv-districts')}),id);
+  const r=await ev(i=>({z:IV_TEST.map().getZoom(),name:document.getElementById('ivLogBody').innerText,sel:IV_TEST.state().selectedPOId,mob:document.getElementById('ivMobHead').innerText+document.getElementById('ivMobCtl').innerText,mar:document.getElementById('ivMarCtl').innerText,dist:document.querySelectorAll('#ivMap .iv-dist').length,outs:document.querySelectorAll('#ivMap .iv-inst').length,poly:IV_TEST.map().getSource&&!!IV_TEST.map().getSource('iv-districts')}),id);
   const nm=await ev(i=>IV_TEST.config&&document.querySelector('#ivFPO option[value="'+i+'"]').textContent,id);
-  if(r.z>z0&&r.sel===id&&r.name.includes(nm)&&r.dist>0&&r.outs>0)zoomOk++;else poFail.push([id,z0,r.z,r.sel,r.dist,r.outs]);
+  if(r.z>z0&&r.sel===id&&r.name.includes(nm)&&r.dist>0)zoomOk++;else poFail.push([id,z0,r.z,r.sel,r.dist,r.outs]);
   if(id==='sabah'){ok('5 Kota Kinabalu 6/16.31/6/59.90',/6\s[\s\S]*16\.31[\s\S]*6\s[\s\S]*59\.90/.test(r.name)&&r.name.includes('Kesiapsiagaan tidak dapat dinilai')||await ev(()=>document.getElementById('ivLogBody').innerText.includes('59.90')&&document.getElementById('ivLogChips').innerText.includes('Kesiapsiagaan tidak dapat dinilai')))}
   if(['selangor','selayang','johor','simpangrenggam'].includes(id))ok('5 nota kumpulan '+id,r.name.includes('Tidak digandakan'));
   if(id==='johor'||id==='simpangrenggam')ok('5b '+id+' 26.98 Terhad',r.name.includes('26.98')&&!r.name.includes('KETERSEDIAAN SEMASA')&&(await ev(()=>document.getElementById('ivLogChips').innerText.includes('Terhad'))));
@@ -130,24 +131,10 @@ async function panelShots(pg,n){
   if(id==='kelantan')ok('5b Kota Baharu Kritikal',await ev(()=>document.getElementById('ivLogChips').innerText.includes('Kritikal')));
   if(id==='selangor'||id==='selayang')ok('5b '+id+' ketersediaan semasa disembunyikan',!r.name.includes('KETERSEDIAAN SEMASA')&&!r.name.includes('Data ketersediaan semasa belum tersedia'));
  }
- ok('5 klik 15 PO: zum, daerah, outlet, panel',zoomOk===15,poFail);
- // outlets and chips/popup
- await ev(()=>IV_TEST.dispatch('selectPO','simpangrenggam'));await sleep(1200);
- const o0=await ev(()=>document.querySelectorAll('#ivMap .iv-out').length);
- await pg.click('#ivOutletChips button[data-iv-arg="ptk"]');await sleep(300);
- ok('5 chip outlet menapis',await ev(()=>true)&&(await ev(()=>document.querySelectorAll('#ivMap .iv-out.c-ptk').length))===0&&(await ev(()=>document.querySelectorAll('#ivMap .iv-out').length))<=o0);
- await pg.click('#ivOutletChips button[data-iv-arg="ptk"]');await sleep(300);
- ok('5 legenda 4 kategori',await ev(()=>['Pasar Awam','PTK','RAKR','Agrobazaar'].every(x=>document.getElementById('ivLegend').innerText.includes(x))));
- await ev(()=>document.querySelector('#ivMap .iv-out').click());await sleep(500);
- ok('5 popup outlet lengkap',await ev(()=>{const t=document.querySelector('.iv-popup')&&document.querySelector('.iv-popup').innerText;return !!t&&['Jenis','Negeri','Daerah','PO penyelia','Koordinat','Status operasi','Komoditi berkaitan'].every(x=>t.includes(x))}));
- const os=await ev(()=>IV_TEST.outletStats());
- ok('5c outlet stat',Object.values(os.cat).every(v=>v>=3)&&Object.values(os.po).every(v=>v>=1)&&JSON.stringify(os.empty.sort())===JSON.stringify(['Jasin','Jelebu']),os);
- await ev(()=>IV_TEST.dispatch('selectDistrict','johor/kluang'));await sleep(500);
- ok('5c outlet Kluang dinamakan',await ev(()=>true));
- await ev(()=>IV_TEST.dispatch('selectPO','melaka'));await sleep(400);
- ok('5 Jasin tiada outlet',await ev(()=>document.getElementById('ivDistChips').innerText.includes('Jasin · Tiada outlet dalam daerah ini')));
+ ok('5 klik 15 PO: zum, daerah, panel',zoomOk===15,poFail);
+ // lapisan institusi (harga sebenar) menggantikan outlet dummy; diuji dalam tests/frontend/institusi-intervensi.js
  await ev(()=>IV_TEST.withholdDistrictMap('penang'));await ev(()=>IV_TEST.dispatch('selectPO','penang'));await sleep(500);
- ok('5 PO tanpa pemetaan daerah',await ev(()=>document.getElementById('ivMapBanner').innerText.includes('Pemetaan daerah untuk PO ini belum disediakan')&&document.querySelectorAll('#ivMap .iv-out').length===0));
+ ok('5 PO tanpa pemetaan daerah',await ev(()=>document.getElementById('ivMapBanner').innerText.includes('Pemetaan daerah untuk PO ini belum disediakan')&&document.querySelectorAll('#ivMap .iv-inst').length===0));
  // 5c outside filter
  await pg.click('#ivReset');await sleep(500);
  await ev(()=>IV_TEST.dispatch('selectPO','kelantan'));await ev(()=>IV_TEST.dispatch('setFilter',['negeri','johor']));await sleep(500);
@@ -549,7 +536,7 @@ const noCost=()=>ev(()=>{const re=/kos pengangkutan|jurang harga bersih|anggaran
    const rootEls=mdOpen?[...document.querySelectorAll('#ivMdDlg')]:[...document.querySelectorAll('header.topbar,.iv-tabs,.iv-view:not([hidden]),#modalBack,.toast.show')];
    const walker=[];rootEls.forEach(r=>{walker.push(r);r.querySelectorAll('*').forEach(x=>walker.push(x))});
    for(const el of walker){
-    if(el.closest('.maplibregl-map,.po-marker,.district-marker,.flood-dot,svg,.iv-po-marker,.iv-dist,.iv-out,.maplibregl-popup,select option,script,style'))continue;
+    if(el.closest('.maplibregl-map,.po-marker,.district-marker,.flood-dot,svg,.iv-po-marker,.iv-dist,.iv-inst,.maplibregl-popup,select option,script,style'))continue;
     let txt='';el.childNodes.forEach(n=>{if(n.nodeType===3)txt+=n.textContent});txt=txt.trim();
     if(!txt)continue;
     const r=el.getBoundingClientRect();if(r.width<2||r.height<2)continue;

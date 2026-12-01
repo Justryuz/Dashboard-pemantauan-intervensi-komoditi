@@ -100,3 +100,27 @@
   bottom: 28px;
   z-index: 3;
 }
+
+/* Petak PO tambahan merah berkelip seperti PO utama (animasi pulsate, base.css); halo petak bulat-sudut */
+.po-tbh .halo {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 5px;
+  background: currentColor;
+  opacity: 0.22;
+  pointer-events: none;
+}
+.po-tbh.compact .halo {
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+}
+.po-tbh.status-merah .halo {
+  display: block;
+  animation: pulsate 1.4s infinite;
+}

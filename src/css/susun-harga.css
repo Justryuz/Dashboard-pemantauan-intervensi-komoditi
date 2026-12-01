@@ -173,3 +173,44 @@
     flex: none;
   }
 }
+
+/* Senarai 5 Harga Terendah / Tertinggi: fon lebih besar dan 5 baris memenuhi tinggi panel
+   (tiada ruang kosong di bawah; baris tidak bertindih kerana tiada had tinggi tetap) */
+.susun-harga-row .listbody > .price-row {
+  /* membesar untuk memenuhi panel, tetapi tidak mengecil di bawah kandungan (elak bertindih) */
+  flex: 1 0 auto;
+  min-height: 52px;
+  /* had supaya senarai pendek (1-2 baris) tidak diregang terlalu tinggi */
+  max-height: 110px;
+  padding: 5px 8px;
+}
+.susun-harga-row .listbody > .empty {
+  flex: 1 1 auto;
+}
+.susun-harga-row .price-row .price-name {
+  font-size: 13px;
+  line-height: 1.3;
+}
+.susun-harga-row .price-row .price-loc {
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.susun-harga-row .price-row .price-sebab,
+.susun-harga-row .price-row .price-ganti {
+  font-size: 11.5px;
+}
+.susun-harga-row .price-row .price-value {
+  font-size: 16px;
+}
+@media (max-width: 767px) {
+  .susun-harga-row .listbody > .price-row {
+    flex: 0 0 auto;
+  }
+}
+/* Lencana arah dalam senarai: lebih padat supaya status kekal sebaris dengan lokasi */
+.susun-harga-row .price-row .arah-harga {
+  padding: 0 4px;
+  margin: 0 2px;
+  font-size: 10px;
+  line-height: 14px;
+}

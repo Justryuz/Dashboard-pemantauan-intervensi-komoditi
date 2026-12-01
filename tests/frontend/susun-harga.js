@@ -105,7 +105,12 @@ function ukur() {
             m.peta.h,
           ]);
           ok(`${T} peta tidak melebar ke ruang kosong`, m.peta.r < m.lebar - 300, m.peta);
-          ok(`${T} baris senarai padat`, m.tinggiBaris.every((x) => x >= 44 && x <= 60), m.tinggiBaris);
+          // baris membesar memenuhi panel (had 110 px setiap baris; baris lebih rendah bila senarai penuh)
+          ok(
+            `${T} baris senarai memenuhi panel`,
+            m.tinggiBaris.every((x) => x >= 44 && x <= 112),
+            m.tinggiBaris,
+          );
         } else if (w >= 768) {
           ok(`${T} 2 sebaris`, Math.abs(a.y - b.y) <= 2 && Math.abs(c.y - d.y) <= 2, m.panel);
           ok(`${T} baris kedua di bawah`, c.y > a.b - 1, m.panel);

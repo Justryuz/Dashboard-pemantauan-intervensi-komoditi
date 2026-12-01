@@ -1,6 +1,6 @@
 'use strict';
 // Lapisan Sempadan Daerah (malaysia_district.geojson): sumber dimuat, lapisan wujud dan nampak secara lalai, suis + simpanan,
-// kekal selepas tukar peta asas, klik poligon buka pop-up, susunan lapisan (di bawah amaran/banjir, di atas lapisan cuaca),
+// kekal selepas muat semula gaya peta, klik poligon buka pop-up, susunan lapisan (di bawah amaran/banjir, di atas lapisan cuaca),
 // peta Intervensi guna poligon sebenar bagi daerah PO. Tile distub (PNG 1x1).
 // Tangkapan skrin: DAERAH_SHOTS=<folder> (+ DAERAH_ASLI=1 untuk tile sebenar).
 // Jalankan dari root: node tests/frontend/daerah.js
@@ -121,13 +121,11 @@ const radarStub = () => ({
       },
     });
   }
-  async function tukar(page, kunci) {
-    await page.click(`#petaKawalan [data-asas="${kunci}"]`);
-    await page.waitForFunction(
-      (k) => DASHBOARD_TEST.peta().asas === k && DASHBOARD_TEST.peta().gayaDimuat,
-      { timeout: 20000 },
-      kunci,
-    );
+  async function muatSemulaGaya(page) {
+    await page.evaluate(() => new Promise((resolve) => {
+      map.once('style.load', () => resolve());
+      map.setStyle(FAMA_MAP_STYLE, { diff: false });
+    }));
     await sedia(page);
   }
   try {
@@ -281,35 +279,22 @@ const radarStub = () => ({
       (await page.evaluate(() => localStorage.getItem('fama_lapisan_daerah_nasional'))) === '1',
     );
     // suis ON + drill-down + kembali: kekal nampak; suis mati: drill-down paksa nampak (diuji di (x)/(xi))
-    // (vi) kekal selepas tukar peta asas; susunan dan warna ikut asas/tema
+    // (vi) muat semula gaya peta mengekalkan susunan dan warna tema
     const garisGelap = await page.evaluate(() =>
       JSON.stringify(map.getPaintProperty('daerah-garis', 'line-color').at(-1)),
     );
-    for (const k of ['satelit', 'terrain', 'jalan', 'lalai']) {
-      await tukar(page, k);
-      s = await susunan(page);
-      ok(
-        `(vi) ${k}: lapisan daerah kekal dan nampak`,
-        (await vis(page, 'daerah-isi')) === 'visible',
-      );
-      ok(
-        `(vi) ${k}: susunan daerah < amaran < banjir`,
-        s.indexOf('daerah-label') > 0 &&
-          s.indexOf('daerah-label') < s.indexOf('amaran-cuaca-halo') &&
-          s.indexOf('amaran-cuaca') < s.indexOf('banjir-stesen'),
-        s,
-      );
-      if (k === 'satelit') {
-        ok(
-          '(vi) satelit: garis putih',
-          (await page.evaluate(() => map.getPaintProperty('daerah-garis', 'line-color').at(-1))) ===
-            '#ffffff',
-        );
-        await foto(page, '1440-gelap-satelit');
-      }
-    }
+    await muatSemulaGaya(page);
+    s = await susunan(page);
+    ok('(vi) lapisan daerah kekal dan nampak', (await vis(page, 'daerah-isi')) === 'visible');
     ok(
-      '(vi) kembali lalai: warna garis asal',
+      '(vi) susunan daerah < amaran < banjir',
+      s.indexOf('daerah-label') > 0 &&
+        s.indexOf('daerah-label') < s.indexOf('amaran-cuaca-halo') &&
+        s.indexOf('amaran-cuaca') < s.indexOf('banjir-stesen'),
+      s,
+    );
+    ok(
+      '(vi) selepas muat semula gaya: warna garis asal',
       (await page.evaluate(() =>
         JSON.stringify(map.getPaintProperty('daerah-garis', 'line-color').at(-1)),
       )) === garisGelap,
@@ -473,18 +458,10 @@ const radarStub = () => ({
       window.__rekodAsal.forEach(([r, st]) => (r.status = st));
       DASHBOARD_TEST.renderAll();
     });
-    // kekal selepas tukar peta asas
-    for (const k of ['satelit', 'jalan', 'lalai']) {
-      await tukar(sp, k);
-      await sleep(300);
-      const a = await stateStatus();
-      ok(
-        `(x) warna status kekal selepas peta asas ${k}`,
-        JSON.stringify(a) === JSON.stringify(fs0),
-        a,
-      );
-      if (k === 'satelit') await foto(sp, '1440-gelap-kota-baharu-satelit');
-    }
+    await muatSemulaGaya(sp);
+    await sleep(300);
+    const a = await stateStatus();
+    ok('(x) warna status kekal selepas muat semula gaya', JSON.stringify(a) === JSON.stringify(fs0), a);
     await sp.click('.tema-toggle button[data-tema="cerah"]');
     await sleep(400);
     await foto(sp, '1440-cerah-kota-baharu');

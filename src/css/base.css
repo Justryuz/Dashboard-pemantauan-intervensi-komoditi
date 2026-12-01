@@ -178,8 +178,11 @@ a {
   overflow: hidden;
 }
 .filterbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr)) auto;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) auto;
   align-items: end;
   gap: 8px 10px;
   padding: 12px 15px;
@@ -877,6 +880,10 @@ select option {
 }
 .value-green {
   color: var(--t2ce49f);
+}
+/* Harga Terendah/Tertinggi: warna neutral (teks utama tema) */
+.value-neutral {
+  color: var(--te8f0ff);
 }
 .mini-select {
   color: var(--te5f3ff);
@@ -2464,7 +2471,7 @@ select option {
   display: none;
 }
 
-/* ===== Kawalan peta: peta asas, amaran cuaca (lapisan cuaca: lapisan-cuaca.css) ===== */
+/* ===== Kawalan lapisan peta ===== */
 .peta-kawalan {
   position: absolute;
   top: 10px;
@@ -3022,4 +3029,177 @@ section.bottom-grid > .ews-panel {
 }
 .daerah-popup-gelap.maplibregl-popup-anchor-right .maplibregl-popup-tip {
   border-left-color: var(--b285074);
+}
+
+/* Lencana arah amaran harga (HARGADB.arahHTML): ▲ naik ton panas, ▼ turun ton sejuk */
+.arah-harga {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px;
+  margin: 0 3px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 16px;
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+.arah-harga.arah-naik {
+  color: var(--arah-naik-fg);
+  background: var(--arah-naik-bg);
+  border-color: var(--arah-naik-bd);
+}
+.arah-harga.arah-turun {
+  color: var(--arah-turun-fg);
+  background: var(--arah-turun-bg);
+  border-color: var(--arah-turun-bd);
+}
+/* Baris amaran dalam pop-up: jalur kiri ikut arah */
+.ph-amaran.arah-naik,
+.ph-amaran.arah-turun {
+  padding-left: 7px !important;
+  border-left: 3px solid var(--arah-naik-bd);
+}
+.ph-amaran.arah-turun {
+  border-left-color: var(--arah-turun-bd);
+}
+.legend-arah {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+/* Senarai isu / keutamaan: jalur kiri mengikut arah amaran */
+.risk-item.arah-naik,
+.iv-rec.arah-naik {
+  box-shadow: inset 3px 0 0 var(--arah-naik-solid);
+}
+.risk-item.arah-turun,
+.iv-rec.arah-turun {
+  box-shadow: inset 3px 0 0 var(--arah-turun-solid);
+}
+
+/* Pop-up PO tambahan: gaya sama dengan pop-up PO utama (.po-hover-popup), tetapi boleh diklik
+   (pautan Google Maps, "Lihat lagi") kerana pop-up kekal terbuka bila kursor masuk */
+.po-tbh-hover .maplibregl-popup-content,
+.po-tbh-hover .maplibregl-popup-tip {
+  pointer-events: auto;
+}
+.po-tbh-hover .gmaps-link {
+  color: var(--cyan);
+}
+.po-tbh-popup .po-tbh-nota {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.25);
+  font-size: 10.5px;
+  color: var(--t82aec8);
+}
+
+/* Panel Perbandingan Harga Mingguan: muat dalam lebar panel tanpa skrol mendatar.
+   Lajur lokasi/komoditi dibalut; lajur harga dan trend sempit dan tidak dibalut. */
+.panel.compare-panel .table-scroll {
+  overflow-x: hidden;
+}
+.compare-panel .table {
+  table-layout: fixed;
+  width: 100%;
+}
+.compare-panel .table th:first-child,
+.compare-panel .table td.cell-lokasi {
+  width: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.compare-panel .table th:nth-child(2),
+.compare-panel .table th:nth-child(3) {
+  width: 21%;
+}
+.compare-panel .table th:nth-child(4) {
+  width: 20%;
+}
+.compare-panel .table th.number,
+.compare-panel .table td.number {
+  text-align: right;
+  white-space: nowrap;
+}
+.compare-panel .table th {
+  white-space: normal;
+}
+.compare-panel .th-tarikh {
+  display: inline-block;
+  margin-top: 2px;
+  font-weight: 600;
+  font-size: 9.5px;
+  color: var(--t879dba);
+  white-space: nowrap;
+}
+.compare-panel .table td.cell-lokasi .cell-minor {
+  line-height: 1.35;
+}
+/* Warna trend ikut status amaran komoditi */
+.compare-panel .table td.trend-merah {
+  color: var(--red);
+}
+.compare-panel .table td.trend-kuning {
+  color: var(--yellow);
+}
+.compare-panel .table td.trend-hijau {
+  color: var(--green);
+}
+.compare-panel .table td.trend-kelabu {
+  color: var(--grey);
+}
+/* Kepala panel perbandingan: tajuk sebaris penuh, julat tarikh di bawahnya */
+.panel.compare-panel .list-head {
+  flex-direction: column;
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  gap: 3px;
+}
+.panel.compare-panel .list-head strong {
+  white-space: nowrap;
+}
+.panel.compare-panel .list-head .note {
+  white-space: normal;
+}
+/* Kepala panel perbandingan: label minggu rapat di bawah tajuk; penapis panel sebaris di bawahnya */
+.panel.compare-panel .list-head {
+  gap: 2px;
+}
+.susun-harga-row .panel.compare-panel .list-head .note,
+.panel.compare-panel .list-head .note {
+  margin: 0;
+  text-align: left;
+  font-size: 11px;
+  line-height: 1.3;
+}
+.compare-penapis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 6px;
+  width: 100%;
+}
+.compare-penapis label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  color: var(--t89a7c2);
+}
+.susun-harga-row .compare-penapis .mini-select,
+.compare-penapis .mini-select {
+  margin-left: 0;
+}
+.compare-penapis .compare-bil {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: var(--t879dba);
+}
+.compare-panel tr.compare-lagi td {
+  text-align: center;
+  cursor: default;
 }

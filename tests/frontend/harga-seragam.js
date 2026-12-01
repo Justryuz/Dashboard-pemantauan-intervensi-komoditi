@@ -172,7 +172,7 @@ const ok = (nama, cond, info) => {
     for (const { mode, b } of semua) {
       const [, po] = b.id.split(':');
       const m = b.r3.match(
-        /Harga semasa (RM [\d.]+)(?: \(minggu sebelum (RM [\d.]+), ([+-]?[\d.]+%)\))? · (.+?)(?: · asas (\d{4}))? · Ramalan: tiada/,
+        /Harga semasa (RM [\d.]+)(?: \(minggu sebelum (RM [\d.]+), ([+-]?[\d.]+%)\))? · (.+?)(?: · asas (\d{4}))?\s*$/,
       );
       ok('format r3 ' + b.id, !!m, b.r3);
       if (!m) continue;
@@ -208,7 +208,8 @@ const ok = (nama, cond, info) => {
           const out = el && {
             harga: el.querySelector('.price-value').innerText.trim(),
             status: el.querySelector('.status-text').innerText.replace('●', '').trim(),
-            sebab: el.querySelector('.price-sebab').innerText.trim(),
+            // senarai 5 harga hanya memaparkan had dasar (siling/lantai) daripada sebab; tiada = ''
+            sebab: el.querySelector('.price-sebab') ? el.querySelector('.price-sebab').innerText.trim() : '',
           };
           return out;
         },
@@ -224,7 +225,8 @@ const ok = (nama, cond, info) => {
       }
       dipaparkan++;
       ok('harga semasa sama ' + b.id, P.harga === m[1], [P.harga, m[1]]);
-      ok('sebab sama ' + b.id, P.sebab === m[4], [P.sebab, m[4]]);
+      const had = [...new Set(String(m[4] || '').match(/(melepasi siling dasar|di bawah lantai dasar) RM [\d.]+/g) || [])].join('; ');
+      ok('sebab (had dasar) sama ' + b.id, P.sebab === had, [P.sebab, m[4]]);
       ok(
         'status sama ' + b.id,
         b.chips.some((c) => c === 'Pemantauan: ' + P.status),

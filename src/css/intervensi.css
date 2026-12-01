@@ -81,11 +81,6 @@ body[data-iv-tab='intervensi'] #downloadLogistik {
   border-radius: 999px;
   white-space: nowrap;
 }
-.iv-tag.dummy {
-  color: var(--tffd58a);
-  background: var(--b2a2108);
-  border: 1px solid var(--b7a5c14);
-}
 .iv-tag.real {
   color: var(--t99f1ff);
   background: var(--b0a2943);
@@ -554,7 +549,8 @@ html[data-theme='cerah'] .iv-filters .ctrl select {
     0 0 3px #fff,
     0 0 3px #fff;
 }
-.iv-out {
+/* Penanda institusi (harga pasar borong / pasar runcit) — warna = status harga terburuk */
+.iv-inst {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -563,52 +559,31 @@ html[data-theme='cerah'] .iv-filters .ctrl select {
   font-size: 9px;
   font-weight: 900;
   color: #fff;
+  background: #7f9bb8;
   border: 2px solid #fff;
+  border-radius: 6px;
   box-shadow: 0 1px 4px #0008;
   cursor: pointer;
   padding: 0;
   box-sizing: border-box;
 }
-.iv-out.c-pasar-awam,
-.iv-leg-i.c-pasar-awam {
-  background: #2f7df6;
+.iv-inst.jenis-runcit {
   border-radius: 50%;
 }
-.iv-out.c-ptk,
-.iv-leg-i.c-ptk {
-  background: #8b5cf6;
-  border-radius: 3px;
+.iv-inst.status-merah {
+  background: var(--red);
 }
-.iv-leg-i.c-rakr {
-  background: var(--bf97316);
-  transform: rotate(45deg);
-  border-radius: 3px;
+.iv-inst.status-kuning {
+  background: var(--yellow);
+  color: #0b2540;
 }
-.iv-out.c-rakr {
-  background: transparent;
-  border: 0;
-  box-shadow: none;
+.iv-inst.status-hijau {
+  background: var(--green);
 }
-.iv-out.c-rakr::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: #f97316;
-  border: 2px solid #fff;
-  border-radius: 3px;
-  box-shadow: 0 1px 4px #0008;
-  transform: rotate(45deg);
+.iv-inst.iv-anggaran {
+  border-style: dashed;
 }
-.iv-out.c-rakr.iv-sel::before {
-  box-shadow: 0 0 0 3px var(--cyan);
-} /* putaran berlian pada ::before kerana MapLibre menetapkan transform pada elemen penanda */
-.iv-out.c-agrobazaar,
-.iv-leg-i.c-agrobazaar {
-  background: #14b8a6;
-  border-radius: 50% 50% 4px 4px;
-}
-.iv-out.iv-sel {
+.iv-inst.iv-sel {
   box-shadow: 0 0 0 3px var(--cyan);
 }
 .iv-leg-i {
@@ -618,8 +593,18 @@ html[data-theme='cerah'] .iv-filters .ctrl select {
   vertical-align: -2px;
   margin-right: 4px;
 }
-.iv-leg-i.c-rakr {
-  transform: rotate(45deg) scale(0.85);
+.iv-leg-i.iv-inst-leg {
+  background: #7f9bb8;
+  border: 1px solid #fff;
+  border-radius: 3px;
+  box-sizing: border-box;
+}
+.iv-leg-i.iv-inst-leg.jenis-runcit {
+  border-radius: 50%;
+}
+.iv-inst-popup .maplibregl-popup-content {
+  max-height: 340px;
+  overflow-y: auto;
 }
 .iv-map-tools {
   padding: 10px 16px 0;

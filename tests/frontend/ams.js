@@ -85,8 +85,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       );
       ok('(i) tiada lencana DATA SEBENAR', !(await page.$('#amsBadge')));
       const panel = await teks(page, '#amsPanel');
-      const tanpaHarga = panel.replace(/Data harga tidak tersedia \(dummy\)/g, '');
-      ok('(i) panel tiada "dummy"', !/dummy/i.test(tanpaHarga), panel.slice(0, 200));
+      ok('(i) panel tiada "dummy"', !/dummy/i.test(panel), panel.slice(0, 200));
       ok(
         '(i) tiada banjir',
         !/amaran banjir/i.test(panel) && !fx.senario.some((s) => s.warningType === 'amaran_banjir'),

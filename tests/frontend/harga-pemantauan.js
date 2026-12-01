@@ -93,7 +93,11 @@ const ok = (nama, cond, info) => {
       /Harga Sebenar/.test(teks.tajuk) && !/Data Dummy/.test(teks.tajuk),
       teks.tajuk,
     );
-    ok('lencana harga sebenar', /HARGA SEBENAR/.test(teks.lencana), teks.lencana);
+    ok(
+      'lencana harga sebenar',
+      /HARGA SEBENAR/.test(teks.lencana) && !/dummy/i.test(teks.lencana),
+      teks.lencana,
+    );
     ok(
       'butang CSV Harga (bukan Dummy)',
       /CSV Harga/.test(teks.csv) && !/Dummy/i.test(teks.csv),
@@ -108,37 +112,6 @@ const ok = (nama, cond, info) => {
     ok('tiada lencana lapuk', !/lapuk/i.test(lc), lc);
 
     // 3. Penapis lata daripada meta
-    const bul = await opsi('filterBulan');
-    ok(
-      'Bulan daripada meta (terbaharu dahulu)',
-      JSON.stringify(bul) ===
-        JSON.stringify([
-          ['all', 'Semua bulan'],
-          ...[...meta.penapis.bulan]
-            .sort()
-            .reverse()
-            .map((k) => [
-              k,
-              [
-                'Januari',
-                'Februari',
-                'Mac',
-                'April',
-                'Mei',
-                'Jun',
-                'Julai',
-                'Ogos',
-                'September',
-                'Oktober',
-                'November',
-                'Disember',
-              ][+k.slice(5) - 1] +
-                ' ' +
-                k.slice(0, 4),
-            ]),
-        ]),
-      bul,
-    );
     const kom = await opsi('filterCommodity');
     ok(
       'Komoditi daripada meta',
@@ -170,11 +143,13 @@ const ok = (nama, cond, info) => {
 
     // 4. KPI, penanda PO dan poligon daerah mengikut status (Komoditi CILI)
     const rowsPO = async (q) => (await api('?aras=po&commodity=CILI&' + q)).baris;
-    const lad = await rowsPO('mod=pengeluar');
-    const run = await rowsPO('peringkat=RUNCIT');
+    // Pemantauan: tiga peringkat, setiap satu dinilai dua arah (arah=dua)
+    const lad = await rowsPO('mod=pengeluar&arah=dua');
+    const run = await rowsPO('peringkat=RUNCIT&arah=dua');
+    const bor = await rowsPO('peringkat=BORONG&arah=dua');
     const jangka = {};
     for (const id of meta.penapis.po.map((p) => p.id)) {
-      const st = [...lad, ...run]
+      const st = [...lad, ...run, ...bor]
         .filter((r) => r.po === id)
         .map((r) => (r.amaranPo ? r.amaranPo.status : r.status));
       jangka[id] = ['merah', 'kuning', 'hijau'].find((s) => st.includes(s)) || 'kelabu';
@@ -183,8 +158,8 @@ const ok = (nama, cond, info) => {
     const bil = (s) => Object.values(jangka).filter((x) => x === s).length;
     ok(
       'KPI ikut status PO',
-      k1['PO Amaran Harga'] === bil('merah') &&
-        k1['PO Berwaspada'] === bil('kuning') &&
+      k1['PO Kritikal'] === bil('merah') &&
+        k1['PO Perlu Perhatian'] === bil('kuning') &&
         k1['PO Stabil'] === bil('hijau') &&
         k1['PO Tiada Ambang'] === bil('kelabu'),
       { k1, jangka },
@@ -195,8 +170,8 @@ const ok = (nama, cond, info) => {
       jangka,
     );
     ok(
-      'Selangor merah, Kedah kuning, Pahang kelabu (liputan data daerah < 50%)',
-      jangka.selangor === 'merah' && jangka.kedah === 'kuning' && jangka.pahang === 'kelabu',
+      'Selangor merah, Kedah kuning, Negeri Sembilan kelabu (liputan data daerah < 50%)',
+      jangka.selangor === 'merah' && jangka.kedah === 'kuning' && jangka.negerisembilan === 'kelabu',
       jangka,
     );
     const sp = await statusPO();
@@ -232,7 +207,7 @@ const ok = (nama, cond, info) => {
     const kb = await kpi();
     ok(
       'BAYAM: semua PO kelabu',
-      kb['PO Tiada Ambang'] === 15 && kb['PO Stabil'] === 0 && kb['PO Amaran Harga'] === 0,
+      kb['PO Tiada Ambang'] === 15 && kb['PO Stabil'] === 0 && kb['PO Kritikal'] === 0,
       kb,
     );
     ok(
@@ -244,17 +219,20 @@ const ok = (nama, cond, info) => {
       (await ev(() => Object.values(FamaDaerah.statusDaerah()))).every((s) => s === 'kelabu'),
     );
 
-    // 6. BORONG pembanding sentiasa kelabu
+    // 6. BORONG dinilai seperti peringkat lain (dua arah): bukan pembanding; amaran ada lencana arah
     await pilih('filterCommodity', 'CILI');
     const bo = await ev(() =>
       [...document.querySelectorAll('#highestPrices .price-row')].map((r) => [
         r.querySelector('.status-text').className,
-        r.querySelector('.price-sebab').textContent,
+        r.querySelector('.price-sebab') ? r.querySelector('.price-sebab').textContent : '',
+        !!r.querySelector('.arah-harga'),
       ]),
     );
     ok(
-      'BORONG: status kelabu "pembanding"',
-      bo.length > 0 && bo.every(([c, s]) => /status-kelabu/.test(c) && /Pembanding/.test(s)),
+      'BORONG: dinilai (bukan pembanding), merah/kuning berlencana arah',
+      bo.length > 0 &&
+        bo.every(([c, s, a]) => !/Pembanding/.test(s) && (/status-(merah|kuning)/.test(c) ? a : !a)) &&
+        bo.some(([c]) => !/status-kelabu/.test(c)),
       bo,
     );
 
@@ -276,31 +254,10 @@ const ok = (nama, cond, info) => {
       tl,
     );
 
-    // 8. Bulan menapis panel harga (harga daripada API sebenar)
-    await pilih('filterCommodity', 'CILI');
-    const terendah = (b) =>
-      api('?mod=pengeluar&aras=daerah&commodity=CILI' + (b === 'all' ? '' : '&bulan=' + b)).then(
-        (j) =>
-          'RM ' +
-          Math.min(...j.baris.filter((r) => r.harga != null).map((r) => r.harga)).toFixed(2),
-      );
-    const nilai = {};
-    for (const b of ['all', ...meta.penapis.bulan]) {
-      await pilih('filterBulan', b);
-      nilai[b] = [
-        await ev(() => document.querySelector('#lowestPrices .price-value')?.textContent.trim()),
-        await terendah(b),
-      ];
-      ok(`Harga Terendah bulan ${b} = API`, nilai[b][0] === nilai[b][1], nilai[b]);
-    }
-    ok(
-      'bulan berbeza memberi harga berbeza',
-      new Set(Object.values(nilai).map((v) => v[0])).size > 1,
-      nilai,
-    );
-    await pilih('filterBulan', 'all');
-
-    // 9. Empat panel harga + trend (jalur sigma, Lantai/Siling)
+    // 9. Empat panel harga + trend (jalur sigma, Lantai/Siling). Panel perbandingan lalai Kritikal sahaja;
+    // pilih Semua supaya baris wujud dalam skop fixture semasa.
+    await page.select('#compareIndikator', 'all');
+    await sleep(300);
     const panel = await ev(() => ({
       rendah: document.querySelectorAll('#lowestPrices .price-row').length,
       tinggi: document.querySelectorAll('#highestPrices .price-row').length,
@@ -314,8 +271,8 @@ const ok = (nama, cond, info) => {
     ok('5 Terendah ada baris', panel.rendah > 0 && panel.rendah <= 5, panel);
     ok('5 Tertinggi ada baris', panel.tinggi > 0 && panel.tinggi <= 5, panel);
     ok(
-      'Perbandingan ada baris + minggu ISO',
-      panel.banding > 0 && /Minggu 2026-W\d\d/.test(panel.nota),
+      'Perbandingan ada baris + julat tarikh minggu dibandingkan',
+      panel.banding > 0 && /^Minggu \d.+ 2026( \(separa\))? berbanding \d/.test(panel.nota),
       panel,
     );
     ok(
@@ -329,10 +286,7 @@ const ok = (nama, cond, info) => {
       /asas 2025/.test(panel.subjek) && panel.status.length > 8,
       panel,
     );
-    ok(
-      'Trend: tiada ramalan prototaip',
-      !/Ramalan/.test(panel.svg) && !/Forecast/i.test(panel.status),
-    );
+    ok('Trend: tiada ramalan', !/Ramalan/.test(panel.svg) && !/Forecast/i.test(panel.status));
 
     // 10. CSV Harga
     const csv = await ev(async () => {

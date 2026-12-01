@@ -126,6 +126,39 @@
     return t;
   }
   const RM = (x) => 'RM ' + Number(x).toFixed(2);
+  // Arah amaran harga: 'naik' (beban pengguna, runcit) atau 'turun' (beban pengeluar, ladang/borong).
+  // Pelayan memberi r.arah; jika tiada (cache lama), diterbitkan daripada peringkat.
+  const ARAH_PERINGKAT = { LADANG: 'turun', RUNCIT: 'naik' };
+  function arah(r) {
+    if (!r) return null;
+    // Amaran PO (aras po): arah daerah yang menentukan status PO
+    if (r.amaranPo && 'arah' in r.amaranPo) return r.amaranPo.arah || null;
+    if (r.arah === 'naik' || r.arah === 'turun') return r.arah;
+    if ('arah' in r) return null; // pelayan: tiada arah (hijau/kelabu atau pembanding)
+    return ARAH_PERINGKAT[r.peringkat] || null;
+  }
+  const ARAH_TEKS = { naik: 'Harga naik', turun: 'Harga turun' };
+  const escH = (s) =>
+    String(s).replace(
+      /[&<>"']/g,
+      (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+    );
+  // Lencana arah (▲ naik ton panas, ▼ turun ton sejuk). Hanya bagi status merah/kuning, kecuali opsyen.sentiasa.
+  // pct (pilihan): peratus perubahan minggu ke minggu dipaparkan dalam lencana.
+  function arahHTML(r, opsyen = {}) {
+    const a = arah(r);
+    if (!a) return '';
+    const st = r.amaranPo ? r.amaranPo.status : r.status;
+    if (!opsyen.sentiasa && st !== 'merah' && st !== 'kuning') return '';
+    // Peratus hanya jika sama arah dengan amaran (amaran z/lantai/siling boleh berlaku walaupun minggu ini bergerak sebaliknya)
+    const ok =
+      opsyen.pct &&
+      Number.isFinite(r.pctMinggu) &&
+      (a === 'naik' ? r.pctMinggu > 0 : r.pctMinggu < 0);
+    const p = ok ? ` ${Math.abs(r.pctMinggu).toFixed(1)}%` : '';
+    const label = (a === 'naik' ? 'Naik' : 'Turun') + p;
+    return `<span class="arah-harga arah-${a}" title="${escH(ARAH_TEKS[a])}" aria-label="${escH(ARAH_TEKS[a] + p)}"><span aria-hidden="true">${a === 'naik' ? '▲' : '▼'}</span>${opsyen.ringkas ? '' : ' ' + escH(label)}</span>`;
+  }
 
   root.HARGADB = {
     get keadaan() {
@@ -165,5 +198,8 @@
     statusTerburuk,
     BOBOT,
     RM,
+    arah,
+    arahHTML,
+    ARAH_TEKS,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

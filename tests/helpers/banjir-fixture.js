@@ -149,6 +149,8 @@ function pasangCacheHarga(opsyen = {}) {
   process.env.HARGA_RINGKAS_FILE = fail('harga-ringkas.json');
   process.env.HARGA_AMBANG_FILE = fail('harga-ambang.json');
   process.env.HARGA_META_FILE = fail('harga-meta.json');
+  process.env.HARGA_INSTITUSI_FILE = fail('harga-institusi.json');
+  process.env.INSTITUSI_KOORDINAT_FILE = fail('institusi-koordinat.json');
   process.env.HARGA_SEKARANG = opsyen.sekarang || '2026-11-06T00:00:00.000Z';
   return {
     ringkas: process.env.HARGA_RINGKAS_FILE,

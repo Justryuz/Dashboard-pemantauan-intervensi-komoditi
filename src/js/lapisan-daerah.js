@@ -130,12 +130,9 @@
   }
   const sempadan = (f) => kotak.get(f) || null;
 
-  /* ---------- Warna ikut tema dan peta asas ---------- */
+  /* ---------- Warna ikut tema ---------- */
   function warna() {
     const cerah = document.documentElement.getAttribute('data-theme') === 'cerah';
-    const asas = typeof petaAsas !== 'undefined' ? petaAsas : 'lalai';
-    if (asas === 'satelit')
-      return { garis: '#ffffff', isi: '#ffffff', teks: '#ffffff', halo: 'rgba(0,0,0,0.75)' };
     return cerah
       ? { garis: '#1b4f8a', isi: '#1b4f8a', teks: '#10315a', halo: 'rgba(255,255,255,0.9)' }
       : { garis: '#2f74c0', isi: '#2f74c0', teks: '#0e2a4d', halo: 'rgba(255,255,255,0.85)' };

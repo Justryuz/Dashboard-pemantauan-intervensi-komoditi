@@ -28,3 +28,5 @@ Sampel_Data_Dashboard_FAMA.xlsx
 # Fail besar / output sementara
 docs/pembentangan/video-dashboard/*.mp4
 snapshot-out/
+Ambang_Amaran_Harga_*.xlsx
+Senarai_Institusi_Harga_*.xlsx

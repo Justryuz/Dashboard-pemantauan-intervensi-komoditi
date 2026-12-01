@@ -22,8 +22,7 @@ const ok = (nama, cond, info) => {
 const IDS = [
   'filterNegeri',
   'filterState',
-  'filterBulan',
-  'filterMinggu',
+  'filterDaerah',
   'filterCommodity',
   'filterVarieti',
   'filterSeverity',
@@ -102,8 +101,7 @@ const IDS = [
       ok(`tinggi select sama ${w}`, g.tinggi.length === 1, g.tinggi);
       ok(
         'label ringkas',
-        g.label.join('|') ===
-          'Negeri|Pusat Operasi|Bulan|Minggu|Komoditi|Varieti|Indikator|Mod senarai',
+        g.label.join('|') === 'Negeri|Pusat Operasi|Daerah|Komoditi|Varieti|Indikator|Mod senarai',
         g.label,
       );
       if (w === 1440) {
@@ -122,6 +120,17 @@ const IDS = [
       } else {
         ok(`berbilang lajur ${w}`, g.lajur === (w === 1024 ? 3 : 2), g.lajur);
       }
+      const melekat = await ev(() => {
+        window.scrollTo({ top: 700, behavior: 'instant' });
+        const bar = document.querySelector('.filterbar').getBoundingClientRect();
+        const reset = document.getElementById('resetFilters');
+        const b = reset.getBoundingClientRect();
+        const sasaran = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+        const bolehGuna = scrollY > 0 && Math.abs(bar.top) <= 1 && reset.contains(sasaran);
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        return bolehGuna;
+      });
+      ok(`penapis melekat dan boleh digunakan semasa skrol pada ${w}px`, melekat);
     }
     await page.setViewport({ width: 1440, height: 900 });
     await sleep(300);
@@ -199,86 +208,44 @@ const IDS = [
       (await ev(() => state.negeri + '|' + state.po)) === 'Sabah|null',
     );
 
-    // 4. Bulan: pilihan daripada meta (/api/harga/meta), menapis panel harga dan trend
+    // 4. Daerah: ikut PO/Negeri; pilih daerah memilih PO penyelia dan menapis rekod; tiada penapis Bulan/Minggu
     await pilih('filterNegeri', 'all');
     const meta = await (await fetch(base + '/api/harga/meta')).json();
-    const namaBulan = [
-      'Januari',
-      'Februari',
-      'Mac',
-      'April',
-      'Mei',
-      'Jun',
-      'Julai',
-      'Ogos',
-      'September',
-      'Oktober',
-      'November',
-      'Disember',
-    ];
-    const bulanJangka = [...meta.penapis.bulan]
-      .sort()
-      .reverse()
-      .map((k) => [k, namaBulan[+k.slice(5) - 1] + ' ' + k.slice(0, 4)]);
-    const bul = await opsi('filterBulan');
     ok(
-      'Bulan: Semua bulan + bulan daripada meta (terbaharu dahulu)',
-      JSON.stringify(bul) === JSON.stringify([['all', 'Semua bulan'], ...bulanJangka]),
-      { bul, bulanJangka },
+      'tiada penapis Bulan/Minggu dan tiada nota kaki penapis',
+      await ev(
+        () =>
+          !document.getElementById('filterBulan') &&
+          !document.getElementById('filterMinggu') &&
+          !document.querySelector('.filter-foot'),
+      ),
     );
+    await pilih('filterNegeri', 'Pahang');
+    const dp = await opsi('filterDaerah');
     ok(
-      'Bulan lalai = Semua bulan (minggu lengkap terkini)',
-      (await ev(() => document.getElementById('filterBulan').value)) === 'all',
+      'Daerah ikut Negeri (Pahang: daerah PO Kuantan)',
+      dp[0][0] === 'all' && dp.length > 1 && dp.slice(1).every((o) => o[0].startsWith('pahang|')),
+      dp,
     );
-    ok('ada sekurang-kurangnya 2 bulan', bulanJangka.length >= 2, bulanJangka);
-    await pilih('filterCommodity', 'CILI');
-    await pilih('filterIssue', 'false');
-    const papar = () =>
-      ev(() => document.querySelector('#lowestPrices .price-value')?.textContent.trim());
-    const nilaiBulan = {};
-    for (const k of ['all', ...bulanJangka.map((b) => b[0])]) {
-      await pilih('filterBulan', k);
-      const j = await (
-        await fetch(
-          base +
-            '/api/harga?mod=pengeluar&aras=daerah&commodity=CILI' +
-            (k === 'all' ? '' : '&bulan=' + k),
-        )
-      ).json();
-      const min = Math.min(...j.baris.filter((r) => r.harga != null).map((r) => r.harga));
-      nilaiBulan[k] = [await papar(), 'RM ' + min.toFixed(2)];
-      ok(`Harga Terendah ikut bulan ${k}`, nilaiBulan[k][0] === nilaiBulan[k][1], nilaiBulan[k]);
-    }
+    await pilih('filterDaerah', 'pahang|Rompin');
+    const dr = await ev(() => ({
+      po: state.po,
+      d: state.daerah,
+      rekod: [...new Set(filteredRecords({ issues: false }).map((r) => r.daerah))],
+    }));
     ok(
-      'bulan berbeza memberi harga berbeza',
-      new Set(Object.values(nilaiBulan).map((v) => v[0])).size > 1,
-      nilaiBulan,
+      'pilih Daerah: PO penyelia dipilih dan rekod ditapis ke daerah itu',
+      dr.po === 'pahang' && dr.d === 'Rompin' && dr.rekod.every((x) => x === 'ROMPIN'),
+      dr,
     );
-    await pilih('filterBulan', bulanJangka[0][0]);
-    const cmpTerkini = await ev(() => document.getElementById('compareBody').innerText);
-    await pilih('filterBulan', bulanJangka[bulanJangka.length - 1][0]);
-    const cmpLama = await ev(() => document.getElementById('compareBody').innerText);
-    ok('Perbandingan berubah mengikut bulan', cmpTerkini !== cmpLama && cmpLama.includes('RM'));
-    // Trend: bulan menapis julat titik
-    const hari = async (k) => {
-      await pilih('filterBulan', k);
-      return ev(() => document.getElementById('chartSubject').textContent);
-    };
-    const tAll = await hari('all');
+    await pilih('filterDaerah', 'all');
     ok(
-      'trend Semua bulan = 30 hari terakhir',
-      /(\d+) hari/.test(tAll) && +/(\d+) hari/.exec(tAll)[1] <= 30,
-      tAll,
+      'Semua daerah: daerah dikosongkan, PO kekal',
+      await ev(() => state.daerah === null && state.po === 'pahang'),
     );
-    const tLama = await hari(bulanJangka[bulanJangka.length - 1][0]);
-    ok(
-      'trend bulan lama memaparkan nama bulan',
-      tLama.includes(bulanJangka[bulanJangka.length - 1][1]),
-      tLama,
-    );
+    await pilih('filterNegeri', 'all');
 
     // 5. Komoditi -> Varieti
-    await pilih('filterBulan', 'all');
     await pilih('filterCommodity', 'all');
     const v0 = await ev(() => {
       const s = document.getElementById('filterVarieti');
@@ -312,7 +279,7 @@ const IDS = [
     // 6. Set Semula
     await pilih('filterNegeri', 'Selangor');
     await pilih('filterState', 'selayang');
-    await pilih('filterBulan', bulanJangka[0][0]);
+    await pilih('filterDaerah', 'selayang|Gombak');
     await pilih('filterCommodity', 'CILI');
     await pilih('filterSeverity', 'merah');
     await pilih('filterIssue', 'false');
@@ -367,8 +334,8 @@ const IDS = [
     ok(
       'KPI Johor jumlah = 2',
       kj['PO Dalam Tapisan'] === '2' &&
-        +kj['PO Amaran Harga'] +
-          +kj['PO Berwaspada'] +
+        +kj['PO Kritikal'] +
+          +kj['PO Perlu Perhatian'] +
           +kj['PO Stabil'] +
           +kj['PO Tiada Ambang'] ===
           2,

@@ -135,9 +135,11 @@ function fixtureCuaca() {
         document.querySelectorAll('.po-marker .po-label').length === 15,
       { timeout: 30000 },
     );
-    await page.evaluate(() =>
-      document.getElementById('map').scrollIntoView({ block: 'start', behavior: 'instant' }),
-    );
+    await page.evaluate(() => {
+      const top = document.getElementById('map').getBoundingClientRect().top + scrollY;
+      const filterHeight = document.querySelector('.filterbar').offsetHeight;
+      window.scrollTo({ top: top - filterHeight - 50, behavior: 'instant' });
+    });
     await sleep(1500);
     return { page, masalah };
   }
