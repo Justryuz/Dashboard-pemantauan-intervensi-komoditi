@@ -195,7 +195,7 @@ const json = (r) => JSON.parse(r.body);
       assert.ok(dpo('simpangrenggam').includes('JOHOR/BATU PAHAT'));
       assert.ok(dpo('sabah').includes('LABUAN/LABUAN'));
       assert.ok(!dpo('perak').includes('PERAK/KINTA'));
-      assert.strictEqual(d.penapis.poTambahan.length, 25);
+      assert.strictEqual(d.penapis.poTambahan.length, 23);
       const puchong = d.penapis.poTambahan.find((p) => p.id === 'tbh-puchong').daerah;
       assert.deepStrictEqual(puchong.sort(), ['SELANGOR/KLANG', 'SELANGOR/PETALING']);
       assert.ok(d.kiraan.RUNCIT.entri > 0);

@@ -1,5 +1,5 @@
 'use strict';
-// Peta utama: tukar peta asas (lapisan tindihan kekal), pilihan diingati selepas muat semula, lapisan Amaran Rasmi
+// Peta utama: gaya Lalai, pilihan peta asas lama diabaikan, lapisan Amaran Rasmi
 // (/api/met-malaysia distub), pautan Google Maps, kad Amaran Rasmi (sumber data.gov.my) dan CSP.
 // Iframe radar luar telah dibuang (digantikan lapisan cuaca natif; lihat tests/frontend/lapisan-cuaca.js).
 // Tile distub (PNG 1x1). Tangkapan skrin: PETA_SHOTS=<folder> PETA_ASLI=1 (tile sebenar).
@@ -68,7 +68,7 @@ function fixtureDG() {
     const masalah = [];
     page.on('pageerror', (e) => masalah.push('pageerror: ' + e.message));
     page.on('console', (m) => {
-      // AbortError: MapLibre membatalkan tile yang sedang diminta apabila peta asas ditukar (jangkaan).
+      // AbortError: MapLibre membatalkan tile yang sedang diminta apabila peta dimuat semula.
       if (/AbortError/.test(m.text())) return;
       if (['error', 'warning'].includes(m.type())) masalah.push(`console.${m.type()}: ${m.text()}`);
     });
@@ -102,18 +102,6 @@ function fixtureDG() {
     return { page, masalah };
   }
   const info = (page) => page.evaluate(() => DASHBOARD_TEST.peta());
-  async function tukar(page, kunci) {
-    await page.click(`#petaKawalan [data-asas="${kunci}"]`);
-    await page.waitForFunction(
-      (k) => DASHBOARD_TEST.peta().asas === k && DASHBOARD_TEST.peta().gayaDimuat,
-      { timeout: 20000 },
-      kunci,
-    );
-    await page.waitForFunction(
-      () => DASHBOARD_TEST.peta().lapisan.banjir && DASHBOARD_TEST.peta().lapisan.amaran,
-      { timeout: 20000 },
-    );
-  }
   async function foto(page, nama) {
     if (!SHOTS) return;
     fs.mkdirSync(SHOTS, { recursive: true });
@@ -143,7 +131,7 @@ function fixtureDG() {
     // (i) keadaan awal: lalai, tindihan dipasang, tiada iframe radar luar
     const { page, masalah } = await buka();
     let i = await info(page);
-    ok('(i) peta asas lalai', i.asas === 'lalai' && !i.tiles, i);
+    ok('(i) peta asas lalai', !i.sumber.includes('peta-asas'), i);
     ok('(i) lapisan banjir dan amaran dipasang', i.lapisan.banjir && i.lapisan.amaran, i.lapisan);
     ok('(i) 15 penanda PO', i.markerPO === 15, i.markerPO);
     ok('(i) tiada iframe radar luar', (await page.$$('iframe')).length === 0);
@@ -151,114 +139,22 @@ function fixtureDG() {
       '(i) tiada #petaRadar / butang radar',
       !(await page.$('#petaRadar')) && !(await page.$('#petaRadarBtn')),
     );
-    ok(
-      '(i) butang peta asas: 4 pilihan Lalai/Terrain/Jalan/Satelit',
-      JSON.stringify(
-        await page.$$eval('#petaKawalan [data-asas]', (b) => b.map((x) => x.textContent)),
-      ) === JSON.stringify(['Lalai', 'Terrain', 'Jalan', 'Satelit']),
-    );
+    ok('(i) tiada butang peta asas', (await page.$$('#petaKawalan [data-asas]')).length === 0);
     await foto(page, '1440-gelap-lalai');
 
-    // (ii) tukar peta asas: sumber raster betul, tindihan dan penanda kekal, atribusi betul
-    const JANGKAAN = {
-      terrain: {
-        tiles: ['a', 'b', 'c'].map((s) => `https://${s}.tile.opentopomap.org/{z}/{x}/{y}.png`),
-        maxzoom: 17,
-        attr: 'OpenTopoMap (CC-BY-SA), © OpenStreetMap',
-        host: /opentopomap\.org/,
-      },
-      jalan: {
-        tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-        maxzoom: 19,
-        attr: '© OpenStreetMap contributors',
-        host: /tile\.openstreetmap\.org/,
-      },
-      satelit: {
-        tiles: [
-          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-        ],
-        maxzoom: 19,
-        attr: 'Esri, Maxar, Earthstar Geographics',
-        host: /server\.arcgisonline\.com/,
-      },
-    };
-    for (const [k, j] of Object.entries(JANGKAAN)) {
-      await tukar(page, k);
-      i = await info(page);
-      ok(`(ii) ${k}: URL tile`, JSON.stringify(i.tiles) === JSON.stringify(j.tiles), i.tiles);
-      ok(`(ii) ${k}: maxzoom`, i.maxzoom === j.maxzoom, i.maxzoom);
-      ok(`(ii) ${k}: atribusi dalam sumber`, i.attribusi === j.attr, i.attribusi);
-      await page
-        .waitForFunction(
-          (a) => document.querySelector('.maplibregl-ctrl-attrib').textContent.includes(a),
-          { timeout: 5000 },
-          j.attr,
-        )
-        .then(
-          () => {},
-          async () =>
-            ok(
-              `(ii) ${k}: atribusi dipaparkan`,
-              false,
-              await page.$eval('.maplibregl-ctrl-attrib', (e) => e.textContent),
-            ),
-        );
-      ok(
-        `(ii) ${k}: lapisan banjir + amaran kekal`,
-        i.lapisan.banjir && i.lapisan.amaran && i.sumber.includes('banjir-stesen'),
-        i,
-      );
-      ok(`(ii) ${k}: penanda PO kekal`, i.markerPO === 15, i.markerPO);
-      ok(`(ii) ${k}: data banjir kekal`, i.fiturBanjir > 0, i.fiturBanjir);
-      await page.waitForFunction((n) => true, {}, 0);
-      await sleep(500);
-      ok(
-        `(ii) ${k}: tile diminta daripada hos betul`,
-        page.tileUrls.some((u) => j.host.test(u)),
-        page.tileUrls.slice(0, 3),
-      );
-      ok(
-        `(ii) ${k}: butang ditekan`,
-        (await page.$eval(`[data-asas="${k}"]`, (b) => b.getAttribute('aria-pressed'))) === 'true',
-      );
-      await foto(page, `1440-gelap-${k}`);
-    }
-    // tukar semula ke Lalai: sumber raster dibuang, tindihan kekal
-    await tukar(page, 'lalai');
-    i = await info(page);
-    ok('(ii) lalai semula: tiada sumber peta-asas', !i.sumber.includes('peta-asas'), i.sumber);
-    ok('(ii) lalai semula: tindihan kekal', i.lapisan.banjir && i.lapisan.amaran, i.lapisan);
-
-    // (iii) pilihan diingati selepas muat semula
-    await tukar(page, 'satelit');
-    ok(
-      '(iii) localStorage fama_peta_asas',
-      (await page.evaluate(() => localStorage.getItem('fama_peta_asas'))) === 'satelit',
-    );
+    // (ii) muat semula dengan pilihan Satelit tersimpan dari versi sebelumnya
+    await page.evaluate(() => localStorage.setItem('fama_peta_asas', 'satelit'));
     await page.reload({ waitUntil: 'load' });
     await page.waitForFunction(
-      () => window.DASHBOARD_TEST && DASHBOARD_TEST.peta().lapisan.amaran,
-      {
-        timeout: 30000,
-      },
+      () =>
+        window.DASHBOARD_TEST &&
+        DASHBOARD_TEST.peta().lapisan.banjir &&
+        DASHBOARD_TEST.peta().lapisan.amaran,
+      { timeout: 30000 },
     );
     i = await info(page);
-    ok('(iii) satelit dikekalkan selepas muat semula', i.asas === 'satelit' && !!i.tiles, i);
-    ok(
-      '(iii) butang Satelit ditekan',
-      (await page.$eval('[data-asas="satelit"]', (b) => b.getAttribute('aria-pressed'))) === 'true',
-    );
-    ok('(iii) lapisan banjir dipasang selepas muat semula', i.lapisan.banjir, i.lapisan);
-    await page.evaluate(() => localStorage.setItem('fama_peta_asas', 'tidak-sah'));
-    await page.reload({ waitUntil: 'load' });
-    await page.waitForFunction(
-      () => window.DASHBOARD_TEST && DASHBOARD_TEST.peta().lapisan.amaran,
-      {
-        timeout: 30000,
-      },
-    );
-    ok('(iii) nilai tidak sah -> lalai', (await info(page)).asas === 'lalai');
-    await tukar(page, 'lalai');
+    ok('(ii) peta kekal Lalai', !i.sumber.includes('peta-asas'), i.sumber);
+    ok('(ii) lapisan tambahan kekal', i.lapisan.banjir && i.lapisan.amaran, i.lapisan);
 
     // (iv) lapisan Amaran Rasmi (satu sumber dengan panel Rasmi; ujian terperinci: tests/frontend/amaran-peta.js)
     i = await info(page);
@@ -266,19 +162,13 @@ function fixtureDG() {
     const mt = /^(\d+) aktif · (\d+) terkini$/.exec(panelTag);
     ok('(iv) tag panel Rasmi berformat N aktif · M terkini', !!mt, panelTag);
     ok('(iv) ada titik amaran pada peta', i.fiturAmaran.length > 0, i.fiturAmaran.length);
-    const teksBtn = await page.$eval('#petaAmaranBtn', (b) => b.textContent);
     ok(
-      '(iv) butang Amaran Rasmi: kiraan sama dengan panel',
-      !!mt && teksBtn === `Amaran Rasmi (${mt[1]} aktif)`,
-      [panelTag, teksBtn],
+      '(iv) tiada butang Amaran Rasmi/Sentimen dalam kawalan peta',
+      !(await page.$('#petaAmaranBtn')) && !(await page.$('#petaSentimenBtn')),
     );
-    await page.click('#petaAmaranBtn');
-    ok(
-      '(iv) togol mematikan lapisan',
-      (await info(page)).lapisan.amaranTunjuk === 'none' &&
-        (await page.$eval('#petaAmaranBtn', (b) => b.getAttribute('aria-pressed'))) === 'false',
-    );
-    await page.click('#petaAmaranBtn');
+    await page.evaluate(() => FamaAmaranPeta.tetapTunjuk(false));
+    ok('(iv) togol (EWS) mematikan lapisan', (await info(page)).lapisan.amaranTunjuk === 'none');
+    await page.evaluate(() => FamaAmaranPeta.tetapTunjuk(true));
     ok('(iv) togol menghidupkan semula', (await info(page)).lapisan.amaranTunjuk === 'visible');
     const pop = await page.evaluate(() => {
       const k = FamaAmaranPeta.ujian().kumpulan.find((g) => g.jenis !== 'laut');
@@ -366,7 +256,9 @@ function fixtureDG() {
     });
     // Pop-up amaran (klik) kini di atas penanda; tutup dahulu supaya hover mengena penanda PO.
     await page.evaluate(() =>
-      document.querySelectorAll('.maplibregl-popup:not(.po-hover-popup)').forEach((e) => e.remove()),
+      document
+        .querySelectorAll('.maplibregl-popup:not(.po-hover-popup)')
+        .forEach((e) => e.remove()),
     );
     await page.hover('.po-marker');
     await page.waitForSelector('.po-hover-popup .gmaps-link');
@@ -426,10 +318,6 @@ function fixtureDG() {
     if (SHOTS) {
       const c = await buka({ tema: 'cerah' });
       await foto(c.page, '1440-cerah-lalai');
-      for (const k of ['terrain', 'jalan', 'satelit']) {
-        await tukar(c.page, k);
-        await foto(c.page, `1440-cerah-${k}`);
-      }
       await c.page.close();
     }
 
@@ -447,10 +335,7 @@ function fixtureDG() {
         (await m.page.$eval('#petaMenuBtn', (b) => b.getAttribute('aria-expanded'))) === 'true',
       );
       await foto(m.page, `390-${tema}-menu`);
-      for (const k of ['terrain', 'jalan', 'satelit']) {
-        await tukar(m.page, k);
-        await foto(m.page, `390-${tema}-${k}`);
-      }
+      ok('(ix) tiada butang peta asas', (await m.page.$$('#petaMenu [data-asas]')).length === 0);
       ok(
         '(ix) tiada limpahan mendatar',
         await m.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),

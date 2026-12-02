@@ -3,7 +3,7 @@
 // /api/muse distub dengan 6 item: daerah (Kulai/Johor), hanya negeri (Kelantan), dua lokasi (Kuala Selangor + Muar),
 // dua item di daerah sama (Kulai), tanpa lokasi, nama tidak dapat dipadankan.
 // Diuji: bilangan penanda, kumpulan + lencana, warna ikut band, kandungan pop-up, senarai -> peta (flyTo + pop-up),
-// peta -> senarai (sorot), suis + simpanan, kekal selepas tukar peta asas, susunan di bawah penanda PO, legenda, tiada ralat konsol/CSP.
+// peta -> senarai (sorot), suis + simpanan, kekal selepas muat semula gaya peta, susunan di bawah penanda PO, legenda, tiada ralat konsol/CSP.
 // SENT_SHOTS=<folder> menyimpan tangkapan skrin peta (sentimen-peta-<tema>-1440.png).
 // SENT_ASLI=1 menggunakan data Muse sebenar (cache tempatan) dan hanya mencetak kiraan.
 // Jalankan dari root: node --no-warnings tests/frontend/sentimen-peta.js
@@ -130,7 +130,7 @@ const ITEM = [
         FamaDaerah.sedia() &&
         DASHBOARD_TEST.ewsState().muse === 'ready' &&
         FamaSentimenPeta.ujian().bilDipeta + FamaSentimenPeta.ujian().bilTakPeta >= 0 &&
-        document.getElementById('petaSentimenBtn') &&
+        document.getElementById('legendSentimen') &&
         (document.querySelectorAll('.sent-marker').length > 0 ||
           FamaSentimenPeta.ujian().bilDipeta === 0),
       { timeout: 30000 },
@@ -333,24 +333,16 @@ const ITEM = [
     await sleep(300);
 
     // (4) legenda + suis
-    ok(
-      '(4) butang "Sentimen (4)" bersebelahan Sempadan Daerah',
-      (await page.$eval('#petaSentimenBtn', (b) => b.textContent)) === 'Sentimen (4)' &&
-        (await page.$eval('#petaSentimenBtn', (b) => b.previousElementSibling.id)) ===
-          'petaDaerahBtn',
-    );
-    ok(
-      '(4) ditekan lalai',
-      (await page.$eval('#petaSentimenBtn', (b) => b.getAttribute('aria-pressed'))) === 'true',
-    );
+    ok('(4) tiada butang Sentimen dalam kawalan peta', !(await page.$('#petaSentimenBtn')));
+    ok('(4) lapisan dipaparkan lalai', await page.evaluate(() => FamaSentimenPeta.tunjuk()));
     ok(
       '(4) legenda nampak',
       await page.$eval('#legendSentimen', (e) => !e.hidden && e.getBoundingClientRect().height > 0),
     );
     ok(
-      '(4) tooltip menyebut item tidak dipetakan',
-      /4 item dipetakan, 1 item tidak dipetakan/.test(
-        await page.$eval('#petaSentimenBtn', (b) => b.title),
+      '(4) 4 item dipetakan, 1 tidak dipetakan',
+      await page.evaluate(
+        () => FamaSentimenPeta.ujian().bilDipeta === 4 && FamaSentimenPeta.ujian().bilTakPeta === 1,
       ),
     );
 
@@ -485,24 +477,22 @@ const ITEM = [
     // klik penanda tidak membuka pop-up daerah
     ok('(7) tiada pop-up daerah serentak', (await page.$$('.daerah-popup')).length === 0);
 
-    // (8) tukar peta asas: penanda kekal
-    for (const k of ['satelit', 'jalan', 'lalai']) {
-      await page.click(`#petaKawalan [data-asas="${k}"]`);
-      await page.waitForFunction(
-        (x) => DASHBOARD_TEST.peta().asas === x && DASHBOARD_TEST.peta().gayaDimuat,
-        { timeout: 20000 },
-        k,
-      );
-      await sedia(page);
-      ok(
-        `(8) ${k}: 4 penanda kekal`,
-        (await page.$$eval('#map .sent-marker', (m) => m.filter((e) => !e.hidden).length)) === 4,
-      );
-    }
+    // (8) muat semula gaya peta: penanda kekal
+    await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          map.once('style.load', () => resolve());
+          map.setStyle(FAMA_MAP_STYLE, { diff: false });
+        }),
+    );
+    await sedia(page);
+    ok(
+      '(8) 4 penanda kekal selepas muat semula gaya',
+      (await page.$$eval('#map .sent-marker', (m) => m.filter((e) => !e.hidden).length)) === 4,
+    );
 
+    // (9) suis EWS pada tab terpilih: sembunyi, simpan, muat semula
     await page.click('#ewsTabSentimen');
-    // (9) suis: sembunyi, simpan, muat semula
-    await page.click('#petaSentimenBtn');
     ok(
       '(9) off: penanda tersembunyi',
       (await page.$$eval(
@@ -513,11 +503,8 @@ const ITEM = [
     ok('(9) off: pop-up ditutup', (await page.$$('.sent-popup')).length === 0);
     ok('(9) off: legenda disembunyi', await page.$eval('#legendSentimen', (e) => e.hidden));
     ok(
-      '(9) off: aria-pressed false, teks kekal Sentimen (4)',
-      (await page.$eval(
-        '#petaSentimenBtn',
-        (b) => b.getAttribute('aria-pressed') + b.textContent,
-      )) === 'falseSentimen (4)',
+      '(9) off: lapisan dimatikan',
+      await page.evaluate(() => FamaSentimenPeta.tunjuk() === false),
     );
     ok(
       '(9) localStorage 0',
@@ -527,19 +514,19 @@ const ITEM = [
     await sedia(page);
     ok(
       '(9) selepas muat semula kekal off',
-      (await page.$eval('#petaSentimenBtn', (b) => b.getAttribute('aria-pressed'))) === 'false' &&
+      (await page.evaluate(() => FamaSentimenPeta.tunjuk() === false)) &&
         (await page.$$eval(
           '#map .sent-marker',
           (m) => m.filter((e) => e.getBoundingClientRect().width > 0).length,
         )) === 0,
     );
     // pin dari senarai menghidupkan semula lapisan
-    await page.click('#ewsTabSentimen');
+    await page.evaluate(() => setEwsTab('sentimen'));
     await page.click('#ewsMuseBody .ews-sent-pin[data-kid="telur"]');
     await page.waitForSelector('.sent-popup', { timeout: 5000 });
     ok(
       '(9) pin senarai menghidupkan semula lapisan',
-      (await page.$eval('#petaSentimenBtn', (b) => b.getAttribute('aria-pressed'))) === 'true' &&
+      (await page.evaluate(() => FamaSentimenPeta.tunjuk() === true)) &&
         (await page.evaluate(() => localStorage.getItem('fama_lapisan_sentimen'))) === '1',
     );
     ok(
@@ -557,12 +544,8 @@ const ITEM = [
       const tanpa = JSON.parse(JSON.stringify(stub));
       tanpa.rekod.forEach((r) => (r.lokasi = []));
       const { page: p2, masalah: m2 } = await buka({ muse: tanpa });
-      const b = await p2.$eval('#petaSentimenBtn', (e) => [e.textContent, e.title]);
-      ok(
-        '(11) Sentimen (0) + tooltip',
-        b[0] === 'Sentimen (0)' && b[1] === 'Tiada sentimen berlokasi minggu ini',
-        b,
-      );
+      const b = await p2.evaluate(() => FamaSentimenPeta.ujian().bilDipeta);
+      ok('(11) 0 item dipetakan', b === 0, b);
       ok(
         '(11) tiada penanda dan tiada pin',
         (await p2.$$('#map .sent-marker, .ews-sent-pin')).length === 0,

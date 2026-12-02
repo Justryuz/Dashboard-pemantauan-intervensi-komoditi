@@ -206,9 +206,8 @@ function amaranCampur() {
       ok(
         '(iii) tajuk kad',
         (await teks(page, '#ewsTitle')) === 'EWS (AI)' &&
-          (await page.$eval('#ewsTabAmaran', (e) => e.getAttribute('aria-label'))).includes(
-            'Amaran Rasmi (MET Malaysia & JPS)',
-          ),
+          (await page.$eval('#ewsTabAmaran', (e) => e.getAttribute('aria-label'))) ===
+            'Amaran Met Malaysia',
       );
       // teks penuh boleh dikembangkan
       const sebelum = await page.$eval(
@@ -455,7 +454,8 @@ function amaranCampur() {
           (await teks(r.page, '#mapCaption')).includes('tidak dapat dimuatkan'),
         );
         pulih = true;
-        await r.page.click('#amsFloodNote [data-act="banjir-retry"]');
+        await r.page.click('#ewsTabBanjir');
+        await r.page.click('#ewsFloodStatus [data-act="banjir-retry"]');
         await r.page.waitForFunction(
           () =>
             [...document.querySelectorAll('#amsList .ams-card')].some((k) =>
@@ -565,9 +565,10 @@ function amaranCampur() {
         () =>
           DASHBOARD_TEST.scenarioList().find((s) => s.warningType === 'amaran_banjir').scenarioId,
       );
-      await page.click(`#amsList .ams-card[data-sid="${sid}"]`);
+      // Panel AMS tersembunyi dalam dashboard semasa. Sediakan kandungannya untuk semakan kontras.
+      await page.$eval(`#amsList .ams-card[data-sid="${sid}"]`, (e) => e.click());
       await sleep(400);
-      await page.click('#amsDetail .ams-po-row');
+      await page.$eval('#amsDetail .ams-po-row', (e) => e.click());
       await sleep(400);
       for (const tema of ['gelap', 'cerah']) {
         await page.evaluate((t) => {

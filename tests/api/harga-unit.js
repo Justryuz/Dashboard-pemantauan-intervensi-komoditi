@@ -1,5 +1,6 @@
 'use strict';
-// Ujian unit src/js/harga.js dan konsistensi dalaman DATA.rekod. Jalankan dari root: node tests/api/harga-unit.js
+// Ujian unit src/js/harga.js (pembantu format harga dan label status) dan pengesahan bahawa
+// DATA tidak lagi membawa rekod/komoditi harga rekaan. Jalankan dari root: node tests/api/harga-unit.js
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -12,7 +13,7 @@ ctx.globalThis = ctx;
 vm.runInContext(fs.readFileSync(path.join(root, 'src/data/dashboard-data.js'), 'utf8'), ctx);
 vm.runInContext(fs.readFileSync(path.join(root, 'src/js/harga.js'), 'utf8'), ctx);
 const H = ctx.HARGA;
-const R = vm.runInContext('DATA.rekod', ctx);
+const D = vm.runInContext('DATA', ctx);
 
 const gagal = [];
 const ok = (nama, fn) => {
@@ -22,64 +23,34 @@ const ok = (nama, fn) => {
     gagal.push(nama + ' -> ' + e.message);
   }
 };
-const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
-const hampir = (a, b, t) => assert.ok(Math.abs(a - b) <= t, `${a} != ${b}`);
 
-ok('1050 rekod', () => assert.strictEqual(R.length, 1050));
-ok('medan terbitan konsisten dengan prices[]', () => {
-  R.forEach((r) => {
-    const P = r.prices;
-    const t = mean(P.slice(-7)),
-      b = mean(P.slice(-14, -7));
-    hampir(r.mingguTerkini, t, 0.006);
-    hampir(r.mingguSebelum, b, 0.006);
-    hampir(r.purata, mean(P), 0.011);
-    const mu = mean(P);
-    const sd = Math.sqrt(P.reduce((s, x) => s + (x - mu) ** 2, 0) / (P.length - 1));
-    hampir(r.sigma, sd, 0.006);
-    hampir(r.perubahanPct, ((t - b) / b) * 100, 0.011);
-    const z = Math.abs((r.ramalan - r.purata) / r.sigma);
-    assert.strictEqual(r.status, z > 2 ? 'merah' : z > 1 ? 'kuning' : 'hijau', r.id);
-  });
-});
 ok('rm()', () => assert.strictEqual(H.rm(9.75), 'RM 9.75'));
 ok('pct()', () => {
   assert.strictEqual(H.pct(4.213), '+4.21%');
   assert.strictEqual(H.pct(-3.75), '-3.75%');
+  assert.strictEqual(H.pct(NaN), '—');
 });
-ok('accessor sama dengan medan rekod', () => {
-  const r = R[0];
-  assert.strictEqual(H.semasa(r), r.mingguTerkini);
-  assert.strictEqual(H.sebelum(r), r.mingguSebelum);
-  assert.strictEqual(H.min(r, 30), r.purata);
-  assert.strictEqual(H.status(r), r.status);
+ok('labelStatus empat kunci', () => {
+  assert.deepStrictEqual(Object.keys(H.labelStatus).sort(), ['hijau', 'kelabu', 'kuning', 'merah']);
+  assert.strictEqual(H.labelStatus.merah, 'Kritikal');
+  assert.strictEqual(H.labelStatus.kuning, 'Perlu Perhatian');
+  assert.strictEqual(H.labelStatus.hijau, 'Stabil');
+  assert.strictEqual(H.labelStatus.kelabu, 'Tiada ambang');
 });
-ok('tahapKongsi mengikut arah merugikan', () => {
-  const merahTurun = R.find((r) => r.status === 'merah' && r.ramalan < r.purata);
-  if (merahTurun) {
-    assert.strictEqual(H.tahapKongsi(merahTurun, 'pengeluar'), 'kritikal');
-    assert.strictEqual(H.tahapKongsi(merahTurun, 'pengguna'), 'normal');
-  }
-  const kuningNaik = R.find((r) => r.status === 'kuning' && r.ramalan > r.purata);
-  if (kuningNaik) {
-    assert.strictEqual(H.tahapKongsi(kuningNaik, 'pengguna'), 'waspada');
-    assert.strictEqual(H.tahapKongsi(kuningNaik, 'pengeluar'), 'normal');
-  }
-  const hijau = R.find((r) => r.status === 'hijau');
-  assert.strictEqual(H.tahapKongsi(hijau, 'pengeluar'), 'normal');
+ok('HARGA hanya mendedahkan labelStatus, rm, pct', () =>
+  assert.deepStrictEqual(Object.keys(H).sort(), ['labelStatus', 'pct', 'rm']),
+);
+ok('DATA tiada rekod/komoditi', () => {
+  assert.ok(!('rekod' in D));
+  assert.ok(!('komoditi' in D));
 });
-ok('sirisBlok7 blok akhir = purataPO().semasa', () => {
-  const s = H.sirisBlok7('simpangrenggam', 'cili-merah', 'Borong');
-  assert.strictEqual(s.length, 4);
-  hampir(s[3], H.purataPO('simpangrenggam', 'Cili Merah', 'Borong').semasa, 1e-12);
-});
-ok('rekod/rekodPO menerima nama atau slug', () => {
-  assert.ok(H.rekod('perlis', 'Kangar', 'Cili Merah', 'Ladang'));
-  assert.strictEqual(
-    H.rekod('perlis', 'Kangar', 'cili-merah', 'Ladang'),
-    H.rekod('perlis', 'Kangar', 'Cili Merah', 'Ladang'),
-  );
-  assert.ok(H.rekodPO('perlis', 'cili-merah', 'Ladang').length >= 1);
+ok('DATA.po tiada outlets/status, districts kosong (diisi pemetaan FIS 2.1 semasa jalan)', () => {
+  assert.strictEqual(D.po.length, 15);
+  D.po.forEach((p) => {
+    assert.ok(!('outlets' in p) && !('status' in p), p.id);
+    assert.ok(Array.isArray(p.districts) && p.districts.length === 0, p.id);
+    assert.ok(p.logistik && p.logistik.kenderaan > 0, p.id);
+  });
 });
 
 if (gagal.length) {

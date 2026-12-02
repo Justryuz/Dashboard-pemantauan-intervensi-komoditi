@@ -1,5 +1,5 @@
 'use strict';
-// Lapisan cuaca pada peta utama (10 lapisan Malay, garis masa, mod ramalan/imbasan, zarah, pemeriksa titik, tukar peta asas,
+// Lapisan cuaca pada peta utama (10 lapisan Malay, garis masa, mod ramalan/imbasan, zarah, pemeriksa titik, muat semula gaya peta,
 // reka letak 390/800/820/1440, keadaan ralat, tiada iframe radar luar). Grid ialah fixture sintetik melalui pelayan sebenar;
 // radar/satelit/siklon distub; tile = PNG 1x1. Tangkapan skrin: CUACA_SHOTS=<folder> (+ CUACA_ASLI=1 = data dan tile sebenar).
 // Jalankan dari root: node tests/frontend/lapisan-cuaca.js
@@ -203,18 +203,6 @@ const siklonAda = () => ({
       };
     }, sel);
   const bertindih = (a, b) => a && b && a.x < b.r && b.x < a.r && a.y < b.b && b.y < a.b;
-  async function tukar(page, kunci) {
-    await page.click(`#petaKawalan [data-asas="${kunci}"]`);
-    await page.waitForFunction(
-      (k) => DASHBOARD_TEST.peta().asas === k && DASHBOARD_TEST.peta().gayaDimuat,
-      { timeout: 20000 },
-      kunci,
-    );
-    await page.waitForFunction(
-      () => DASHBOARD_TEST.peta().lapisan.banjir && DASHBOARD_TEST.peta().lapisan.amaran,
-      { timeout: 20000 },
-    );
-  }
   async function foto(page, nama) {
     if (!SHOTS) return;
     fs.mkdirSync(SHOTS, { recursive: true });
@@ -892,26 +880,27 @@ const siklonAda = () => ({
       document.querySelectorAll('.maplibregl-popup').forEach((p) => p.remove()),
     );
 
-    // ===== (vii) peta asas bertukar: lapisan cuaca kekal =====
+    // ===== (vii) gaya peta dimuat semula: lapisan cuaca kekal =====
     await togol(page, 'angin');
     await togol(page, 'radar');
     await page.evaluate(() => DASHBOARD_TEST.cuaca.tetapJam(5));
     const pra = { a: await aktif(page), id: await idLapisan(page), h: (await kanvas(page)).hash };
-    for (const k of ['satelit', 'terrain', 'lalai']) {
-      await tukar(page, k);
-      await tunggu(page, (n) => DASHBOARD_TEST.cuaca.lapisanPeta().length === n, pra.id.length);
-      const sel = { a: await aktif(page), id: await idLapisan(page), h: (await kanvas(page)).hash };
-      ok(
-        `(vii) tukar ke ${k}: keadaan, lapisan dan kanvas sama`,
-        JSON.stringify(sel.a) === JSON.stringify(pra.a) &&
-          JSON.stringify(sel.id) === JSON.stringify(pra.id) &&
-          sel.h === pra.h,
-        { pra, sel },
-      );
-    }
+    await page.evaluate(() => new Promise((resolve) => {
+      map.once('style.load', () => resolve());
+      map.setStyle(FAMA_MAP_STYLE, { diff: false });
+    }));
+    await tunggu(page, (n) => DASHBOARD_TEST.cuaca.lapisanPeta().length === n, pra.id.length);
+    const sel = { a: await aktif(page), id: await idLapisan(page), h: (await kanvas(page)).hash };
+    ok(
+      '(vii) selepas muat semula gaya: keadaan, lapisan dan kanvas sama',
+      JSON.stringify(sel.a) === JSON.stringify(pra.a) &&
+        JSON.stringify(sel.id) === JSON.stringify(pra.id) &&
+        sel.h === pra.h,
+      { pra, sel },
+    );
     await page.evaluate(() => DASHBOARD_TEST.cuaca.tetapJam(8));
     ok(
-      '(vii) selepas tukar, jam boleh diubah dan kanvas dikemas kini',
+      '(vii) selepas muat semula gaya, jam boleh diubah dan kanvas dikemas kini',
       (await aktif(page)).jam === 8 && (await kanvas(page)).hash !== pra.h,
     );
     await togol(page, 'radar');

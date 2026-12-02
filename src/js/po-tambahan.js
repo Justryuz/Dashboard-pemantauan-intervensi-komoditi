@@ -57,15 +57,18 @@
   // Penanda petak berpiawai bulat-sudut. status: merah|kuning|hijau|kelabu.
   function penanda(p, status, statusTeks, { kecil = false, dipilih = false } = {}) {
     const el = document.createElement('div');
-    el.className = `po-tbh tanpa-kelip status-${status}${kecil ? ' compact' : ''}${dipilih ? ' tbh-sel' : ''}`;
+    el.className = `po-tbh status-${status}${kecil ? ' compact' : ''}${dipilih ? ' tbh-sel' : ''}`;
     el.tabIndex = 0;
     el.setAttribute('role', 'button');
     el.setAttribute('data-po-tbh', p.id);
     el.setAttribute('aria-label', `${p.fisNama}, PO tambahan, ${statusTeks}`);
     el.title = `${p.fisNama} · PO tambahan · ${statusTeks}`;
+    // Halo berkelip bagi status merah (sama dengan PO utama); status lain tanpa halo supaya petak kekal kecil
+    const h = document.createElement('span');
+    h.className = 'halo';
     const c = document.createElement('span');
     c.className = 'core';
-    el.append(c);
+    el.append(h, c);
     if (!kecil || dipilih) {
       const t = document.createElement('span');
       t.className = 'map-label po-label po-label-tbh sauh-r';
@@ -90,35 +93,75 @@
     n.append(r);
     return r;
   };
-  // info = {statusTeks, sebab, harga?}
+  // Pop-up PO tambahan: susun atur sama dengan pop-up PO utama (gelap; nama, negeri · status, Google Maps,
+  // senarai amaran harga ▲/▼ dengan "Lihat lagi"), diikuti nota ringkas PO tambahan.
+  // info = {status, statusTeks, sebab, amaranHTML}
   function popupNode(p, info) {
-    const n = document.createElement('div');
-    n.className = 'banjir-popup po-tbh-popup';
-    const t = document.createElement('div');
-    t.className = 'banjir-popup-tajuk';
-    t.textContent = p.label + ' (PO tambahan)';
-    n.append(t);
-    baris(n, 'Nama FIS', p.fisNama);
-    baris(n, 'Negeri', p.negeriAsal || p.negeri);
-    baris(n, 'Daerah seliaan', p.districts.map((d) => d[0]).join(', '));
-    baris(n, 'Status harga', (info && info.statusTeks) || 'Tiada ambang');
-    baris(n, 'Sebab', (info && info.sebab) || 'Tiada ambang atau tiada data harga');
-    baris(n, 'Logistik', 'Tiada data logistik');
-    if (p.perluDisahkan)
-      baris(
-        n,
-        'Pemetaan',
-        'PERLU DISAHKAN (padanan PO dengan dashboard/lokasi belum disahkan pengguna)',
-      );
-    const l = document.createElement('div');
-    l.className = 'banjir-popup-sumber';
-    l.textContent = LOKASI + '. Sumber: ' + SUMBER;
-    n.append(l);
-    const g = document.createElement('div');
-    g.className = 'gmaps-baris';
+    const div = (cls, teks) => {
+      const d = document.createElement('div');
+      d.className = cls;
+      if (teks !== undefined) d.textContent = teks;
+      return d;
+    };
+    const n = div('po-tbh-popup');
+    n.append(div('ph-name', p.label + ' (PO tambahan)'));
+    const sub = div('ph-sub', `${p.fisNama} · ${p.negeriAsal || p.negeri} · `);
+    const st = (info && info.status) || 'kelabu';
+    const s = document.createElement('span');
+    s.className = 'status-text status-' + st;
+    s.textContent = '● ' + ((info && info.statusTeks) || 'Tiada ambang');
+    sub.append(s);
+    n.append(sub);
+    const g = div('gmaps-baris ph-gmaps-atas');
     if (typeof gmapsPautan === 'function') g.append(gmapsPautan(p.lat, p.lon));
     n.append(g);
+    if (info && info.amaranHTML) {
+      // HTML dibina dan di-escape oleh amaranHTML()
+      const a = div('po-tbh-amaran');
+      a.innerHTML = info.amaranHTML;
+      n.append(a);
+    } else
+      n.append(div('outlet-note', (info && info.sebab) || 'Tiada data harga bagi tapisan semasa.'));
+    const nota = div('outlet-note po-tbh-nota');
+    nota.append(
+      div('', 'Daerah seliaan: ' + p.districts.map((d) => d[0]).join(', ')),
+      div('', 'Tiada data logistik. ' + LOKASI + '. ' + SUMBER),
+    );
+    if (p.perluDisahkan)
+      nota.append(
+        div('', 'Pemetaan: PERLU DISAHKAN (padanan PO dengan dashboard/lokasi belum disahkan)'),
+      );
+    n.append(nota);
     return n;
+  } // Senarai amaran harga PO tambahan untuk pop-up: baris merah/kuning (terburuk dahulu) dengan lencana arah
+  // ▲ naik / ▼ turun. rows = baris /api/harga aras po_tambahan; nama(r) = nama paparan komoditi.
+  // Pulangan '' jika tiada amaran (pop-up kekal memaparkan Sebab).
+  function amaranHTML(rows, nama) {
+    const e = (s) =>
+      String(s ?? '').replace(
+        /[&<>"']/g,
+        (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+      );
+    const B = (window.HARGADB && HARGADB.BOBOT) || { merah: 2, kuning: 1 };
+    const isu = rows
+      .filter((r) => r.status === 'merah' || r.status === 'kuning')
+      .sort((a, b) => B[b.status] - B[a.status] || Math.abs(b.z || 0) - Math.abs(a.z || 0));
+    if (!isu.length) return '';
+    const kelas = { merah: 'red', kuning: 'yellow' };
+    const lbl = { merah: 'Kritikal', kuning: 'Perlu Perhatian' };
+    const PR = { LADANG: 'Ladang', BORONG: 'Borong', RUNCIT: 'Runcit' };
+    const baris = isu.map((r) => {
+      const a = window.HARGADB ? HARGADB.arah(r) : null;
+      const harga = Number.isFinite(r.harga)
+        ? ` · RM ${r.harga.toFixed(2)}${r.unit ? ' / ' + e(r.unit) : ''}`
+        : '';
+      return `<div class="ph-amaran${a ? ' arah-' + a : ''}"><div class="ph-amaran-tajuk"><i class="dot ${kelas[r.status]}"></i>${window.HARGADB ? HARGADB.arahHTML(r, { ringkas: true }) : ''}<b>${e(nama(r))}</b> · ${e(PR[r.peringkat] || r.peringkat)}${harga} · ${lbl[r.status]}</div>${r.sebab ? `<div class="ph-amaran-sebab">${e(r.sebab)}</div>` : ''}</div>`;
+    });
+    const mg = isu[0].minggu && isu[0].minggu.iso ? ` · minggu ${isu[0].minggu.iso}` : '';
+    const tajuk = `Amaran harga (${isu.length} kunci merah/kuning)${mg}`;
+    return typeof senaraiAmaranHTML === 'function'
+      ? senaraiAmaranHTML(tajuk, baris)
+      : `<div class="ph-out">${e(tajuk)}</div><div class="ph-amaran-senarai">${baris.join('')}</div>`;
   }
   // Hanya satu pop-up PO tambahan dibuka pada satu masa. Ia dibuka ketika hover (atau fokus/ketik pada peranti sentuh)
   // dan ditutup selepas kursor keluar (jeda ~200 ms supaya kursor sempat masuk ke pop-up dan pautan boleh diklik).
@@ -137,16 +180,44 @@
   }
   function bukaPopup(m, p, info, { hover = false } = {}) {
     tutup();
-    const pp = new maplibregl.Popup({
+    // Penempatan sama dengan pop-up PO utama (app.js bukaHover): atas/bawah titik jika muat; jika tidak,
+    // di sisi titik dan dianjak menegak supaya kekal dalam peta.
+    const O = 12;
+    const opts = {
       closeButton: false,
       closeOnClick: false,
       focusAfterOpen: false,
-      maxWidth: '280px',
-      offset: 12,
-    })
-      .setLngLat([p.lon, p.lat])
-      .setDOMContent(popupNode(p, info))
-      .addTo(m);
+      maxWidth: '300px',
+      offset: O,
+      className: 'po-hover-popup po-tbh-hover',
+    };
+    const H = m.getContainer().clientHeight,
+      W = m.getContainer().clientWidth;
+    const buka = (o) => {
+      const x = new maplibregl.Popup(o)
+        .setLngLat([p.lon, p.lat])
+        .setDOMContent(popupNode(p, info))
+        .addTo(m);
+      // tidak lebih tinggi daripada peta; kandungan diskrol di dalam pop-up
+      const isi = x.getElement().querySelector('.maplibregl-popup-content');
+      if (isi) {
+        isi.style.maxHeight = Math.max(160, H - 24) + 'px';
+        isi.style.overflowY = 'auto';
+      }
+      return x;
+    };
+    let pp = buka(opts);
+    const ht = pp.getElement().offsetHeight;
+    const pt = m.project([p.lon, p.lat]);
+    if (!(pt.y + O + ht <= H || pt.y - O - ht >= 0)) {
+      const side = W - pt.x >= pt.x ? 'left' : 'right';
+      let dy = 0;
+      if (pt.y - ht / 2 < 0) dy = ht / 2 - pt.y;
+      else if (pt.y + ht / 2 > H) dy = H - ht / 2 - pt.y;
+      pp.remove();
+      pp = buka({ ...opts, anchor: side, offset: [side === 'left' ? O : -O, dy] });
+      if (dy) pp.addClassName('po-hover-notip');
+    }
     pop = pp;
     if (!sentuh()) {
       const e = pp.getElement();
@@ -257,6 +328,7 @@
     penanda,
     pasangZum,
     popupNode,
+    amaranHTML,
     bukaPopup,
     pasangHover,
     pasangTutupPeta,

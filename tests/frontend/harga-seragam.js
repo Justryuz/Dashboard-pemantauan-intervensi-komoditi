@@ -33,17 +33,19 @@ const ok = (nama, cond, info) => {
   const konsol = [];
   try {
     // Sumber kebenaran: baris /api/harga (lima pertanyaan yang sama dengan kedua-dua tab).
-    const [ladP, ladD, runP, runD, borP] = await Promise.all([
-      api('mod=pengeluar&aras=po'),
-      api('mod=pengeluar&aras=daerah'),
-      api('peringkat=RUNCIT&aras=po'),
-      api('peringkat=RUNCIT&aras=daerah'),
-      api('peringkat=BORONG&aras=po'),
+    // Intervensi dan Pemantauan menilai semua peringkat dua arah (arah=dua).
+    const [ladP, ladD, runP, runD, borP, borD] = await Promise.all([
+      api('mod=pengeluar&aras=po&arah=dua'),
+      api('mod=pengeluar&aras=daerah&arah=dua'),
+      api('peringkat=RUNCIT&aras=po&arah=dua'),
+      api('peringkat=RUNCIT&aras=daerah&arah=dua'),
+      api('peringkat=BORONG&aras=po&arah=dua'),
+      api('peringkat=BORONG&aras=daerah&arah=dua'),
     ]);
     const API = {
       LADANG: { po: ladP.baris, daerah: ladD.baris },
       RUNCIT: { po: runP.baris, daerah: runD.baris },
-      BORONG: { po: borP.baris },
+      BORONG: { po: borP.baris, daerah: borD.baris },
     };
     laporan.semakan.barisApi = {
       ladangPO: ladP.baris.length,
@@ -92,7 +94,7 @@ const ok = (nama, cond, info) => {
         if (p.source !== 'db-harga') salah.push(nama + ' sumber ' + p.source);
       };
       ['pengeluar', 'pengguna'].forEach((m) => {
-        const pr = m === 'pengeluar' ? 'LADANG' : 'RUNCIT';
+        const pr = m === 'pengeluar' ? 'BORONG' : 'RUNCIT';
         IV_TEST.dispatch('setMode', m);
         IV_TEST.recsNow().forEach((r) => {
           const a = API[pr].daerah.find(
@@ -141,7 +143,9 @@ const ok = (nama, cond, info) => {
 
     // 2. Paparan DOM: baris keutamaan Intervensi lawan baris harga Pemantauan untuk rekod yang sama.
     const semua = [];
-    for (const mode of ['pengeluar', 'pengguna']) {
+    // Hanya mod Pasaran (Runcit) dibandingkan dengan Pemantauan: mod Bekalan kini menilai harga Borong, yang di
+    // Pemantauan ialah pembanding (kelabu), jadi status tidak setara.
+    for (const mode of ['pengguna']) {
       await ev((m) => {
         IV_TEST.dispatch('resetFilters');
         IV_TEST.dispatch('setMode', m);
@@ -168,7 +172,7 @@ const ok = (nama, cond, info) => {
     for (const { mode, b } of semua) {
       const [, po] = b.id.split(':');
       const m = b.r3.match(
-        /Harga semasa (RM [\d.]+)(?: \(minggu sebelum (RM [\d.]+), ([+-]?[\d.]+%)\))? · (.+?)(?: · asas (\d{4}))? · Ramalan: tiada/,
+        /Harga semasa (RM [\d.]+)(?: \(minggu sebelum (RM [\d.]+), ([+-]?[\d.]+%)\))? · (.+?)(?: · asas (\d{4}))?\s*$/,
       );
       ok('format r3 ' + b.id, !!m, b.r3);
       if (!m) continue;
@@ -204,7 +208,8 @@ const ok = (nama, cond, info) => {
           const out = el && {
             harga: el.querySelector('.price-value').innerText.trim(),
             status: el.querySelector('.status-text').innerText.replace('●', '').trim(),
-            sebab: el.querySelector('.price-sebab').innerText.trim(),
+            // senarai 5 harga hanya memaparkan had dasar (siling/lantai) daripada sebab; tiada = ''
+            sebab: el.querySelector('.price-sebab') ? el.querySelector('.price-sebab').innerText.trim() : '',
           };
           return out;
         },
@@ -220,7 +225,8 @@ const ok = (nama, cond, info) => {
       }
       dipaparkan++;
       ok('harga semasa sama ' + b.id, P.harga === m[1], [P.harga, m[1]]);
-      ok('sebab sama ' + b.id, P.sebab === m[4], [P.sebab, m[4]]);
+      const had = [...new Set(String(m[4] || '').match(/(melepasi siling dasar|di bawah lantai dasar) RM [\d.]+/g) || [])].join('; ');
+      ok('sebab (had dasar) sama ' + b.id, P.sebab === had, [P.sebab, m[4]]);
       ok(
         'status sama ' + b.id,
         b.chips.some((c) => c === 'Pemantauan: ' + P.status),

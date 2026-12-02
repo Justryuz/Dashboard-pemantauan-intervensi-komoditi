@@ -824,6 +824,7 @@
       };
     },
   };
+  if (typeof renderEwsLapisan === 'function') renderEwsLapisan('amaran');
 
   if (!ADA()) return;
   map.on('style.load', terap);

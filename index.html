@@ -37,11 +37,8 @@
         <div class="brand">
           <div class="logo" aria-hidden="true">F</div>
           <div>
-            <div class="eyebrow">FAMA · PROTOTAIP OPERASI</div>
+            <div class="eyebrow">FAMA · PUSAT OPERASI</div>
             <h1>Dashboard Pemantauan &amp; Intervensi Komoditi</h1>
-            <div class="sub">
-              Pengesanan lokasi kritikal, pemantauan harga dan cadangan tindakan intervensi
-            </div>
           </div>
         </div>
         <div class="head-right">
@@ -74,8 +71,7 @@
               >Cerah
             </button>
           </div>
-          <span class="tag demo-badge"
-            >● HARGA SEBENAR (DB Harga) · bekalan, stok & logistik masih data dummy</span
+          <span class="tag demo-badge">● HARGA SEBENAR (DB Harga)</span
           ><button class="button ghost" id="downloadLogistik">↓ CSV Logistik PO</button
           ><button class="button ghost" id="downloadCsv">↓ CSV Harga</button
           ><button class="button ghost" id="showLogs">
@@ -111,7 +107,7 @@
           ><span class="source">◈ Harga Pasaran <b class="cyan">(sebenar)</b></span
           ><span class="source">⌁ Trend Harian</span
           ><span class="source">◎ Threshold Harga <b class="cyan">(sebenar)</b></span
-          ><span class="source">⌂ Outlet Intervensi</span
+          ><span class="source">⌂ Institusi Harga</span
           ><span class="source">▰ Kapasiti Infrastruktur</span
           ><span class="source">≋ JPS Malaysia · JPS Selangor <b class="cyan">(sebenar)</b></span
           ><span class="source">☁ MET Malaysia · Open-Meteo <b class="cyan">(sebenar)</b></span>
@@ -130,15 +126,9 @@
             </select>
           </div>
           <div class="ctrl">
-            <span>Bulan</span
-            ><select id="filterBulan" aria-label="Bulan">
-              <option value="all">Semua bulan</option>
-            </select>
-          </div>
-          <div class="ctrl">
-            <span>Minggu</span
-            ><select id="filterMinggu" aria-label="Minggu">
-              <option value="all">Terkini</option>
+            <span>Daerah</span
+            ><select id="filterDaerah" aria-label="Daerah">
+              <option value="all">Semua daerah</option>
             </select>
           </div>
           <div class="ctrl">
@@ -157,8 +147,8 @@
             <span>Indikator</span
             ><select id="filterSeverity" aria-label="Indikator">
               <option value="all">Semua tahap</option>
-              <option value="merah">🔴 Merah · Amaran harga</option>
-              <option value="kuning">🟡 Kuning · Berwaspada</option>
+              <option value="merah">🔴 Merah · Kritikal</option>
+              <option value="kuning">🟡 Kuning · Perlu Perhatian</option>
               <option value="hijau">🟢 Hijau · Stabil</option>
               <option value="kelabu">⚪ Kelabu · Tiada ambang</option>
             </select>
@@ -173,15 +163,11 @@
           <div class="filter-actions">
             <button class="button ghost" id="resetFilters">↺ Set Semula</button>
           </div>
-          <div class="filter-foot">
-            <span class="filter-nota" id="filterNota" role="note"></span>
-            <span class="filter-tip">Klik titik PO pada peta untuk zoom ke daerah seliaan.</span>
-          </div>
         </section>
         <section aria-label="Ringkasan logistik berdasarkan infografik">
           <div class="logistik-head" hidden style="display: none">
             <b>◈ Kesiapsiagaan Logistik · PO Utama Negeri</b
-            ><span>Angka logistik bersumberkan infografik · Status harga masih data dummy</span>
+            ><span>Angka logistik bersumberkan infografik</span>
           </div>
           <div class="logistik-kpis" id="logistikKpis" hidden style="display: none"></div>
           <div class="data-warning" id="dataQuality" hidden style="display: none"></div>
@@ -193,9 +179,7 @@
               <div class="titlebar">
                 <div>
                   <div class="panel-title">◉ Peta 15 Pusat Operasi FAMA</div>
-                  <div class="note" id="mapCaption">
-                    15 PO rujukan infografik · warna mengikut tahap risiko simulasi
-                  </div>
+                  <div class="note" id="mapCaption" hidden></div>
                 </div>
                 <div class="map-tools">
                   <button
@@ -221,7 +205,7 @@
                 <div
                   id="map"
                   role="region"
-                  aria-label="Peta Malaysia interaktif dengan penanda Pusat Operasi contoh"
+                  aria-label="Peta Malaysia interaktif dengan penanda Pusat Operasi"
                 ></div>
                 <div class="map-floating">
                   <span>◉</span>
@@ -234,14 +218,70 @@
               </div>
               <div class="map-legend">
                 <span class="legend-item"><i class="dot green"></i>Hijau: Stabil</span
-                ><span class="legend-item"><i class="dot yellow"></i>Kuning: Waspada</span
-                ><span class="legend-item"><i class="dot red"></i>Merah: Amaran harga</span
+                ><span class="legend-item"><i class="dot yellow"></i>Kuning: Perlu Perhatian</span
+                ><span class="legend-item"><i class="dot red"></i>Merah: Kritikal</span
                 ><span class="legend-item"><i class="dot grey"></i>Kelabu: Tiada ambang</span
+                ><span class="legend-item legend-arah" title="Arah amaran harga"
+                  ><span class="arah-harga arah-naik">▲ Naik</span>melepasi siling<span
+                    class="arah-harga arah-turun"
+                    >▼ Turun</span
+                  >di bawah lantai (ladang, borong dan runcit; dalam pop-up)</span
                 ><span class="legend-item" id="legendDaerah"
                   >Warna kawasan daerah = status harga</span
-                ><span class="legend-item"><svg class="bj-ikon" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#22c55e" stroke="#0b1f3f" stroke-width="3"/><path d="M16 22c5-5 10-5 16 0s11 5 16 0M16 32c5-5 10-5 16 0s11 5 16 0M16 42c5-5 10-5 16 0s11 5 16 0" fill="none" stroke="#0b1f3f" stroke-width="4.5" stroke-linecap="round"/></svg>Stesen JPS: Normal</span
-                ><span class="legend-item"><svg class="bj-ikon" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#f5b400" stroke="#0b1f3f" stroke-width="3"/><path d="M16 22c5-5 10-5 16 0s11 5 16 0M16 32c5-5 10-5 16 0s11 5 16 0M16 42c5-5 10-5 16 0s11 5 16 0" fill="none" stroke="#0b1f3f" stroke-width="4.5" stroke-linecap="round"/></svg>Waspada</span
-                ><span class="legend-item"><svg class="bj-ikon" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#ef4444" stroke="#0b1f3f" stroke-width="3"/><path d="M16 22c5-5 10-5 16 0s11 5 16 0M16 32c5-5 10-5 16 0s11 5 16 0M16 42c5-5 10-5 16 0s11 5 16 0" fill="none" stroke="#0b1f3f" stroke-width="4.5" stroke-linecap="round"/></svg>Amaran / Bahaya</span
+                ><span class="legend-item"
+                  ><svg class="bj-ikon" viewBox="0 0 64 64" aria-hidden="true">
+                    <circle
+                      cx="32"
+                      cy="32"
+                      r="29"
+                      fill="#22c55e"
+                      stroke="#0b1f3f"
+                      stroke-width="3"
+                    />
+                    <path
+                      d="M16 22c5-5 10-5 16 0s11 5 16 0M16 32c5-5 10-5 16 0s11 5 16 0M16 42c5-5 10-5 16 0s11 5 16 0"
+                      fill="none"
+                      stroke="#0b1f3f"
+                      stroke-width="4.5"
+                      stroke-linecap="round"
+                    /></svg
+                  >Stesen JPS: Normal</span
+                ><span class="legend-item"
+                  ><svg class="bj-ikon" viewBox="0 0 64 64" aria-hidden="true">
+                    <circle
+                      cx="32"
+                      cy="32"
+                      r="29"
+                      fill="#f5b400"
+                      stroke="#0b1f3f"
+                      stroke-width="3"
+                    />
+                    <path
+                      d="M16 22c5-5 10-5 16 0s11 5 16 0M16 32c5-5 10-5 16 0s11 5 16 0M16 42c5-5 10-5 16 0s11 5 16 0"
+                      fill="none"
+                      stroke="#0b1f3f"
+                      stroke-width="4.5"
+                      stroke-linecap="round"
+                    /></svg
+                  >Waspada</span
+                ><span class="legend-item"
+                  ><svg class="bj-ikon" viewBox="0 0 64 64" aria-hidden="true">
+                    <circle
+                      cx="32"
+                      cy="32"
+                      r="29"
+                      fill="#ef4444"
+                      stroke="#0b1f3f"
+                      stroke-width="3"
+                    />
+                    <path
+                      d="M16 22c5-5 10-5 16 0s11 5 16 0M16 32c5-5 10-5 16 0s11 5 16 0M16 42c5-5 10-5 16 0s11 5 16 0"
+                      fill="none"
+                      stroke="#0b1f3f"
+                      stroke-width="4.5"
+                      stroke-linecap="round"
+                    /></svg
+                  >Amaran / Bahaya</span
                 ><span class="legend-item" style="margin-left: auto">🔄 Peta ↔ Panel harga</span>
               </div>
               <div class="map-detail" id="mapDetail" hidden style="display: none"></div>
@@ -256,205 +296,235 @@
           </div>
           <!-- Ruang di kanan peta (>= 1400px) menempatkan panel EWS (AI); di bawah 1400px panel turun ke bawah peta. -->
           <aside id="petaKananKosong" class="peta-kanan-kosong" aria-label="EWS (AI)">
-          <section class="panel ews-panel" id="ewsPanel" aria-labelledby="ewsTitle">
-            <div class="alert-head ews-head">
-              <span class="ews-head-ikon" aria-hidden="true">⚠</span>
-              <h2 class="ews-title" id="ewsTitle">EWS (AI)</h2>
-              <span class="ews-sub" id="ewsSubtitle" aria-live="polite"></span>
-            </div>
-            <div class="ews-tabs" id="ewsTabs" role="tablist" aria-label="Kandungan EWS (AI)">
-              <button
-                type="button"
-                class="ews-tab"
-                role="tab"
-                id="ewsTabAmaran"
-                data-ews-tab="amaran"
-                aria-controls="ewsViewAmaran"
-                aria-selected="true"
-                aria-label="Amaran Rasmi (MET Malaysia & JPS)"
-                title="Amaran Rasmi (MET Malaysia & JPS)"
-              >
-                <span class="ews-tab-full">Rasmi</span>
-              </button>
-              <button
-                type="button"
-                class="ews-tab"
-                role="tab"
-                id="ewsTabBanjir"
-                data-ews-tab="banjir"
-                aria-controls="ewsViewBanjir"
-                aria-selected="false"
-                tabindex="-1"
-                aria-label="Risiko Banjir (JPS)"
-                title="Risiko Banjir (JPS)"
-              >
-                <span class="ews-tab-full">Banjir</span>
-              </button>
-              <button
-                type="button"
-                class="ews-tab"
-                role="tab"
-                id="ewsTabSentimen"
-                data-ews-tab="sentimen"
-                aria-controls="ewsViewSentimen"
-                aria-selected="false"
-                tabindex="-1"
-                aria-label="Risiko Sentimen (Muse AI)"
-                title="Risiko Sentimen (Muse AI)"
-              >
-                <span class="ews-tab-full">Sentimen</span>
-              </button>
-            </div>
-            <div class="ews-view" id="ewsViewAmaran" role="tabpanel" aria-labelledby="ewsTabAmaran">
-              <h3 class="ews-view-title">
-                Amaran Rasmi (MET Malaysia & JPS) <span id="metAlertTag">MET · JPS · Sebenar</span>
-              </h3>
-              <div class="alert-body" id="metAlertBody">Memuatkan amaran…</div>
-              <div class="right-note" id="metAlertNote">Sumber: MET Malaysia · JPS Malaysia</div>
-            </div>
-            <div
-              class="ews-view"
-              id="ewsViewBanjir"
-              role="tabpanel"
-              aria-labelledby="ewsTabBanjir"
-              hidden
-            >
-              <h3 class="ews-view-title">Risiko Banjir (JPS)</h3>
-              <div class="ews-flood-note" id="ewsFloodNote">Memuatkan data banjir JPS…</div>
-              <div class="weather-banner" id="ewsFloodStatus" role="status" hidden></div>
-              <div
-                class="bj-summary"
-                id="ewsFloodSummary"
-                aria-label="Bilangan stesen mengikut tahap"
-              ></div>
-              <div class="bj-ponote" id="ewsFloodPoNote" hidden></div>
-              <div
-                class="bj-list"
-                id="ewsFloodList"
-                aria-label="Stesen paras air terkini mengikut tahap amaran"
-              ></div>
-              <div class="weather-attrib" id="ewsFloodAttrib">
-                Sumber: JPS Malaysia (Public Info Banjir) · JPS Selangor. Rekod lapuk (&gt; 3 jam)
-                dan status palsu ditapis.<span id="ewsFloodSrcGagal"></span>
+            <section class="panel ews-panel" id="ewsPanel" aria-labelledby="ewsTitle">
+              <div class="alert-head ews-head">
+                <span class="ews-head-ikon" aria-hidden="true">⚠</span>
+                <h2 class="ews-title" id="ewsTitle">EWS (AI)</h2>
+                <span class="ews-sub" id="ewsSubtitle" aria-live="polite"></span>
               </div>
-            </div>
-            <div
-              class="ews-view"
-              id="ewsViewSentimen"
-              role="tabpanel"
-              aria-labelledby="ewsTabSentimen"
-              hidden
-            >
-              <h3 class="ews-view-title">Risiko Sentimen (Muse AI)</h3>
-              <div class="ews-sent-chips" id="ewsMuseChips"></div>
-              <div class="ews-sent-body" id="ewsMuseBody" aria-live="polite">
-                Memuatkan data sentimen…
+              <div class="ews-tabs" id="ewsTabs" role="tablist" aria-label="Kandungan EWS (AI)">
+                <button
+                  type="button"
+                  class="ews-tab"
+                  role="tab"
+                  id="ewsTabAmaran"
+                  data-ews-tab="amaran"
+                  aria-controls="ewsViewAmaran"
+                  aria-selected="true"
+                  aria-label="Amaran Met Malaysia"
+                  title="Amaran Met Malaysia"
+                >
+                  <span class="ews-tab-full">Amaran Met Malaysia</span>
+                </button>
+                <button
+                  type="button"
+                  class="ews-tab"
+                  role="tab"
+                  id="ewsTabBanjir"
+                  data-ews-tab="banjir"
+                  aria-controls="ewsViewBanjir"
+                  aria-selected="false"
+                  tabindex="-1"
+                  aria-label="Risiko Banjir (JPS)"
+                  title="Risiko Banjir (JPS)"
+                >
+                  <span class="ews-tab-full">Banjir</span>
+                </button>
+                <button
+                  type="button"
+                  class="ews-tab"
+                  role="tab"
+                  id="ewsTabSentimen"
+                  data-ews-tab="sentimen"
+                  aria-controls="ewsViewSentimen"
+                  aria-selected="false"
+                  tabindex="-1"
+                  aria-label="Risiko Sentimen (Muse AI)"
+                  title="Risiko Sentimen (Muse AI)"
+                >
+                  <span class="ews-tab-full">Sentimen</span>
+                </button>
               </div>
-            </div>
-          </section>
+              <div
+                class="ews-view"
+                id="ewsViewAmaran"
+                role="tabpanel"
+                aria-labelledby="ewsTabAmaran"
+              >
+                <h3 class="ews-view-title">
+                  Amaran Rasmi (MET Malaysia & JPS)
+                  <span id="metAlertTag">MET · JPS · Sebenar</span>
+                </h3>
+                <div class="alert-body" id="metAlertBody">Memuatkan amaran…</div>
+                <div class="right-note" id="metAlertNote">Sumber: MET Malaysia · JPS Malaysia</div>
+              </div>
+              <div
+                class="ews-view"
+                id="ewsViewBanjir"
+                role="tabpanel"
+                aria-labelledby="ewsTabBanjir"
+                hidden
+              >
+                <h3 class="ews-view-title">Risiko Banjir (JPS)</h3>
+                <div class="ews-flood-note" id="ewsFloodNote">Memuatkan data banjir JPS…</div>
+                <div class="weather-banner" id="ewsFloodStatus" role="status" hidden></div>
+                <div
+                  class="bj-summary"
+                  id="ewsFloodSummary"
+                  aria-label="Bilangan stesen mengikut tahap"
+                ></div>
+                <div class="bj-ponote" id="ewsFloodPoNote" hidden></div>
+                <div
+                  class="bj-list"
+                  id="ewsFloodList"
+                  aria-label="Stesen paras air terkini mengikut tahap amaran"
+                ></div>
+                <div class="weather-attrib" id="ewsFloodAttrib">
+                  Sumber: JPS Malaysia (Public Info Banjir) · JPS Selangor. Rekod lapuk (&gt; 3 jam)
+                  dan status palsu ditapis.<span id="ewsFloodSrcGagal"></span>
+                </div>
+              </div>
+              <div
+                class="ews-view"
+                id="ewsViewSentimen"
+                role="tabpanel"
+                aria-labelledby="ewsTabSentimen"
+                hidden
+              >
+                <h3 class="ews-view-title">Risiko Sentimen (Muse AI)</h3>
+                <div class="ews-sent-chips" id="ewsMuseChips"></div>
+                <div class="ews-sent-body" id="ewsMuseBody" aria-live="polite">
+                  Memuatkan data sentimen…
+                </div>
+              </div>
+            </section>
           </aside>
         </main>
         <section class="susun-harga" aria-label="Analisis harga dan perbandingan">
-            <div class="analytics-header">
-              <div>
-                <h2>Analisis Harga &amp; Perbandingan</h2>
-                <div class="note" id="analyticsScope">
-                  Paparan lalai: komoditi bermasalah seluruh negara
-                </div>
-                <div class="harga-lencana-baris" id="hargaLencana" role="status"></div>
+          <div class="analytics-header">
+            <div>
+              <h2>Analisis Harga &amp; Perbandingan</h2>
+              <div class="note" id="analyticsScope">
+                Paparan lalai: komoditi bermasalah seluruh negara
               </div>
-              <span class="tag" id="scopeChip">◉ Seluruh Malaysia</span>
+              <div class="harga-lencana-baris" id="hargaLencana" role="status"></div>
             </div>
-            <div class="harga-keadaan" id="hargaKeadaan" role="status" hidden></div>
-            <section class="panel" id="outletPanel" hidden style="display: none">
-              <div class="titlebar">
-                <div>
-                  <div class="panel-title">▰ Logistik PO &amp; Outlet Intervensi</div>
-                  <div class="note" id="outletSub">Pilih PO untuk cadangan operasi</div>
-                </div>
+            <span class="tag" id="scopeChip">◉ Seluruh Malaysia</span>
+          </div>
+          <div class="harga-keadaan" id="hargaKeadaan" role="status" hidden></div>
+          <section class="panel" id="outletPanel" hidden style="display: none">
+            <div class="titlebar">
+              <div>
+                <div class="panel-title">▰ Logistik PO</div>
+                <div class="note" id="outletSub">Pilih PO untuk melihat logistik</div>
               </div>
-              <div id="outletContent" style="padding: 0 15px 12px"></div>
-            </section>
+            </div>
+            <div id="outletContent" style="padding: 0 15px 12px"></div>
+          </section>
           <!-- Turutan panel (kiri ke kanan) = turutan di bawah. Turutan juga dikawal oleh --sh-urut-* dalam src/css/susun-harga.css (nombor sahaja). -->
           <div class="susun-harga-row" id="susunHarga">
-              <div class="panel risk-panel" hidden style="display: none">
-                <div class="risk-head">
-                  <div>
-                    <div class="panel-title">⚑ Senarai Keutamaan Intervensi</div>
-                    <div class="note">Isu kritikal &amp; amaran mengikut penapis</div>
+            <div class="panel risk-panel" hidden style="display: none">
+              <div class="risk-head">
+                <div>
+                  <div class="panel-title">⚑ Senarai Keutamaan Intervensi</div>
+                  <div class="note">Isu harga mengikut penapis</div>
+                </div>
+                <span class="tag" id="riskCount" style="font-size: 10px; padding: 5px 8px"
+                  >0 isu</span
+                >
+              </div>
+              <div class="risk-feed" id="riskFeed"></div>
+            </div>
+            <div class="panel listpanel">
+              <div class="list-head">
+                <strong>↓ 5 Harga Terendah · Bekalan</strong
+                ><select class="mini-select" id="lowStage">
+                  <option>Ladang</option>
+                  <option>Borong</option>
+                </select>
+              </div>
+              <div class="listbody" id="lowestPrices"></div>
+            </div>
+            <div class="panel listpanel">
+              <div class="list-head">
+                <strong>↑ 5 Harga Tertinggi · Pasaran</strong
+                ><select class="mini-select" id="highStage">
+                  <option>Borong</option>
+                  <option>Runcit</option>
+                </select>
+              </div>
+              <div class="listbody" id="highestPrices"></div>
+            </div>
+            <div class="panel compare-panel">
+              <div class="list-head">
+                <strong>▤ Perbandingan Harga Mingguan</strong
+                ><span class="note" id="compareNota">Harga mingguan sebenar</span>
+                <div class="compare-penapis">
+                  <label
+                    >Indikator<select
+                      class="mini-select"
+                      id="compareIndikator"
+                      aria-label="Indikator perbandingan"
+                    >
+                      <option value="all">Semua</option>
+                      <option value="merah" selected>Kritikal</option>
+                      <option value="kuning">Perlu Perhatian</option>
+                      <option value="hijau">Stabil</option>
+                      <option value="kelabu">Tiada ambang</option>
+                    </select></label
+                  ><label
+                    >Peringkat<select
+                      class="mini-select"
+                      id="comparePeringkat"
+                      aria-label="Peringkat harga perbandingan"
+                    >
+                      <option value="all" selected>Semua</option>
+                      <option value="LADANG">Ladang</option>
+                      <option value="BORONG">Borong</option>
+                      <option value="RUNCIT">Runcit</option>
+                    </select></label
+                  ><span class="compare-bil" id="compareBil"></span>
+                </div>
+              </div>
+              <div class="table-scroll">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>LOKASI<br />KOMODITI · PERINGKAT</th>
+                      <th class="number" id="compareThSebelum">MINGGU<br />SEBELUM</th>
+                      <th class="number" id="compareThTerkini">MINGGU<br />TERKINI</th>
+                      <th class="number">TREND<br />(%)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="compareBody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="panel chart-panel">
+              <div class="titlebar">
+                <div>
+                  <div class="panel-title">⌁ Trend Harga Purata Harian</div>
+                  <div class="note" id="chartSubject">
+                    Pergerakan harga harian sebenar, jalur sigma, harga lantai dan harga siling
                   </div>
-                  <span class="tag" id="riskCount" style="font-size: 10px; padding: 5px 8px"
-                    >0 isu</span
-                  >
                 </div>
-                <div class="risk-feed" id="riskFeed"></div>
+                <span class="tag" style="font-size: 10px; padding: 5px 8px" id="chartStatus"></span>
               </div>
-              <div class="panel listpanel">
-                <div class="list-head">
-                  <strong style="color: var(--red)">↓ 5 Harga Terendah · Bekalan</strong
-                  ><select class="mini-select" id="lowStage">
-                    <option>Ladang</option>
-                    <option>Borong</option>
-                  </select>
-                </div>
-                <div class="listbody" id="lowestPrices"></div>
+              <svg
+                id="priceChart"
+                class="chart-svg"
+                viewBox="0 0 600 420"
+                role="img"
+                aria-label="Graf trend harga purata harian"
+              ></svg>
+              <div class="chart-legend">
+                <span style="color: var(--blue)">━ Harga harian</span
+                ><span style="color: var(--green)">┄ Purata</span
+                ><span style="color: var(--yellow)">┄ Amaran 1 · ±1σ</span
+                ><span style="color: var(--red)">┄ Amaran 2 · ±2σ</span
+                ><span>⚑ Lantai / siling</span>
               </div>
-              <div class="panel listpanel">
-                <div class="list-head">
-                  <strong style="color: var(--green)">↑ 5 Harga Tertinggi · Pasaran</strong
-                  ><select class="mini-select" id="highStage">
-                    <option>Borong</option>
-                    <option>Runcit</option>
-                  </select>
-                </div>
-                <div class="listbody" id="highestPrices"></div>
-              </div>
-              <div class="panel compare-panel">
-                <div class="list-head">
-                  <strong>▤ Perbandingan Negeri / Daerah</strong
-                  ><span class="note" id="compareNota">Harga mingguan sebenar</span>
-                </div>
-                <div class="table-scroll">
-                  <table class="table">
-                    <thead>
-                      <tr>
-                        <th>NEGERI / DAERAH<br />KOMODITI</th>
-                        <th>MINGGU<br />SEBELUM</th>
-                        <th>MINGGU<br />TERKINI</th>
-                        <th>TREND<br />(%)</th>
-                      </tr>
-                    </thead>
-                    <tbody id="compareBody"></tbody>
-                  </table>
-                </div>
-              </div>
-              <div class="panel chart-panel">
-                <div class="titlebar">
-                  <div>
-                    <div class="panel-title">⌁ Trend Harga Purata Harian</div>
-                    <div class="note" id="chartSubject">
-                      Pergerakan harga harian sebenar, jalur sigma, harga lantai dan harga siling
-                    </div>
-                  </div>
-                  <span class="tag" style="font-size: 10px; padding: 5px 8px" id="chartStatus"
-                    ></span
-                  >
-                </div>
-                <svg
-                  id="priceChart"
-                  class="chart-svg"
-                  viewBox="0 0 600 420"
-                  role="img"
-                  aria-label="Graf trend harga purata harian"
-                ></svg>
-                <div class="chart-legend">
-                  <span style="color: var(--blue)">━ Harga harian</span
-                  ><span style="color: var(--green)">┄ Purata</span
-                  ><span style="color: var(--yellow)">┄ Amaran 1 · ±1σ</span
-                  ><span style="color: var(--red)">┄ Amaran 2 · ±2σ</span
-                  ><span>⚑ Lantai / siling</span>
-                </div>
-              </div>
+            </div>
           </div>
         </section>
         <section class="bottom-grid">
@@ -554,11 +624,8 @@
             ><span>nama PO, lokasi anggaran bandar dan angka logistik maksimum (infografik)</span
             ><span class="iv-tag real">DB Harga</span
             ><span>harga ladang, borong dan runcit (status 3 warna daripada ambang sebenar)</span
-            ><span class="iv-tag dummy">DATA DUMMY</span
-            ><span
-              >bekalan, stok, outlet, pemetaan daerah, simulasi AI dan isu mingguan ialah data
-              prototaip</span
-            >
+            ><span class="iv-tag real">FIS 2.1</span
+            ><span>pemetaan daerah ke PO (config/pemetaan-po-fis.json)</span>
           </div>
           <div class="iv-harga-lencana" id="ivHargaLencana"></div>
         </section>
@@ -602,8 +669,8 @@
             ><select id="ivFRisiko" data-iv-sel="risiko" aria-label="Tahap Risiko">
               <option value="all">Semua tahap</option>
               <option value="kritikal">Kritikal</option>
-              <option value="waspada">Waspada</option>
-              <option value="normal">Normal</option>
+              <option value="waspada">Perlu Perhatian</option>
+              <option value="normal">Stabil</option>
             </select>
           </div>
           <div class="filter-actions iv-reset-wrap">
@@ -613,31 +680,31 @@
           </div>
         </section>
         <details class="iv-thr" id="ivThr" hidden>
-          <summary>Tetapan Ambang (prototaip, boleh ditetapkan)</summary>
+          <summary>Tetapan Ambang (boleh ditetapkan)</summary>
           <div class="iv-thr-grid">
             <label
-              >Pengeluar: amaran harga turun (%)<input
+              >Pengeluar: Perlu Perhatian jika harga turun (%)<input
                 type="number"
                 id="ivThrPW"
                 data-iv-thr="pengeluar.warn"
                 step="1"
             /></label>
             <label
-              >Pengeluar: kritikal harga turun (%)<input
+              >Pengeluar: Kritikal jika harga turun (%)<input
                 type="number"
                 id="ivThrPC"
                 data-iv-thr="pengeluar.crit"
                 step="1"
             /></label>
             <label
-              >Pengguna: amaran harga naik (%)<input
+              >Pengguna: Perlu Perhatian jika harga naik (%)<input
                 type="number"
                 id="ivThrGW"
                 data-iv-thr="pengguna.warn"
                 step="1"
             /></label>
             <label
-              >Pengguna: kritikal harga naik (%)<input
+              >Pengguna: Kritikal jika harga naik (%)<input
                 type="number"
                 id="ivThrGC"
                 data-iv-thr="pengguna.crit"
@@ -646,8 +713,9 @@
           </div>
           <div class="iv-err" id="ivThrErr" role="alert"></div>
           <div class="iv-note">
-            Ambang amaran antara 1 hingga 50. Ambang kritikal mesti lebih besar daripada ambang
-            amaran dan tidak melebihi 90. Ambang ini ialah ambang prototaip, bukan dasar rasmi.
+            Ambang Perlu Perhatian antara 1 hingga 50. Ambang Kritikal mesti lebih besar daripada
+            ambang Perlu Perhatian dan tidak melebihi 90. Ambang ini ialah tetapan pengguna dan
+            tidak menentukan status harga, yang diambil daripada DB Harga.
           </div>
         </details>
         <div class="iv-grid-top">
@@ -657,10 +725,10 @@
                 <h3 id="ivMapT">Peta Geospasial Malaysia</h3>
                 <div
                   class="note"
-                  title="Semenanjung, Sabah dan Sarawak. Klik PO untuk zum, kawasan daerah dan outlet intervensi."
+                  title="Semenanjung, Sabah dan Sarawak. Klik PO untuk zum, kawasan daerah dan institusi harga."
                 >
-                  Semenanjung, Sabah dan Sarawak. Klik PO untuk zum, kawasan daerah dan outlet
-                  intervensi.
+                  Semenanjung, Sabah dan Sarawak. Klik PO untuk zum, kawasan daerah dan institusi
+                  harga.
                 </div>
               </div>
               <div class="iv-chips" id="ivMapChips"></div>
@@ -676,7 +744,7 @@
                   data-iv-act="mode"
                   data-iv-arg="pengeluar"
                   aria-selected="true"
-                  title="Mod Bekalan: pantau harga ladang turun"
+                  title="Mod Bekalan: pantau harga borong naik atau turun melepasi ambang"
                 >
                   BEKALAN</button
                 ><button
@@ -688,7 +756,7 @@
                   data-iv-act="mode"
                   data-iv-arg="pengguna"
                   aria-selected="false"
-                  title="Mod Pasaran: pantau harga runcit naik"
+                  title="Mod Pasaran: pantau harga runcit naik atau turun melepasi ambang"
                 >
                   PASARAN
                 </button>
@@ -710,13 +778,18 @@
               >
                 ← Malaysia
               </button>
-              <div class="peta-seg iv-po-tbh-ctl" role="group" aria-label="Lapisan tambahan" id="ivPoTbhCtl"></div>
+              <div
+                class="peta-seg iv-po-tbh-ctl"
+                role="group"
+                aria-label="Lapisan tambahan"
+                id="ivPoTbhCtl"
+              ></div>
               <div class="iv-map-skel" id="ivMapSkel">Memuatkan peta…</div>
               <div class="iv-map-fallback" id="ivMapFallback" hidden></div>
             </div>
             <div class="iv-map-tools">
               <div id="ivMapBanner"></div>
-              <div class="iv-chips" id="ivOutletChips" aria-label="Penapis kategori outlet"></div>
+              <div class="iv-chips" id="ivOutletChips" aria-label="Lapisan harga institusi"></div>
               <div class="iv-legend" id="ivLegend"></div>
               <div
                 class="iv-chips iv-scroll"
@@ -724,15 +797,17 @@
                 aria-label="Daerah di bawah seliaan PO"
               ></div>
               <div class="iv-note">
-                Lokasi PO ialah anggaran bandar, bukan koordinat bangunan PO. PO tambahan (petak, pemetaan FIS 2.1) tiada data logistik dan bukan calon mobilisasi; lokasinya titik tengah daerah seliaan. Kawasan daerah ialah
-                bulatan anggaran (bukan sempadan rasmi); tiada data sempadan tersedia. Outlet di
-                sini ialah data dummy yang berasingan daripada outlet contoh dalam tab Pemantauan
-                Komoditi.
+                Lokasi PO ialah anggaran bandar, bukan koordinat bangunan PO. PO tambahan (petak,
+                pemetaan FIS 2.1) tiada data logistik dan bukan calon mobilisasi; lokasinya titik
+                tengah daerah seliaan. Kawasan daerah ialah bulatan anggaran (bukan sempadan rasmi);
+                tiada data sempadan tersedia. Institusi (pasar borong bagi Bekalan, pasar
+                awam/runcit bagi Pasaran) dipaparkan selepas PO dipilih; harga daripada DB Harga AMI
+                dan status dibanding dengan ambang negeri. Lokasi institusi daripada OpenStreetMap
+                (© penyumbang OpenStreetMap); lokasi bertanda "anggaran" diletakkan berhampiran
+                pusat daerah.
               </div>
               <details id="ivUnmapped">
-                <summary class="iv-note" style="cursor: pointer">
-                  Outlet tanpa PO penyelia disahkan (dummy)
-                </summary>
+                <summary class="iv-note" style="cursor: pointer">Institusi tanpa koordinat</summary>
                 <div id="ivUnmappedList" class="iv-note"></div>
               </details>
             </div>
@@ -740,9 +815,10 @@
           <section class="panel iv-panel" id="ivLogPanel" aria-labelledby="ivLogT">
             <div class="iv-ptitle">
               <div>
-                <h3 id="ivLogT">Kesiapsiagaan Logistik Pusat Operasi</h3>
+                <h3 id="ivLogT">Kapasiti Logistik Pusat Operasi</h3>
                 <div class="note" id="ivLogNote">
-                  Kenderaan, muatan, bilik sejuk dan simpanan PO terpilih.
+                  Kapasiti maksimum kenderaan, muatan, bilik sejuk dan simpanan PO terpilih
+                  (infografik).
                 </div>
               </div>
               <div class="iv-chips" id="ivLogChips"></div>
@@ -755,10 +831,9 @@
                 <h3 id="ivPriT">Senarai Keutamaan Intervensi</h3>
                 <div
                   class="note"
-                  title="Isu kritikal dan amaran mengikut lokasi serta komoditi, disusun mengikut skor keutamaan."
+                  title="Isu harga mengikut lokasi serta komoditi, disusun mengikut skor keutamaan."
                 >
-                  Isu kritikal dan amaran mengikut lokasi serta komoditi, disusun mengikut skor
-                  keutamaan.
+                  Isu harga mengikut lokasi serta komoditi, disusun mengikut skor keutamaan.
                 </div>
               </div>
               <div class="iv-chips" id="ivPriChips"></div>
@@ -884,7 +959,8 @@
                 <h3 class="iv-sr" id="ivMarT">Simulasi Margin &amp; Harga AI</h3>
                 <div class="iv-md-sub">
                   <div class="note">
-                    Harga semasa PO (DB Harga) dan cadangan harga belian ladang serta jualan borong PO.
+                    Harga semasa PO (DB Harga) dan cadangan harga belian ladang serta jualan borong
+                    PO.
                   </div>
                   <div class="iv-chips" id="ivMarChips"></div>
                 </div>
@@ -902,8 +978,10 @@
             Kedudukan titik di peta ialah anggaran bandar, bukannya koordinat bangunan PO. Dua
             kumpulan logistik ialah angka gabungan: Dengkil/Selayang dan Johor Baharu/Simpang
             Renggam.
-            <b>Harga dan status harga ialah data sebenar (DB Harga); bekalan, stok, outlet dan logistik semasa ialah simulasi</b>.
-            Data cuaca, banjir dan senario ialah data sebenar (MET Malaysia, Open-Meteo, JPS
+            <b
+              >Harga dan status harga ialah data sebenar (DB Harga); angka logistik ialah kapasiti
+              maksimum infografik</b
+            >. Data cuaca, banjir dan senario ialah data sebenar (MET Malaysia, Open-Meteo, JPS
             Malaysia, JPS Selangor). Peta asas: CARTO Voyager © penyumbang OpenStreetMap.
             <b>Ketakselarasan sumber:</b> 64 bilik sejuk dalam ringkasan berbanding 65 daripada
             jumlah butiran.

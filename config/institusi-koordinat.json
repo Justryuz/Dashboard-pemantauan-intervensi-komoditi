@@ -1,0 +1,1977 @@
+{
+  "versi": 1,
+  "_nota": "Koordinat institusi (lokasi kutipan harga DB Harga). Dijana oleh npm run institusi:geokod. status: geokod (OSM, padanan nama premis), kawasan (OSM, padanan kawasan/kampung sahaja), anggaran (titik tengah daerah + anjakan), disahkan (disemak pegawai; tidak ditimpa). Sunting lat/lon dan tukar status kepada disahkan untuk membetulkan.",
+  "dijana": "2026-12-01T00:43:19.795Z",
+  "sumber": "OpenStreetMap Nominatim (© OpenStreetMap contributors, ODbL)",
+  "kiraan": {
+    "geokod": 0,
+    "kawasan": 0,
+    "anggaran": 0,
+    "kekal": 141,
+    "tiadaDaerah": 0
+  },
+  "institusi": [
+    {
+      "nama": "[PUSAT KUTIPAN HARGA BORONG] JALAN MUSTAFA, BATU PAHAT",
+      "negeri": "JOHOR",
+      "daerah": "BATU PAHAT",
+      "peringkat": [
+        "BORONG"
+      ],
+      "lat": 1.93254,
+      "lon": 103.02324,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM BATU PAHAT",
+      "negeri": "JOHOR",
+      "daerah": "BATU PAHAT",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 1.84797,
+      "lon": 102.92492,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Batu Pahat, Jalan Fatimah, Kampung Baru Peserai, Bandar Penggaram, Batu Pahat, Johor, 83000, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "[PUSAT KUTIPAN HARGA BORONG] BANDAR BARU PERMAS JAYA",
+      "negeri": "JOHOR",
+      "daerah": "JOHOR BAHRU",
+      "peringkat": [
+        "BORONG"
+      ],
+      "lat": 1.49596,
+      "lon": 103.81647,
+      "status": "kawasan",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Bandar Baru Permas Jaya, Kampung Senibong, Johor Bahru, Johor, Malaysia",
+        "jenis": "place/suburb"
+      }
+    },
+    {
+      "nama": "[PUSAT KUTIPAN HARGA BORONG] KEMPAS BARU",
+      "negeri": "JOHOR",
+      "daerah": "JOHOR BAHRU",
+      "peringkat": [
+        "BORONG"
+      ],
+      "lat": 1.53576,
+      "lon": 103.72346,
+      "status": "kawasan",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Kempas Baru, Jalan Permatang Utama, Kempas, Tebrau, Johor Bahru, Johor, 81200, Malaysia",
+        "jenis": "railway/stop"
+      }
+    },
+    {
+      "nama": "[PUSAT KUTIPAN HARGA BORONG] SKUDAI",
+      "negeri": "JOHOR",
+      "daerah": "JOHOR BAHRU",
+      "peringkat": [
+        "BORONG"
+      ],
+      "lat": 1.53697,
+      "lon": 103.6621,
+      "status": "kawasan",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Skudai, Iskandar Puteri, Johor Bahru, Johor, 81210, Malaysia",
+        "jenis": "place/town"
+      }
+    },
+    {
+      "nama": "PASAR AWAM LARKIN",
+      "negeri": "JOHOR",
+      "daerah": "JOHOR BAHRU",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 1.52706,
+      "lon": 103.77666,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR BORONG PANDAN",
+      "negeri": "JOHOR",
+      "daerah": "JOHOR BAHRU",
+      "peringkat": [
+        "BORONG"
+      ],
+      "lat": 1.5263,
+      "lon": 103.76439,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Borong Pandan, Jalan Pandan Ria 1, Pandan, Tebrau, Johor Bahru, Johor, 81100, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR AWAM KLUANG",
+      "negeri": "JOHOR",
+      "daerah": "KLUANG",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 1.8806,
+      "lon": 103.40317,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Renggam, Jalan Permata 9, Taman Sri Jaya Renggam, Renggam, Kluang, Johor, 86300, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR AWAM KOTA TINGGI/TAMAN KOTA JAYA",
+      "negeri": "JOHOR",
+      "daerah": "KOTA TINGGI",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 1.76102,
+      "lon": 103.95895,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "[PUSAT KUTIPAN HARGA BORONG] SENAI",
+      "negeri": "JOHOR",
+      "daerah": "KULAI",
+      "peringkat": [
+        "BORONG"
+      ],
+      "lat": 1.6012,
+      "lon": 103.64468,
+      "status": "kawasan",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Senai, Kulai, Johor, 81400, Malaysia",
+        "jenis": "place/suburb"
+      }
+    },
+    {
+      "nama": "PASAR AWAM KULAI",
+      "negeri": "JOHOR",
+      "daerah": "KULAI",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 1.60733,
+      "lon": 103.64367,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Senai, Jalan Senai Utama 1/12, Taman Senai Utama, Senai, Kulai, Johor, 81400, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR AWAM MERSING",
+      "negeri": "JOHOR",
+      "daerah": "MERSING",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 2.33011,
+      "lon": 103.7361,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM MUAR",
+      "negeri": "JOHOR",
+      "daerah": "MUAR",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 2.1438,
+      "lon": 102.76653,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam, Jalan Haji Samsi, Kampung Selancar, Pagoh, Muar, Johor, 84600, Malaysia",
+        "jenis": "shop/wet_market"
+      }
+    },
+    {
+      "nama": "PASAR AWAM BULOH KASAP",
+      "negeri": "JOHOR",
+      "daerah": "SEGAMAT",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 2.49282,
+      "lon": 102.96614,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM SEGAMAT",
+      "negeri": "JOHOR",
+      "daerah": "SEGAMAT",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 2.24948,
+      "lon": 103.04158,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam, Jalan Tun Dokter Ismail, Chaah, Segamat, Johor, 85400, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR AWAM TANGKAK",
+      "negeri": "JOHOR",
+      "daerah": "TANGKAK",
+      "peringkat": [
+        "BORONG",
+        "RUNCIT"
+      ],
+      "lat": 2.21371,
+      "lon": 102.65223,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Bukit Gambir, Jalan Gambir 8/5, Bandar Baru Bukit Gambir / Kampung Baru Bukit Gambir, Bukit Gambir, Tangkak, Johor, 84800, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "[PASAR AWAM] KUALA KETIL",
+      "negeri": "KEDAH",
+      "daerah": "BALING",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.69227,
+      "lon": 100.86219,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR BESAR ALOR SETAR",
+      "negeri": "KEDAH",
+      "daerah": "KOTA SETAR",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 6.10374,
+      "lon": 100.35045,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Besar Alor Setar, Jalan Peremba, Rumah Kedai Peremba, Taman Sri Merpati, Alor Setar, Kota Setar, Kedah, 05050, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR BORONG ALOR SETAR",
+      "negeri": "KEDAH",
+      "daerah": "KOTA SETAR",
+      "peringkat": [
+        "BORONG"
+      ],
+      "lat": 6.14607,
+      "lon": 100.37843,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PEKAN BUAH ALOR SETAR",
+      "negeri": "KEDAH",
+      "daerah": "KOTA SETAR",
+      "peringkat": [
+        "BORONG"
+      ],
+      "lat": 6.11765,
+      "lon": 100.3653,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pekan Buah Alor Setar, Lorong Acara, Kampung Khatijah, Alor Setar, Kota Setar, Kedah, 05000, Malaysia",
+        "jenis": "building/retail"
+      }
+    },
+    {
+      "nama": "[PASAR] TAMAN ARKED",
+      "negeri": "KEDAH",
+      "daerah": "KUALA MUDA",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.66914,
+      "lon": 100.50313,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM PJ2 JITRA (MDKP)",
+      "negeri": "KEDAH",
+      "daerah": "KUBANG PASU",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 6.34532,
+      "lon": 100.38713,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM KULIM",
+      "negeri": "KEDAH",
+      "daerah": "KULIM",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.37198,
+      "lon": 100.55734,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Kulim, Jalan Bayu 3, Kulim, Kedah, 09000, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR AWAM KUAH - BAHAGIAN RUNCIT",
+      "negeri": "KEDAH",
+      "daerah": "LANGKAWI",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 6.33104,
+      "lon": 99.82549,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Kuah, Jalan Padang Matsirat, Kuah, Daerah Langkawi, Kedah, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR AWAM KUALA NERANG",
+      "negeri": "KEDAH",
+      "daerah": "PADANG TERAP",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 6.25633,
+      "lon": 100.60921,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Kuala Nerang, Jalan Kuala Nerang, Pekan Seberang, Kampung Tanjung Seberang, Kuala Nerang, Padang Terap, Kedah, 06300, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR AWAM PEKAN PENDANG",
+      "negeri": "KEDAH",
+      "daerah": "PENDANG",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.95846,
+      "lon": 100.55311,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "[PASAR AWAM] POKOK SENA",
+      "negeri": "KEDAH",
+      "daerah": "POKOK SENA",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 6.15764,
+      "lon": 100.53537,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM PEKAN SIK",
+      "negeri": "KEDAH",
+      "daerah": "SIK",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 6.01383,
+      "lon": 100.86319,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM GUAR CHEMPEDAK",
+      "negeri": "KEDAH",
+      "daerah": "YAN",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.85712,
+      "lon": 100.45421,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Guar Chempedak, K146, Kampung Sungai Belida, Guar Chempedak, Yan, Kedah, 08800, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR AWAM JELAWAT",
+      "negeri": "KELANTAN",
+      "daerah": "BACHOK",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 6.0299,
+      "lon": 102.36871,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR BESAR GUA MUSANG",
+      "negeri": "KELANTAN",
+      "daerah": "GUA MUSANG",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 4.86168,
+      "lon": 101.95846,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Besar Gua Musang, Jalan Hospital, PPR Gua Musang, Gua Musang, Jajahan Gua Musang, Kelantan, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR AWAM WAKAF CHE YEH",
+      "negeri": "KELANTAN",
+      "daerah": "KOTA BHARU",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 6.04132,
+      "lon": 102.26757,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR BESAR SITI KHADIJAH",
+      "negeri": "KELANTAN",
+      "daerah": "KOTA BHARU",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 6.13008,
+      "lon": 102.23925,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Besar Siti Khadijah, Jalan Buluh Kubu, Kampung Che Mat Baba, Kampung Cina, Kota Bharu, Kelantan, 15000, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR BORONG RTC KOTA BHARU",
+      "negeri": "KELANTAN",
+      "daerah": "KOTA BHARU",
+      "peringkat": [
+        "BORONG"
+      ],
+      "lat": 6.06545,
+      "lon": 102.25538,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM GUCHIL, KUALA KRAI",
+      "negeri": "KELANTAN",
+      "daerah": "KUALA KRAI",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.4032,
+      "lon": 102.15975,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM MACHANG",
+      "negeri": "KELANTAN",
+      "daerah": "MACHANG",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.83188,
+      "lon": 101.89998,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Bukit Bunga, Jalan Pasir Putih – Machang – Jeli, Bukit Bunga, Tanah Merah, Kelantan, 17700, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "[PASAR BESAR] BANDAR TASIK RAJA",
+      "negeri": "KELANTAN",
+      "daerah": "PASIR MAS",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.99919,
+      "lon": 102.10368,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "[PASAR BORONG AWAM] PASIR PUTEH",
+      "negeri": "KELANTAN",
+      "daerah": "PASIR PUTEH",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.8505,
+      "lon": 102.37105,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR BESAR TANAH MERAH",
+      "negeri": "KELANTAN",
+      "daerah": "TANAH MERAH",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.80757,
+      "lon": 102.14793,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Besar Tanah Merah, Jalan Hulu Pasar, Tanah Merah, Kelantan, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "[PASAR BESAR] SUMAYYAH",
+      "negeri": "KELANTAN",
+      "daerah": "TUMPAT",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 6.14621,
+      "lon": 102.18089,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR HARIAN SELAYANG",
+      "negeri": "KUALA LUMPUR",
+      "daerah": "BATU",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 3.24319,
+      "lon": 101.66552,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Harian Selayang, Jalan Ipoh, Kampung Lembah Indah, Batu Caves, Kuala Lumpur, Gombak, Selangor, 68100, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR AWAM CHOW KIT",
+      "negeri": "KUALA LUMPUR",
+      "daerah": "KUALA LUMPUR",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 3.16161,
+      "lon": 101.67861,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR BORONG KUALA LUMPUR",
+      "negeri": "KUALA LUMPUR",
+      "daerah": "KUALA LUMPUR",
+      "peringkat": [
+        "BORONG"
+      ],
+      "lat": 3.23548,
+      "lon": 101.66925,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Borong Kuala Lumpur, Jalan 4/3A, Kepong, Kuala Lumpur, 68100, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR HARIAN SELAYANG",
+      "negeri": "KUALA LUMPUR",
+      "daerah": "KUALA LUMPUR",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 3.24319,
+      "lon": 101.66552,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Harian Selayang, Jalan Ipoh, Kampung Lembah Indah, Batu Caves, Kuala Lumpur, Gombak, Selangor, 68100, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR AWAM KERAMAT",
+      "negeri": "KUALA LUMPUR",
+      "daerah": "TITIWANGSA",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 3.1652,
+      "lon": 101.731,
+      "status": "anggaran",
+      "sumber": "dimasukkan manual: kawasan Datuk Keramat (daerah tiada dalam GeoJSON)"
+    },
+    {
+      "nama": "[LOKASI KUTIPAN HARGA PASAR BORONG / PUSAT PEMBORONGAN] KAMPUNG LAYANG-LAYANG",
+      "negeri": "LABUAN",
+      "daerah": "LABUAN",
+      "peringkat": [
+        "BORONG"
+      ],
+      "lat": 5.32846,
+      "lon": 115.21479,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR SENTRAL LABUAN",
+      "negeri": "LABUAN",
+      "daerah": "LABUAN",
+      "peringkat": [
+        "BORONG",
+        "RUNCIT"
+      ],
+      "lat": 5.28221,
+      "lon": 115.23919,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Sentral, Jalan Hujung Pasir, Kampung Patau-Patau II (Water Village), Bandar Victoria, Labuan, 87009, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PELADANG OUTLET",
+      "negeri": "LABUAN",
+      "daerah": "LABUAN",
+      "peringkat": [
+        "BORONG"
+      ],
+      "lat": 5.28665,
+      "lon": 115.20831,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM ALOR GAJAH",
+      "negeri": "MELAKA",
+      "daerah": "ALOR GAJAH",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 2.34488,
+      "lon": 102.05104,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Telok Gong, Jalan Telok Gong / Pengkalan Balak, Paya Mengkuang, Kuala Sungai Baru, Alor Gajah, Melaka, 78200, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR AWAM JASIN",
+      "negeri": "MELAKA",
+      "daerah": "JASIN",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 2.14713,
+      "lon": 102.42498,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Merlimau, Jalan Melaka - Muar, Merlimau, Jasin, Melaka, 77300, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR BESAR MBMB",
+      "negeri": "MELAKA",
+      "daerah": "MELAKA TENGAH",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 2.25003,
+      "lon": 102.25751,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR BORONG MPHTJ BATU BERENDAM - BAHAGIAN BORONG",
+      "negeri": "MELAKA",
+      "daerah": "MELAKA TENGAH",
+      "peringkat": [
+        "BORONG"
+      ],
+      "lat": 2.26479,
+      "lon": 102.26821,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "[PASAR AWAM] KUALA KLAWANG",
+      "negeri": "NEGERI SEMBILAN",
+      "daerah": "JELEBU",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 2.94194,
+      "lon": 102.07085,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Kuala Klawang, Taman Jelebu 1, Kampung Larong Hilir, Kuala Klawang, Jelebu, Negeri Sembilan, 71600, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR AWAM BAHAU",
+      "negeri": "NEGERI SEMBILAN",
+      "daerah": "JEMPOL",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 2.84473,
+      "lon": 102.45718,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM KUALA PILAH",
+      "negeri": "NEGERI SEMBILAN",
+      "daerah": "KUALA PILAH",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 2.74039,
+      "lon": 102.25001,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Kuala Pilah, Jln Dato Undang Johol, Kuala Pilah, Negeri Sembilan, 72000, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR AWAM PORT DICKSON",
+      "negeri": "NEGERI SEMBILAN",
+      "daerah": "PORT DICKSON",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 2.42622,
+      "lon": 101.93105,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Pasir Panjang, Jalan Kampung Teluk, Pasir Panjang, Port Dickson, Negeri Sembilan, 71250, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR AWAM REMBAU",
+      "negeri": "NEGERI SEMBILAN",
+      "daerah": "REMBAU",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 2.51879,
+      "lon": 102.15736,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Kota, Jalan Seremban-Tampin, Kampung Jawa, Kota, Rembau, Negeri Sembilan, 71350, Malaysia",
+        "jenis": "building/roof"
+      }
+    },
+    {
+      "nama": "PASAR BESAR SEREMBAN - BAHAGIAN BORONG",
+      "negeri": "NEGERI SEMBILAN",
+      "daerah": "SEREMBAN",
+      "peringkat": [
+        "BORONG"
+      ],
+      "lat": 2.73071,
+      "lon": 101.93662,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Besar Seremban, Jalan Tuanku Munawir, Temiang, Seremban, Negeri Sembilan, 70000, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR BESAR SEREMBAN - BAHAGIAN RUNCIT",
+      "negeri": "NEGERI SEMBILAN",
+      "daerah": "SEREMBAN",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 2.73071,
+      "lon": 101.93662,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Besar Seremban, Jalan Tuanku Munawir, Temiang, Seremban, Negeri Sembilan, 70000, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR AWAM TAMPIN",
+      "negeri": "NEGERI SEMBILAN",
+      "daerah": "TAMPIN",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 2.51879,
+      "lon": 102.15736,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Kota, Jalan Seremban-Tampin, Kampung Jawa, Kota, Rembau, Negeri Sembilan, 71350, Malaysia",
+        "jenis": "building/roof"
+      }
+    },
+    {
+      "nama": "PASAR AWAM BENTONG",
+      "negeri": "PAHANG",
+      "daerah": "BENTONG",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 3.54171,
+      "lon": 101.96495,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Felda Mempaga, Jalan Mempaga, Kampung Ulu Lebu, Kampung RTP Lebu, Bentong, Pahang, 29700, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR AWAM TRIANG",
+      "negeri": "PAHANG",
+      "daerah": "BERA",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 3.19225,
+      "lon": 102.54458,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM CAMERON HIGHLAND",
+      "negeri": "PAHANG",
+      "daerah": "CAMERON HIGHLANDS",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 4.4556,
+      "lon": 101.48337,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM JERANTUT",
+      "negeri": "PAHANG",
+      "daerah": "JERANTUT",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 4.23432,
+      "lon": 102.5371,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM LIPIS",
+      "negeri": "PAHANG",
+      "daerah": "KUALA LIPIS",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 4.1842,
+      "lon": 102.0468,
+      "status": "anggaran",
+      "sumber": "dimasukkan manual: pusat bandar Kuala Lipis (daerah tiada dalam GeoJSON)"
+    },
+    {
+      "nama": "PASAR BESAR KUANTAN",
+      "negeri": "PAHANG",
+      "daerah": "KUANTAN",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 3.81156,
+      "lon": 103.3234,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Besar Kuantan, Jalan Pasar Baru 2, Kuantan, Pahang, 25503, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR BORONG KEMUNTING",
+      "negeri": "PAHANG",
+      "daerah": "KUANTAN",
+      "peringkat": [
+        "BORONG"
+      ],
+      "lat": 3.87318,
+      "lon": 103.11496,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM MARAN",
+      "negeri": "PAHANG",
+      "daerah": "MARAN",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 3.60158,
+      "lon": 102.64474,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM PEKAN",
+      "negeri": "PAHANG",
+      "daerah": "PEKAN",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 3.32596,
+      "lon": 103.20956,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM RAUB",
+      "negeri": "PAHANG",
+      "daerah": "RAUB",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 3.84983,
+      "lon": 101.85433,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM ROMPIN",
+      "negeri": "PAHANG",
+      "daerah": "ROMPIN",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 2.89202,
+      "lon": 103.11214,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM TEMERLOH",
+      "negeri": "PAHANG",
+      "daerah": "TEMERLOH",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 3.48586,
+      "lon": 102.3519,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Mentakab, Jalan Kampung Suria 8, Kampung Suria Mentakab, Mentakab, Temerloh, Pahang, 28400, Malaysia",
+        "jenis": "building/retail"
+      }
+    },
+    {
+      "nama": "[PASAR AWAM] BAGAN DATUK",
+      "negeri": "PERAK",
+      "daerah": "BAGAN DATUK",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 3.76915,
+      "lon": 100.98269,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Sabak Bernam, Jalan Kampung Kota, Kampung Kota, Bagan Datuk, Perak, 36400, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR AWAM TAPAH",
+      "negeri": "PERAK",
+      "daerah": "BATANG PADANG",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 4.2131,
+      "lon": 101.25719,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Tapah, 1, Taman Bukit Hijau, Tapah, Batang Padang, Perak, 35000, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR AWAM LANGKAP",
+      "negeri": "PERAK",
+      "daerah": "HILIR PERAK",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 4.07342,
+      "lon": 101.14706,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Langkap, Lorong 5, Taman Pelangi, Langkap, Hilir Perak, Perak, 36700, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "[PASAR AWAM] GOPENG",
+      "negeri": "PERAK",
+      "daerah": "KAMPAR",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 4.47469,
+      "lon": 101.16825,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Gopeng, Jalan Duku, Pekan Gopeng, Kopisan Baru, Gopeng, Kampar, Perak, 31600, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "[PASAR BORONG] JALAN LAXAMANA",
+      "negeri": "PERAK",
+      "daerah": "KINTA",
+      "peringkat": [
+        "BORONG"
+      ],
+      "lat": 4.58844,
+      "lon": 101.12843,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR BESAR IPOH",
+      "negeri": "PERAK",
+      "daerah": "KINTA",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 4.5651,
+      "lon": 101.04691,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Menglembu, Jalan Besar, Pekan Menglembu, Menglembu, Majlis Bandaraya Ipoh, Kinta, Perak, 31500, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR BORONG KUALA PARI",
+      "negeri": "PERAK",
+      "daerah": "KINTA",
+      "peringkat": [
+        "BORONG"
+      ],
+      "lat": 4.57371,
+      "lon": 101.06342,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Borong Kuala Pari, Hala Perusahaan Menglembu 6, Kawasan Perusahaan Menglembu, Kampung Kuala Pari Hilir, Majlis Bandaraya Ipoh, Kinta, Perak, 31650, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR BESAR KUALA KANGSAR",
+      "negeri": "PERAK",
+      "daerah": "KUALA KANGSAR",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 4.77184,
+      "lon": 100.94122,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Besar Kuala Kangsar, Persiaran Bendahara 2, Bukit Chandan, Kuala Kangsar, Perak, 33040, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR AWAM KAMUNTING",
+      "negeri": "PERAK",
+      "daerah": "LARUT, MATANG DAN SELAMA",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 4.93905,
+      "lon": 100.74313,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM SITIAWAN",
+      "negeri": "PERAK",
+      "daerah": "MANJUNG DINDING",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 4.19351,
+      "lon": 100.70468,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Kampung Koh, Jalan Pekan Gurney, Kampung Koh, Sitiawan, Daerah Manjung, Perak, 32000, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "[PASAR AWAM] TANJUNG MALIM",
+      "negeri": "PERAK",
+      "daerah": "MUALLIM",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 3.84485,
+      "lon": 101.47846,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "[PASAR AWAM] KAMPUNG GAJAH",
+      "negeri": "PERAK",
+      "daerah": "PERAK TENGAH",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 4.26956,
+      "lon": 100.91329,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "[PASAR AWAM] ARAU",
+      "negeri": "PERLIS",
+      "daerah": "PERLIS",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 6.50863,
+      "lon": 100.23253,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "[PASAR AWAM] KUALA PERLIS",
+      "negeri": "PERLIS",
+      "daerah": "PERLIS",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 6.50149,
+      "lon": 100.25875,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM SENA",
+      "negeri": "PERLIS",
+      "daerah": "PERLIS",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 6.50116,
+      "lon": 100.26794,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR BORONG KAMPUNG BAKAU",
+      "negeri": "PERLIS",
+      "daerah": "PERLIS",
+      "peringkat": [
+        "BORONG"
+      ],
+      "lat": 6.43464,
+      "lon": 100.20165,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Borong Kangar, Jalan Kampung Bakau-Padang Behor, Kangar, Perlis, 01000, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "[PASAR AWAM] SUNGAI BAKAP",
+      "negeri": "PULAU PINANG",
+      "daerah": "SEBERANG PERAI SELATAN",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.22222,
+      "lon": 100.49647,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Sungai Bakap, Jalan Pekan Sungai Bakap, Pekan Sungai Bakap, Sungai Bakap, Valdor, Seberang Perai Selatan, Seberang Perai, Pulau Pinang, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR AWAM PENANTI",
+      "negeri": "PULAU PINANG",
+      "daerah": "SEBERANG PERAI TENGAH",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.40709,
+      "lon": 100.46349,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Sri Penanti, Jalan Kubang Semang, Kampung Petani, Penanti, Seberang Perai Tengah, Seberang Perai, Pulau Pinang, 14400, Malaysia",
+        "jenis": "building/roof"
+      }
+    },
+    {
+      "nama": "PASAR AWAM SEBERANG JAYA",
+      "negeri": "PULAU PINANG",
+      "daerah": "SEBERANG PERAI TENGAH",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.39297,
+      "lon": 100.40165,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam, Jalan Tenggiri, Seri Tenggiri, Seberang Jaya, Permatang Pauh, Seberang Perai Tengah, Seberang Perai, Pulau Pinang, 13700, Malaysia",
+        "jenis": "highway/bus_stop"
+      }
+    },
+    {
+      "nama": "PASAR BORONG BUKIT MERTAJAM",
+      "negeri": "PULAU PINANG",
+      "daerah": "SEBERANG PERAI TENGAH",
+      "peringkat": [
+        "BORONG"
+      ],
+      "lat": 5.3545,
+      "lon": 100.46354,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM TASEK GELUGOR",
+      "negeri": "PULAU PINANG",
+      "daerah": "SEBERANG PERAI UTARA",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.48038,
+      "lon": 100.49426,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Tasek Gelugor, Jalan Permatang Manggis, Taman Saga, Permatang Manggis, Tasek Gelugor, Seberang Perai Utara, Seberang Perai, Pulau Pinang, 13300, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR AWAM PUTRAJAYA",
+      "negeri": "PUTRAJAYA",
+      "daerah": "PUTRAJAYA",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 2.93345,
+      "lon": 101.70782,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Presint 16, Jalan P 16 G, Presint 16, Putrajaya, 62150, Malaysia",
+        "jenis": "building/retail"
+      }
+    },
+    {
+      "nama": "[PASAR AWAM] BEAUFORT",
+      "negeri": "SABAH",
+      "daerah": "BEAUFORT",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.30001,
+      "lon": 115.69072,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "[PASAR AWAM] KENINGAU",
+      "negeri": "SABAH",
+      "daerah": "KENINGAU",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.25049,
+      "lon": 116.25116,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR TANI KEKAL (PTK) KENINGAU",
+      "negeri": "SABAH",
+      "daerah": "KENINGAU",
+      "peringkat": [
+        "BORONG"
+      ],
+      "lat": 5.23901,
+      "lon": 116.26453,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "[PASAR AWAM] KINABATANGAN",
+      "negeri": "SABAH",
+      "daerah": "KINABATANGAN",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.41856,
+      "lon": 118.07276,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM PEKAN KOTA BELUD",
+      "negeri": "SABAH",
+      "daerah": "KOTA BELUD",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 6.33234,
+      "lon": 116.50571,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM KOTA KINABALU - BAHAGIAN BORONG",
+      "negeri": "SABAH",
+      "daerah": "KOTA KINABALU",
+      "peringkat": [
+        "BORONG"
+      ],
+      "lat": 5.9831,
+      "lon": 116.07282,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam, Jalan Tun Fuad Stephens, Kota Kinabalu, Bahagian Pantai Barat, Sabah, 88000, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR AWAM KOTA KINABALU - BAHAGIAN RUNCIT",
+      "negeri": "SABAH",
+      "daerah": "KOTA KINABALU",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.9831,
+      "lon": 116.07282,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam, Jalan Tun Fuad Stephens, Kota Kinabalu, Bahagian Pantai Barat, Sabah, 88000, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR AWAM KOTA MARUDU",
+      "negeri": "SABAH",
+      "daerah": "KOTA MARUDU",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 6.46264,
+      "lon": 116.79458,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR BESAR KUDAT",
+      "negeri": "SABAH",
+      "daerah": "KUDAT",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 6.81073,
+      "lon": 116.72194,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "[PASAR RAKYAT] LAHAD DATU",
+      "negeri": "SABAH",
+      "daerah": "LAHAD DATU",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.10247,
+      "lon": 118.36687,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "[PASAR AM] PAPAR",
+      "negeri": "SABAH",
+      "daerah": "PAPAR",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.7341,
+      "lon": 115.93093,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Am Papar, Jalan Market, Taman Sri Takis, Papar, Bahagian Pantai Barat, Sabah, 89608, Malaysia",
+        "jenis": "shop/supermarket"
+      }
+    },
+    {
+      "nama": "PASAR BORONG PENAMPANG",
+      "negeri": "SABAH",
+      "daerah": "PENAMPANG",
+      "peringkat": [
+        "BORONG"
+      ],
+      "lat": 5.82032,
+      "lon": 116.18642,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "[PASAR UMUM] SANDAKAN",
+      "negeri": "SABAH",
+      "daerah": "SANDAKAN",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.83896,
+      "lon": 118.12095,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Umum Sandakan, Jalan Pasar, Bandar Sandakan, Sandakan, Daerah Sandakan, Bahagian Sandakan, Sabah, 90008, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "[PASAR AWAM] SEJAHTERA SEMPORNA",
+      "negeri": "SABAH",
+      "daerah": "SEMPORNA",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 4.46102,
+      "lon": 118.43848,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR BESAR TAWAU",
+      "negeri": "SABAH",
+      "daerah": "TAWAU",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 4.40499,
+      "lon": 118.01352,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "[PASAR AWAM] TUARAN",
+      "negeri": "SABAH",
+      "daerah": "TUARAN",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 6.09351,
+      "lon": 116.30297,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "[PASAR AWAM] BETONG",
+      "negeri": "SARAWAK",
+      "daerah": "BETONG",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 1.52523,
+      "lon": 111.49161,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "[PASAR TAMU] BINTULU",
+      "negeri": "SARAWAK",
+      "daerah": "BINTULU",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 3.26711,
+      "lon": 113.10108,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Tamu Baru BDA (Lembaga Kemajuan Bintulu), Jalan Permata, Kampung sungai plan, Bintulu, Bahagian Bintulu, Sarawak, 97300, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "MEDAN NIAGA SATOK",
+      "negeri": "SARAWAK",
+      "daerah": "KUCHING",
+      "peringkat": [
+        "BORONG",
+        "RUNCIT"
+      ],
+      "lat": 1.55515,
+      "lon": 110.32156,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Medan Niaga Satok, Jalan Matang, Petra Jaya, Kuching, Bahagian Kuching, Sarawak, 93000, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR TAMU LAWAS",
+      "negeri": "SARAWAK",
+      "daerah": "LAWAS",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 4.50827,
+      "lon": 115.47529,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR TAMU LIMBANG",
+      "negeri": "SARAWAK",
+      "daerah": "LIMBANG",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 4.3009,
+      "lon": 115.10813,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR TAMU MUHIBBAH MIRI",
+      "negeri": "SARAWAK",
+      "daerah": "MIRI",
+      "peringkat": [
+        "BORONG",
+        "RUNCIT"
+      ],
+      "lat": 3.50763,
+      "lon": 115.3797,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "[PASAR AWAM] MUKAH",
+      "negeri": "SARAWAK",
+      "daerah": "MUKAH",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 2.84198,
+      "lon": 112.359,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "[PASAR TAMU] SENTRAL SARIKEI",
+      "negeri": "SARAWAK",
+      "daerah": "SARIKEI",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 2.13339,
+      "lon": 111.52394,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Sentral Sarikei, Jalan Sentral, Bandar Sarikei, Sarikei, Bahagian Sarikei, Sarawak, 96107, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR CENTRAL SIBU",
+      "negeri": "SARAWAK",
+      "daerah": "SIBU",
+      "peringkat": [
+        "BORONG",
+        "RUNCIT"
+      ],
+      "lat": 2.28716,
+      "lon": 111.82856,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Sentral Sibu, Jalan Channel, Sibu, Bahagian Sibu, Sarawak, 96000, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR (AWAM) BESAR RAWANG",
+      "negeri": "SELANGOR",
+      "daerah": "GOMBAK",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 3.27294,
+      "lon": 101.63671,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM KAJANG",
+      "negeri": "SELANGOR",
+      "daerah": "HULU LANGAT",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 3.05867,
+      "lon": 101.82292,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM KUALA KUBU BARU",
+      "negeri": "SELANGOR",
+      "daerah": "HULU SELANGOR",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 3.56513,
+      "lon": 101.6598,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Kuala Kubu Bharu, Jalan Dato Muda Jaafar, Kampung Asam Kumbang, Kuala Kubu Bharu, Hulu Selangor, Selangor, 44000, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR BESAR KLANG - BAHAGIAN BORONG",
+      "negeri": "SELANGOR",
+      "daerah": "KLANG",
+      "peringkat": [
+        "BORONG"
+      ],
+      "lat": 3.06959,
+      "lon": 101.45208,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Kompleks Pasar Besar Klang, Jalan Pasar Baru, Taman Bunga Melor, Klang City, Klang, Selangor, 41150, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR BESAR KLANG - BAHAGIAN RUNCIT",
+      "negeri": "SELANGOR",
+      "daerah": "KLANG",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 3.06959,
+      "lon": 101.45208,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Kompleks Pasar Besar Klang, Jalan Pasar Baru, Taman Bunga Melor, Klang City, Klang, Selangor, 41150, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR AWAM BANTING",
+      "negeri": "SELANGOR",
+      "daerah": "KUALA LANGAT",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 2.83233,
+      "lon": 101.5292,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR PASIR PENAMBANG",
+      "negeri": "SELANGOR",
+      "daerah": "KUALA SELANGOR",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 3.35023,
+      "lon": 101.25182,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Tapak Pasar Malam Pasir Penambang, Jalan Feri Lama, Pasir Penambang, Kuala Selangor, Selangor, 45000, Malaysia",
+        "jenis": "amenity/parking"
+      }
+    },
+    {
+      "nama": "KOMPLEKS PASAR BORONG SELANGOR, SERI KEMBANGAN",
+      "negeri": "SELANGOR",
+      "daerah": "PETALING",
+      "peringkat": [
+        "BORONG",
+        "RUNCIT"
+      ],
+      "lat": 3.07208,
+      "lon": 101.56523,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM SERI SETIA, SG. WAY",
+      "negeri": "SELANGOR",
+      "daerah": "PETALING",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 3.10543,
+      "lon": 101.57855,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM SUNGAI BESAR",
+      "negeri": "SELANGOR",
+      "daerah": "SABAK BERNAM",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 3.67644,
+      "lon": 101.0603,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR SABAK BERNAM",
+      "negeri": "SELANGOR",
+      "daerah": "SABAK BERNAM",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 3.50726,
+      "lon": 101.1065,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Awam Sekinchan, Sekinchan, Sabak Bernam, Selangor, 45400, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR AWAM DENGKIL",
+      "negeri": "SELANGOR",
+      "daerah": "SEPANG",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 2.79029,
+      "lon": 101.69283,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM JERTEH",
+      "negeri": "TERENGGANU",
+      "daerah": "BESUT",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.59812,
+      "lon": 102.5273,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR BESAR DUNGUN",
+      "negeri": "TERENGGANU",
+      "daerah": "DUNGUN",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 4.77826,
+      "lon": 103.42173,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Besar Dungun, Lorong Pasar, Kuala Dungun, Kampung Teluk Lipat, Dungun, Terengganu, 23000, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "PASAR AWAM KUALA BERANG",
+      "negeri": "TERENGGANU",
+      "daerah": "HULU TERENGGANU",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.06965,
+      "lon": 102.75518,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM CHUKAI",
+      "negeri": "TERENGGANU",
+      "daerah": "KEMAMAN",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 4.26405,
+      "lon": 103.24761,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "[PASAR AWAM] BATU ENAM",
+      "negeri": "TERENGGANU",
+      "daerah": "KUALA NERUS",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.36018,
+      "lon": 103.01113,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM CHABANG TIGA",
+      "negeri": "TERENGGANU",
+      "daerah": "KUALA TERENGGANU",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.28883,
+      "lon": 103.07986,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR BESAR KEDAI PAYANG",
+      "negeri": "TERENGGANU",
+      "daerah": "KUALA TERENGGANU",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.28353,
+      "lon": 103.08908,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR BORONG GONG PAUH",
+      "negeri": "TERENGGANU",
+      "daerah": "KUALA TERENGGANU",
+      "peringkat": [
+        "BORONG"
+      ],
+      "lat": 5.29268,
+      "lon": 103.1132,
+      "status": "geokod",
+      "sumber": "OpenStreetMap Nominatim",
+      "osm": {
+        "nama": "Pasar Borong Gong Pauh, Jalan Kuala Berang, Kampung Tok Ku Kir, Kampung Wakaf Mempelam, Kuala Terengganu, Terengganu, 21070, Malaysia",
+        "jenis": "amenity/marketplace"
+      }
+    },
+    {
+      "nama": "[PASAR AWAM] BUKIT PAYONG",
+      "negeri": "TERENGGANU",
+      "daerah": "MARANG",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.08098,
+      "lon": 103.22287,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    },
+    {
+      "nama": "PASAR AWAM SETIU",
+      "negeri": "TERENGGANU",
+      "daerah": "SETIU",
+      "peringkat": [
+        "RUNCIT"
+      ],
+      "lat": 5.45945,
+      "lon": 102.77484,
+      "status": "anggaran",
+      "sumber": "titik tengah daerah (GeoJSON) + anjakan"
+    }
+  ]
+}

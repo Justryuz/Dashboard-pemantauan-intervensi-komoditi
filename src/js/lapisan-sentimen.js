@@ -21,6 +21,7 @@
     }
   }
   const ST = {
+    // Butang Sentimen dibuang daripada kawalan peta; lapisan masih ditogol melalui tab EWS > Sentimen
     tunjuk: bacaPilihan(),
     kumpulan: [], // [{kunci, lng, lat, jenis:'daerah'|'negeri', nama, negeri, item:[r]}]
     markers: [],
@@ -385,6 +386,7 @@
 
   /* ---------- Suis, lencana, legenda ---------- */
   function kemasButang() {
+    if (typeof renderEwsLapisan === 'function') renderEwsLapisan('sentimen');
     const b = document.getElementById('petaSentimenBtn');
     if (!b) return;
     b.setAttribute('aria-pressed', ST.tunjuk ? 'true' : 'false');
@@ -479,6 +481,7 @@
 
   window.FamaSentimenPeta = {
     kemas,
+    tunjuk: () => ST.tunjuk,
     tetapTunjuk,
     terbangKe,
     ujian: () => ({
@@ -498,8 +501,8 @@
     }),
   };
 
+  if (typeof renderEwsLapisan === 'function') renderEwsLapisan('sentimen');
   if (!ADA_MAP()) return;
-  pasangButang();
   pasangLegenda();
   kemas();
 })();

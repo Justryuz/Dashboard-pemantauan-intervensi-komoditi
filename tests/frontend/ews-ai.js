@@ -105,9 +105,12 @@ function amaranCampur() {
       );
       ok(
         '(1) tiga tab',
-        tabs.join('|') ===
-          'Amaran Rasmi (MET Malaysia & JPS)|Risiko Banjir (JPS)|Risiko Sentimen (Muse AI)',
+        tabs.join('|') === 'Amaran Met Malaysia|Risiko Banjir (JPS)|Risiko Sentimen (Muse AI)',
         tabs,
+      );
+      ok(
+        '(1) nama tab Amaran Met Malaysia dipaparkan',
+        (await page.$eval('#ewsTabAmaran', (e) => e.textContent.trim())) === 'Amaran Met Malaysia',
       );
       ok('(1) tablist wujud', !!(await page.$('#ewsTabs[role=tablist]')));
       const st = await tabState(page);
@@ -238,6 +241,67 @@ function amaranCampur() {
       await page.close();
     }
 
+    // Suis EWS mengawal lapisan yang sama dengan suis pada peta.
+    {
+      const { page } = await buka();
+      const kawalan = {
+        amaran: null, // butang peta dibuang; togol melalui FamaAmaranPeta
+        banjir: 'floodToggle',
+        sentimen: null, // butang peta dibuang; togol melalui FamaSentimenPeta
+      };
+      await page.waitForFunction(
+        () =>
+          map?.getLayer('amaran-cuaca') &&
+          map.getLayer('banjir-stesen') &&
+          document.getElementById('legendSentimen'),
+      );
+      const baca = (k) =>
+        page.evaluate(
+          (nama, tab, butang) => {
+            const id = nama === 'amaran' ? 'amaran-cuaca' : 'banjir-stesen';
+            return [
+              document.getElementById(tab).dataset.mapVisible === 'true',
+              butang
+                ? document.getElementById(butang).getAttribute('aria-pressed') === 'true'
+                : nama === 'amaran'
+                  ? FamaAmaranPeta.tunjuk()
+                  : FamaSentimenPeta.tunjuk(),
+              nama === 'sentimen'
+                ? !document.getElementById('legendSentimen').hidden
+                : map.getLayoutProperty(id, 'visibility') !== 'none',
+            ];
+          },
+          k,
+          TAB[k],
+          kawalan[k],
+        );
+      for (const k of ['banjir', 'sentimen', 'amaran']) {
+        await page.evaluate(
+          (id, nama) =>
+            id
+              ? document.getElementById(id).click()
+              : (nama === 'amaran' ? FamaAmaranPeta : FamaSentimenPeta).tetapTunjuk(false),
+          kawalan[k],
+          k,
+        );
+        ok(
+          'suis peta mematikan lapisan dan penanda EWS ' + k,
+          (await baca(k)).every((v) => !v),
+        );
+        await page.click('#' + TAB[k]);
+        ok('pilih tab menghidupkan lapisan ' + k, (await baca(k)).every(Boolean));
+        await page.keyboard.press('Space');
+        ok(
+          'tekan tab aktif menyembunyikan lapisan ' + k,
+          (await baca(k)).every((v) => !v),
+        );
+        ok('senarai kekal terbuka ' + k, (await viewNampak(page)).join() === VIEW[k]);
+        await page.click('#' + TAB[k]);
+        ok('tekan semula menunjukkan lapisan ' + k, (await baca(k)).every(Boolean));
+      }
+      await page.close();
+    }
+
     // (3) papan kekunci
     {
       const { page, masalah } = await buka();
@@ -361,7 +425,13 @@ function amaranCampur() {
             const e = document.querySelector(s);
             if (!e) return null;
             const b = e.getBoundingClientRect();
-            return { t: b.top + scrollY, b: b.bottom + scrollY, l: b.left, r: b.right, h: b.height };
+            return {
+              t: b.top + scrollY,
+              b: b.bottom + scrollY,
+              l: b.left,
+              r: b.right,
+              h: b.height,
+            };
           };
           const v = document.querySelector('#ewsPanel .ews-view:not([hidden])');
           const peta = r('.map-panel');
@@ -370,7 +440,10 @@ function amaranCampur() {
           const kad = [...document.querySelectorAll('#metAlertBody .alert-item')]
             .filter((e) => e.getBoundingClientRect().height > 0)
             .slice(0, 2)
-            .map((e) => [Math.round(e.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().left)]);
+            .map((e) => [
+              Math.round(e.getBoundingClientRect().top),
+              Math.round(e.getBoundingClientRect().left),
+            ]);
           const k1 = document.querySelector('#metAlertBody .alert-item');
           const gaya = (s) => {
             const e = k1 && k1.querySelector(s);
@@ -390,7 +463,9 @@ function amaranCampur() {
             skrolDalam: v ? v.scrollHeight > v.clientHeight + 1 : false,
             viewOverflowY: v ? getComputedStyle(v).overflowY : '',
             tabsLimpah: tabs.scrollWidth > tabs.clientWidth + 1,
-            tabsDalam: [...tabs.children].every((x) => x.getBoundingClientRect().right <= innerWidth + 1),
+            tabsDalam: [...tabs.children].every(
+              (x) => x.getBoundingClientRect().right <= innerWidth + 1,
+            ),
             klampTajuk: tj && tj.webkitLineClamp,
             klampTeks: tk && tk.webkitLineClamp,
             lokNowrap: lk && lk.whiteSpace,
@@ -402,9 +477,17 @@ function amaranCampur() {
         await sleep(150);
         const m = await geo();
         ok(`(6) tiada limpahan mendatar ${k}@${lebar}`, m.sw <= m.iw, m.sw);
-        ok(`(6) panel EWS tidak melimpah lebar ${k}@${lebar}`, m.ews.r <= m.iw + 1 && m.ews.l >= -1, m.ews);
+        ok(
+          `(6) panel EWS tidak melimpah lebar ${k}@${lebar}`,
+          m.ews.r <= m.iw + 1 && m.ews.l >= -1,
+          m.ews,
+        );
         ok(`(6) sub-tab muat ${k}@${lebar}`, !m.tabsLimpah && m.tabsDalam);
-        ok(`(6) panel dalam #petaKananKosong ${k}@${lebar}`, m.induk === 'petaKananKosong', m.induk);
+        ok(
+          `(6) panel dalam #petaKananKosong ${k}@${lebar}`,
+          m.induk === 'petaKananKosong',
+          m.induk,
+        );
         if (lebar >= 1400) {
           ok(`(6) EWS di kanan peta ${k}@${lebar}`, m.ews.l >= m.peta.r - 1, [m.ews, m.peta]);
           ok(
@@ -413,21 +496,41 @@ function amaranCampur() {
             [m.ews, m.peta],
           );
         } else {
-          ok(`(6) EWS di bawah peta, atas baris harga ${k}@${lebar}`, m.ews.t >= m.peta.b - 1 && m.ews.b <= m.harga.t + 1, [m.ews, m.peta, m.harga]);
-          ok(`(6) EWS lebar penuh ${k}@${lebar}`, Math.abs(m.ews.l - m.peta.l) <= 2 && Math.abs(m.ews.r - m.peta.r) <= 2, [m.ews, m.peta]);
+          ok(
+            `(6) EWS di bawah peta, atas baris harga ${k}@${lebar}`,
+            m.ews.t >= m.peta.b - 1 && m.ews.b <= m.harga.t + 1,
+            [m.ews, m.peta, m.harga],
+          );
+          ok(
+            `(6) EWS lebar penuh ${k}@${lebar}`,
+            Math.abs(m.ews.l - m.peta.l) <= 2 && Math.abs(m.ews.r - m.peta.r) <= 2,
+            [m.ews, m.peta],
+          );
           ok(`(6) EWS <= 421px ${k}@${lebar}`, m.ews.h <= 421, m.ews.h);
         }
         ok(`(6) badan skrol dalaman ${k}@${lebar}`, m.viewOverflowY === 'auto', m.viewOverflowY);
         if (k === 'amaran' && m.kad.length === 2) {
-          ok(`(6) kad satu lajur @${lebar}`, m.kad[0][1] === m.kad[1][1] && m.kad[1][0] > m.kad[0][0], m.kad);
-          ok(`(6) tajuk 2 baris, teks 2 baris, lokasi satu baris @${lebar}`, m.klampTajuk === '2' && m.klampTeks === '2' && m.lokNowrap === 'nowrap', [m.klampTajuk, m.klampTeks, m.lokNowrap]);
+          ok(
+            `(6) kad satu lajur @${lebar}`,
+            m.kad[0][1] === m.kad[1][1] && m.kad[1][0] > m.kad[0][0],
+            m.kad,
+          );
+          ok(
+            `(6) tajuk 2 baris, teks 2 baris, lokasi satu baris @${lebar}`,
+            m.klampTajuk === '2' && m.klampTeks === '2' && m.lokNowrap === 'nowrap',
+            [m.klampTajuk, m.klampTeks, m.lokNowrap],
+          );
         }
       }
       // Panel kelihatan boleh diskrol dalaman bila kandungan melebihi tinggi
       await page.click('#' + TAB.amaran);
       await sleep(100);
       const sk = await geo();
-      ok(`(6) amaran: badan skrol apabila kandungan panjang @${lebar}`, sk.skrolDalam || sk.kad.length < 2, sk.skrolDalam);
+      ok(
+        `(6) amaran: badan skrol apabila kandungan panjang @${lebar}`,
+        sk.skrolDalam || sk.kad.length < 2,
+        sk.skrolDalam,
+      );
       // Sub-tab dan Lihat lagi masih berfungsi
       await page.click('#' + TAB.banjir);
       ok(`(6) sub-tab banjir berfungsi @${lebar}`, (await viewNampak(page)).join() === VIEW.banjir);
@@ -435,7 +538,9 @@ function amaranCampur() {
       const lagi = await page.$('#metAlertBody .alert-more');
       if (lagi) {
         await lagi.click();
-        const buka2 = await page.$eval('#metAlertBody .alert-more', (e) => e.closest('.alert-item').classList.contains('open'));
+        const buka2 = await page.$eval('#metAlertBody .alert-more', (e) =>
+          e.closest('.alert-item').classList.contains('open'),
+        );
         ok(`(6) Lihat lagi buka kad @${lebar}`, buka2);
         await page.click('#metAlertBody .alert-more');
       }

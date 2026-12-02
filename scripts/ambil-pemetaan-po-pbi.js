@@ -45,10 +45,16 @@ const ALIAS_LALAI = {
     {
       fisNama: 'Pusat Operasi Samarahan',
       id: 'sarawak',
-      nota: "Disahkan pengguna: dashboard 'Samarahan' = FIS 'Pusat Operasi Samarahan' (Betong, Samarahan). 'Pusat Operasi Kota Samarahan' (Kuching) ialah PO tambahan.",
+      nota: "Disahkan pengguna: dashboard 'Samarahan' = FIS 'Pusat Operasi Samarahan' (Betong, Samarahan); 'Pusat Operasi Kota Samarahan' (Kuching) digabungkan ke dalamnya (alias.gabung).",
     },
   ],
   perluDisahkan: [],
+  // Gabung PO FIS (nama sumber -> nama sasaran): baris sumber dikira di bawah PO sasaran (daerah, rekod, tarikh).
+  // Diputuskan pengguna: PO Kota Samarahan -> PO Samarahan; PO FAMA Besut -> PO Besut.
+  gabung: {
+    'Pusat Operasi Kota Samarahan': 'Pusat Operasi Samarahan',
+    'Pusat Operasi FAMA Besut': 'Pusat Operasi Besut',
+  },
   // Label pendek untuk PO utama (nama dashboard) dan PO tambahan
   label: {
     'KBS Kangar': 'Kangar',
@@ -186,8 +192,17 @@ function bangunKonfig(
 ) {
   const poMap = new Map();
   let tiadaPo = 0;
+  const gabung = Object.fromEntries(
+    Object.entries(alias.gabung || {}).map(([k, v]) => [bersih(k), bersih(v)]),
+  );
+  const sumberGabung = new Map();
   for (const r of rows) {
-    const nama = bersih(r.po);
+    const asal = bersih(r.po);
+    const nama = gabung[asal] || asal;
+    if (asal && nama !== asal) {
+      if (!sumberGabung.has(nama)) sumberGabung.set(nama, new Set());
+      sumberGabung.get(nama).add(asal);
+    }
     if (!nama || !bersih(r.negeri)) {
       tiadaPo += Number(r.n) || 0;
       continue;
@@ -239,6 +254,7 @@ function bangunKonfig(
         utama: !!u,
       };
       if ((alias.perluDisahkan || []).includes(p.fisNama)) o.perluDisahkan = true;
+      if (sumberGabung.has(p.fisNama)) o.fisGabungan = [...sumberGabung.get(p.fisNama)].sort();
       if (u) o.id = u.id;
       else
         o.id =
@@ -277,6 +293,7 @@ function bangunKonfig(
       alias: {
         po: alias.po,
         perluDisahkan: alias.perluDisahkan,
+        gabung: alias.gabung || {},
         label: alias.label,
         daerahDb: alias.daerahDb,
         daerahGeo: alias.daerahGeo,
@@ -362,6 +379,7 @@ function muatAlias() {
       return {
         po: a.po,
         perluDisahkan: a.perluDisahkan || ALIAS_LALAI.perluDisahkan,
+        gabung: { ...ALIAS_LALAI.gabung, ...a.gabung },
         label: { ...ALIAS_LALAI.label, ...a.label },
         daerahDb: { ...ALIAS_LALAI.daerahDb, ...a.daerahDb },
         daerahGeo: { ...ALIAS_LALAI.daerahGeo, ...a.daerahGeo },

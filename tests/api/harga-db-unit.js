@@ -107,9 +107,11 @@ ok('poUntuk: pemetaan FIS 2.1 (config), PO tambahan bertindih dan daerah tidak d
   assert.deepStrictEqual(t('PERAK', 'MANJUNG (DINDING)'), ['tbh-manjung']);
   assert.deepStrictEqual(t('SELANGOR', 'GOMBAK'), ['tbh-pasar-tani-borong-selayang']); // bertindih dgn Selayang
   assert.deepStrictEqual(t('NEGERI SEMBILAN', 'JELEBU'), ['tbh-jelebu']); // bertindih dgn Seremban
-  assert.deepStrictEqual(t('SARAWAK', 'KUCHING'), ['tbh-kota-samarahan']);
+  // Kuching kini di bawah PO Samarahan (utama), Kota Samarahan digabungkan
+  assert.deepStrictEqual(t('SARAWAK', 'KUCHING'), []);
+  assert.strictEqual(kira.poUntuk('SARAWAK', 'KUCHING'), 'sarawak');
   assert.deepStrictEqual(t('JOHOR', 'KLUANG'), []);
-  assert.strictEqual(kira.PO_TAMBAHAN.length, 25);
+  assert.strictEqual(kira.PO_TAMBAHAN.length, 23);
   assert.strictEqual(kira.PO_SENARAI.length, 15);
 });
 
@@ -207,6 +209,32 @@ const asasIn = {
   asas: 2025,
 };
 const a = (mod, o) => kira.nilaiAlarm(mod, { ...asasIn, ...o });
+ok('nilaiAlarm dua arah: naik dan turun, arah, seri ikut arah utama', () => {
+  // Ladang/Borong (arah utama turun) kini juga beramaran bila naik melepasi siling
+  let r = a('dua', { harga: 12.5, hargaSebelum: 12.5, arahUtama: 'turun' });
+  assert.strictEqual(r.status, 'merah');
+  assert.strictEqual(r.arah, 'naik');
+  // Runcit (arah utama naik) kini juga beramaran bila turun di bawah lantai
+  r = a('dua', { harga: 6.5, hargaSebelum: 6.5, arahUtama: 'naik' });
+  assert.strictEqual(r.status, 'merah');
+  assert.strictEqual(r.arah, 'turun');
+  // lantai + z <= -1 -> merah dengan sebab lantai
+  r = a('dua', { harga: 6.9, hargaSebelum: 6.9, mean: 9, sd: 1.5, arahUtama: 'naik' });
+  assert.strictEqual(r.status, 'merah');
+  assert.strictEqual(r.arah, 'turun');
+  assert.match(r.sebab, /di bawah lantai dasar RM 7\.00/);
+  // Dalam julat: hijau tanpa arah
+  r = a('dua', { harga: 10.2, hargaSebelum: 10, arahUtama: 'turun' });
+  assert.strictEqual(r.status, 'hijau');
+  assert.strictEqual(r.arah, null);
+  // Seri kuning (z naik >= 1 dan turun >= 15% minggu ke minggu): arah utama didahulukan, sebab kedua-dua
+  r = a('dua', { harga: 11.2, hargaSebelum: 14, arahUtama: 'turun' });
+  assert.strictEqual(r.status, 'kuning');
+  assert.strictEqual(r.arah, 'turun');
+  assert.match(r.sebab, /turun 20% minggu ke minggu.*; juga z = 1\.2/);
+  // Mod satu arah tidak berubah
+  assert.strictEqual(a('pengeluar', { harga: 12.5, hargaSebelum: 12.5 }).status, 'hijau');
+});
 ok('nilaiAlarm Pengguna: merah, kuning, hijau dan sebab', () => {
   let r = a('pengguna', { harga: 12.5, hargaSebelum: 12.5 });
   assert.strictEqual(r.status, 'merah');
@@ -729,10 +757,13 @@ ok(
       r: process.env.HARGA_RINGKAS_FILE,
       a: process.env.HARGA_AMBANG_FILE,
       m: process.env.HARGA_META_FILE,
+      i: process.env.HARGA_INSTITUSI_FILE,
     };
     process.env.HARGA_RINGKAS_FILE = path.join(tmp, 'harga-ringkas.json');
     process.env.HARGA_AMBANG_FILE = path.join(tmp, 'harga-ambang.json');
     process.env.HARGA_META_FILE = path.join(tmp, 'harga-meta.json');
+    // segar() turut menulis cache institusi: mesti ke folder sementara, bukan data/processed sebenar
+    process.env.HARGA_INSTITUSI_FILE = path.join(tmp, 'harga-institusi.json');
     try {
       const w = dunia();
       const opsyen = (sekarang) => ({
@@ -849,6 +880,7 @@ ok(
         ['r', 'HARGA_RINGKAS_FILE'],
         ['a', 'HARGA_AMBANG_FILE'],
         ['m', 'HARGA_META_FILE'],
+        ['i', 'HARGA_INSTITUSI_FILE'],
       ])
         if (asal[k] === undefined) delete process.env[e];
         else process.env[e] = asal[k];

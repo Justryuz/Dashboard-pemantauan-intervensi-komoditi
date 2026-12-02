@@ -18,7 +18,6 @@ const WARNING_LABELS = {
   amaran_banjir: 'Banjir',
 };
 const RISK_LABELS = { sederhana: 'Sederhana', tinggi: 'Tinggi' };
-const COMMODITY_PRICE_MAP = { 'Cili Merah': 'Cili Merah', Tomato: 'Tomato Bulat' }; // komoditi senario -> komoditi harga sedia ada
 
 /* --- Lapisan servis ---
    MET Malaysia + Open-Meteo -> pelayan (lib/services/cuaca.js) -> senario -> /api/cuaca -> dashboard.
@@ -31,34 +30,44 @@ const ScenarioService = {
     if (c.status === 'rejected') throw c.reason;
     const j = c.value;
     const data = [];
-    const tambah = (s) => {
+    const tambah = async (s) => {
       const v = ScenarioService.validateScenario(s);
       if (v.ok) {
-        s.affectedCommodities = ScenarioService.commoditiesFor(s);
+        s.affectedCommodities = await ScenarioService.commoditiesFor(s);
         data.push(s);
       } else console.warn('Senario tidak sah diabaikan', s && s.scenarioId, v.errors);
       return v.ok;
     };
-    (Array.isArray(j.senario) ? j.senario : []).forEach(tambah);
+    for (const s of Array.isArray(j.senario) ? j.senario : []) await tambah(s);
     const banjir = { status: 'ready', fetchedAt: '', senario: 0, lapuk: false };
     if (b.status === 'fulfilled') {
       if (banjirState.status === 'memuat') banjirState = { status: 'ready', data: b.value };
       banjir.fetchedAt = b.value.fetchedAt;
       banjir.lapuk = banjirLapuk(b.value);
-      (Array.isArray(b.value.senario) ? b.value.senario : []).forEach((s) => {
+      for (const s of Array.isArray(b.value.senario) ? b.value.senario : []) {
         const ids = data.map((x) => Number(String(x.scenarioId).slice(1)) || 0);
         const id = 'S' + String(Math.max(0, ...ids) + 1).padStart(2, '0');
-        if (tambah({ ...s, scenarioId: id })) banjir.senario++;
-      });
+        if (await tambah({ ...s, scenarioId: id })) banjir.senario++;
+      }
     } else banjir.status = b.reason && b.reason.kind === 'file' ? 'file' : 'error';
     return { status: 'sebenar', data, fetchedAt: j.fetchedAt, banjir };
   },
-  // Komoditi paling kerap berstatus bukan hijau (peringkat Borong) di PO terlibat; data harga ialah dummy.
-  commoditiesFor(s) {
+  // Sehingga 3 komoditi DB Harga paling kerap berstatus merah/kuning (kunci LADANG pengeluar dan RUNCIT, aras PO)
+  // di PO terlibat. Jika harga tidak dapat dimuatkan, senarai kosong dan senario tidak gagal.
+  async commoditiesFor(s) {
+    let rows;
+    try {
+      rows = await muatBarisHargaPO();
+    } catch (_) {
+      return [];
+    }
     const kira = {};
-    DATA.rekod.forEach((r) => {
-      if (r.peringkat === 'Borong' && r.status !== 'hijau' && s.affectedPOIds.includes(r.poId))
-        kira[r.komoditi] = (kira[r.komoditi] || 0) + 1;
+    rows.forEach((r) => {
+      const st = statusRekodPo(r);
+      if ((st === 'merah' || st === 'kuning') && s.affectedPOIds.includes(r.po)) {
+        const n = namaKom(r.commodity);
+        kira[n] = (kira[n] || 0) + 1;
+      }
     });
     return Object.keys(kira)
       .sort((a, b) => kira[b] - kira[a] || a.localeCompare(b))
@@ -145,10 +154,18 @@ function poName(id) {
 function scenarioById(id) {
   return SCEN_LIST.find((s) => s.scenarioId === id) || null;
 }
-function commodityMatch(name) {
-  const m = COMMODITY_PRICE_MAP[name] || name;
-  return DATA.komoditi.some((c) => c.name === m) ? m : null;
+// Baris harga sebenar (DB Harga) aras PO bagi kunci LADANG (pengeluar) dan RUNCIT.
+// Cache dikongsi dengan Pemantauan (URL sama). barisHargaPO ialah hasil yang sudah diterima (segerak).
+const PARAM_HARGA_PO = [
+  { mod: 'pengeluar', aras: 'po' },
+  { peringkat: 'RUNCIT', aras: 'po' },
+];
+const bacaBaris = (d) => (d && d.baris) || [];
+async function muatBarisHargaPO() {
+  return (await Promise.all(PARAM_HARGA_PO.map((q) => HARGADB.ringkasan(q)))).flatMap(bacaBaris);
 }
+const barisHargaPO = () =>
+  PARAM_HARGA_PO.flatMap((q) => bacaBaris(HARGADB.segerak('ringkasan', q)));
 function riskText(r) {
   return 'Risiko ' + (RISK_LABELS[r] || r);
 }
@@ -260,16 +277,13 @@ function poRowsHTML(sc) {
     .join('');
 }
 function priceStatusHTML(poId, commodities) {
+  const baris = barisHargaPO();
   return commodities
     .map((c) => {
-      const m = commodityMatch(c);
-      if (!m) return `<div>${esc(c)}: Data harga tidak tersedia (dummy)</div>`;
-      const rr = DATA.rekod.filter(
-        (r) => r.poId === poId && r.komoditi === m && r.peringkat === 'Borong',
-      );
-      if (!rr.length) return `<div>${esc(c)}: Data harga tidak tersedia (dummy)</div>`;
-      const s = rr.reduce((a, r) => (weight[r.status] > weight[a] ? r.status : a), 'hijau');
-      return `<div>${esc(c)}${m !== c ? ` → ${esc(m)}` : ''}: ${statusHTML(s)}</div>`;
+      const rr = baris.filter((r) => r.po === poId && namaKom(r.commodity) === c);
+      if (!rr.length) return `<div>${esc(c)}: Data harga tidak tersedia</div>`;
+      const s = HARGADB.statusTerburuk(rr.map(statusRekodPo));
+      return `<div>${esc(c)}: ${statusHTML(s)}</div>`;
     })
     .join('');
 }
@@ -294,7 +308,7 @@ function poDrawerHTML(poId, sc) {
   const scs = ids.map(scenarioById).filter(Boolean);
   const comms = [...new Set(scs.flatMap((s) => s.affectedCommodities))];
   const l = p.logistik || {};
-  const val = (v, u = '') => (v == null ? 'Tidak tersedia (dummy)' : esc(v) + u);
+  const val = (v, u = '') => (v == null ? 'Tidak tersedia' : esc(v) + u);
   const risk = scs
     .map(
       (s) =>
@@ -309,8 +323,8 @@ function poDrawerHTML(poId, sc) {
  ${stesenBanjirHTML(poId, scs)}
  <div class="ams-drawer-grid"><div class="ams-stat"><span>Kenderaan</span><b>${val(l.kenderaan, ' buah')}</b></div><div class="ams-stat"><span>Muatan</span><b>${val(l.muatanMT, ' MT')}</b></div><div class="ams-stat"><span>Bilik sejuk</span><b>${val(l.bilikSejuk, ' unit')}</b></div><div class="ams-stat"><span>Kapasiti simpanan</span><b>${val(l.kapasitiSimpananMT, ' MT')}</b></div></div>
  ${l.shared && Array.isArray(l.pemilikBersama) ? `<div class="ams-note">Angka gabungan: ${esc(l.pemilikBersama.join(' + '))}</div>` : ''}
- <div class="ams-price-box"><span class="ams-k">Status bekalan/harga komoditi (berasingan daripada amaran cuaca)</span>${priceStatusHTML(poId, comms)}</div>
- <div class="ams-note">Amaran cuaca dan banjir tidak menukar status PO kepada merah. Status merah/kuning/hijau pada peta kekal berdasarkan data harga dan bekalan sahaja.</div>
+ <div class="ams-price-box"><span class="ams-k">Status harga komoditi (berasingan daripada amaran cuaca)</span>${priceStatusHTML(poId, comms)}</div>
+ <div class="ams-note">Amaran cuaca dan banjir tidak menukar status PO kepada merah. Status merah/kuning/hijau pada peta kekal berdasarkan data harga sahaja.</div>
  <div class="ams-drawer-row"><span class="ams-k">TINDAKAN DICADANGKAN</span><ul>${sc.recommendedActions.map((a) => `<li>${esc(a)}</li>`).join('')}</ul></div>
  <button type="button" class="button" data-act="prices">Lihat harga komoditi PO ini</button></div>`;
 }
@@ -342,7 +356,7 @@ function renderScenarioDetail() {
   <p><span class="ams-k">AI INSIGHT SUMMARY</span><span class="ams-ins-summary">${esc(ins.summary)}</span></p>
   <p><span class="ams-k">KOMODITI BERPOTENSI TERJEJAS</span><b>Komoditi:</b> <span class="ams-ins-comm">${esc(commText(sc.affectedCommodities))}.</span></p>
   <p><span class="ams-k">CADANGAN INTERVENSI</span><b>Cadangan:</b> <span class="ams-ins-rec">${esc(ins.cadangan)}</span></p>
-  <span class="ams-dummy-chip">Ringkasan dijana sistem daripada data sebenar (bukan model AI)</span></section>
+  <span class="ams-nota-chip">Ringkasan dijana sistem daripada data sebenar (bukan model AI)</span></section>
  <div class="ams-actions"><button type="button" class="button" data-act="interv">Lihat Pilihan Intervensi</button></div>`;
 }
 function floodNoteHTML() {
@@ -459,8 +473,7 @@ function closeScenarioPO() {
 }
 function viewPOPrices(poId) {
   const sc = state.scenario && scenarioById(state.scenario);
-  const m = sc ? sc.affectedCommodities.map(commodityMatch).find(Boolean) : null;
-  const km = m ? komoditiHarga(m) : null;
+  const km = sc ? sc.affectedCommodities.map(komoditiHarga).find(Boolean) : null;
   if (km) {
     state.komoditi = km;
     state.varieti = 'all';
@@ -472,23 +485,27 @@ function scenarioInterventionContext() {
   const sc = state.scenario && scenarioById(state.scenario);
   if (!sc) return null;
   const cand = state.scenarioPO ? [state.scenarioPO] : sc.affectedPOIds;
-  const matched = sc.affectedCommodities.map(commodityMatch).filter(Boolean);
-  const borong = DATA.rekod.filter((r) => r.peringkat === 'Borong');
+  const baris = barisHargaPO();
   const best = (list) =>
-    list.reduce((a, r) => (!a || weight[r.status] > weight[a.status] ? r : a), null);
-  let rec = best(borong.filter((r) => cand.includes(r.poId) && matched.includes(r.komoditi)));
+    list.reduce(
+      (a, r) => (!a || weight[statusRekodPo(r)] > weight[statusRekodPo(a)] ? r : a),
+      null,
+    );
+  let rec = best(
+    baris.filter(
+      (r) => cand.includes(r.po) && sc.affectedCommodities.includes(namaKom(r.commodity)),
+    ),
+  );
   let fallback = false;
   if (!rec) {
     fallback = true;
-    rec =
-      best(borong.filter((r) => r.poId === cand[0])) ||
-      best(DATA.rekod.filter((r) => r.poId === cand[0]));
+    rec = best(baris.filter((r) => r.po === cand[0]));
   }
   if (!rec) return null;
   return {
     record: rec,
     fallback,
-    note: `Konteks senario ${sc.scenarioId} · ${sc.scenarioName} · ${poName(rec.poId)} · Komoditi: ${commText(sc.affectedCommodities)}`,
+    note: `Konteks senario ${sc.scenarioId} · ${sc.scenarioName} · ${poName(rec.po)} · Komoditi: ${commText(sc.affectedCommodities)}`,
   };
 }
 function openScenarioIntervention() {
@@ -497,7 +514,7 @@ function openScenarioIntervention() {
     toast('Tiada rekod intervensi sepadan untuk senario ini.');
     return;
   }
-  openActionModal(c.record.id, { note: c.note }); // hanya membuka borang; tiada simpanan automatik
+  openActionModal(kunciRekod(c.record), { note: c.note, baris: c.record }); // hanya membuka borang; tiada simpanan automatik
   if (c.fallback)
     toast('Konteks senario dihantar; tiada rekod harga sepadan untuk komoditi senario.');
 }

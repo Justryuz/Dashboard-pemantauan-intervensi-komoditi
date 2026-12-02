@@ -4,7 +4,7 @@
 // UMUM aktif (negeri yang sama, Sabah), WASPADA tamat, BURUK aktif (laut sahaja, 2 kawasan laut), satu laut tamat, satu data.gov.my.
 // Disemak: peta hanya menunjukkan amaran AKTIF; satu penanda setiap negeri (dikumpul, lencana kiraan, warna tertinggi);
 // satu penanda laut; daerah bernama diwarnakan (poligon); tiada penanda tamat/pin item tamat; label togol = bilangan aktif;
-// panel -> peta (flyTo + pop-up), pop-up 'Lihat lagi' -> sorotan panel, kekal selepas tukar peta asas, tema gelap + cerah.
+// panel -> peta (flyTo + pop-up), pop-up 'Lihat lagi' -> sorotan panel, kekal selepas muat semula gaya peta, tema gelap + cerah.
 // Tangkapan skrin: AMARAN_SHOTS=<folder>. Jalankan dari root: node tests/frontend/amaran-peta.js
 const fs = require('node:fs');
 const os = require('node:os');
@@ -162,7 +162,6 @@ function fixtureDG() {
       return {
         n: L.length,
         tag: document.getElementById('metAlertTag').textContent.trim(),
-        btn: document.getElementById('petaAmaranBtn').textContent,
         item,
         tajuk: L.map((a) => a.tajuk),
       };
@@ -172,7 +171,7 @@ function fixtureDG() {
     const RANK = ['BAHAYA', 'BURUK', 'WASPADA', 'UMUM'];
     ok(T + 'panel: 6 item (5 MET + 1 data.gov.my tanpa pendua)', p.n === 6 && p.item.length === 6, p);
     ok(T + 'panel: tag 4 aktif · 6 terkini', aktif === 4 && p.tag === `${aktif} aktif · 6 terkini`, p.tag);
-    ok(T + 'togol: label = bilangan aktif panel', p.btn === `Amaran Rasmi (${aktif} aktif)`, [p.btn, p.tag]);
+    ok(T + 'tag panel Rasmi ada', !!p.tag, p.tag);
     const tahap = Object.fromEntries(p.item.map((x) => [x.i, x.tahap + (x.aktif ? '/aktif' : '/tamat')]));
     const vals = Object.values(tahap);
     ok(T + 'panel: ada BAHAYA aktif, UMUM aktif, WASPADA tamat', ['BAHAYA/aktif', 'UMUM/aktif', 'WASPADA/tamat'].every((v) => vals.includes(v)), tahap);
@@ -320,19 +319,20 @@ function fixtureDG() {
     });
     ok('peta: 5 penanda dirender', nampak === 5, nampak);
     // togol utama mematikan semua lapisan amaran
-    await page.click('#petaAmaranBtn');
+    await page.evaluate(() => FamaAmaranPeta.tetapTunjuk(false));
     const off = (await uji(page)).lapisan;
     ok('togol utama: semua lapisan amaran tersembunyi', Object.values(off).every((v) => v === 'none'), off);
-    await page.click('#petaAmaranBtn');
+    await page.evaluate(() => FamaAmaranPeta.tetapTunjuk(true));
 
-    // tukar peta asas: titik kekal
-    await page.click('#petaKawalan [data-asas="satelit"]');
-    await page.waitForFunction(() => DASHBOARD_TEST.peta().asas === 'satelit' && DASHBOARD_TEST.peta().gayaDimuat && DASHBOARD_TEST.peta().lapisan.amaran, { timeout: 20000 });
+    // muat semula gaya peta: titik dan poligon amaran kekal
+    await page.evaluate(() => new Promise((resolve) => {
+      map.once('style.load', () => resolve());
+      map.setStyle(FAMA_MAP_STYLE, { diff: false });
+    }));
+    await page.waitForFunction(() => DASHBOARD_TEST.peta().lapisan.amaran, { timeout: 20000 });
     await sleep(500);
     const ss = await uji(page);
-    ok('selepas tukar peta asas: 5 titik + 4 poligon daerah kekal', ss.fitur.length === 5 && ss.daerah.length === 4, [ss.fitur.length, ss.daerah.length]);
-    await page.click('#petaKawalan [data-asas="lalai"]');
-    await page.waitForFunction(() => DASHBOARD_TEST.peta().asas === 'lalai' && DASHBOARD_TEST.peta().gayaDimuat && DASHBOARD_TEST.peta().lapisan.amaran, { timeout: 20000 });
+    ok('selepas muat semula gaya: 5 titik + 4 poligon daerah kekal', ss.fitur.length === 5 && ss.daerah.length === 4, [ss.fitur.length, ss.daerah.length]);
 
     // susunan lapisan: daerah < amaran < banjir; penanda PO (DOM) di atas kanvas
     const urut = await page.evaluate(() => map.getStyle().layers.map((l) => l.id));
@@ -371,12 +371,11 @@ function fixtureDG() {
     });
     await sleep(500);
     const kosong = await page.evaluate(() => ({
-      label: document.getElementById('petaAmaranBtn').textContent,
-      title: document.getElementById('petaAmaranBtn').title,
+      butang: !!document.getElementById('petaAmaranBtn'),
       fitur: FamaAmaranPeta.ujian().fitur.length,
       daerah: FamaAmaranPeta.ujian().daerah.length,
     }));
-    ok('0 aktif: label, tooltip, tiada penanda', kosong.label === 'Amaran Rasmi (0 aktif)' && kosong.title === 'Tiada amaran rasmi aktif' && kosong.fitur === 0 && kosong.daerah === 0, kosong);
+    ok('0 aktif: tiada butang, tiada penanda', !kosong.butang && kosong.fitur === 0 && kosong.daerah === 0, kosong);
     ok('tiada ralat konsol (gelap)', g.masalah.length === 0, g.masalah);
     await page.close();
 

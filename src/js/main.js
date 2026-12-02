@@ -43,13 +43,8 @@ window.DASHBOARD_TEST = {
   senaraiAmaranRasmi,
   peta: () => {
     const st = map ? map.getStyle() : null;
-    const asas = st && st.sources['peta-asas'];
     return {
-      asas: petaAsas,
       gayaDimuat,
-      tiles: asas ? asas.tiles : null,
-      maxzoom: asas ? asas.maxzoom : null,
-      attribusi: asas ? asas.attribution : null,
       sumber: st ? Object.keys(st.sources) : [],
       lapisan: {
         banjir: !!(map && map.getLayer('banjir-stesen')),
