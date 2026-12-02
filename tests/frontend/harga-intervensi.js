@@ -71,7 +71,7 @@ function mingguan(titik, terkini) {
     const borP = (await api('peringkat=BORONG&aras=po')).baris;
     // PO tambahan juga calon mobilisasi (harga Borong aras po_tambahan)
     borP.push(...(await api('peringkat=BORONG&aras=po_tambahan')).baris);
-    const ladP = (await api('mod=pengeluar&aras=po')).baris;
+    const ladP = (await api('mod=pengeluar&aras=po&arah=dua')).baris;
     const cari = (rows, po, kom, vari) =>
       rows.find((r) => r.po === po && r.commodity === kom && r.variety === vari);
     const CILI = ['CILI', 'CILI MERAH KULAI / KULAI HIBRID'];
@@ -114,11 +114,11 @@ function mingguan(titik, terkini) {
       !/IV_PRICE_OVERLAY|IV_SCENARIO_TAG|DATA\.rekod|\bHARGA\./.test(sumber),
     );
 
-    // 2. Bekalan (mod pengeluar): penunjuk = harga Borong dinilai arah turun (/api/harga?peringkat=BORONG&arah=turun).
+    // 2. Bekalan (mod pengeluar): penunjuk = harga Borong dinilai dua arah (/api/harga?peringkat=BORONG&arah=dua).
     //    Tahap: merah = Kritikal, kuning = Perlu Perhatian; label "Harga borong ..."; kelabu tidak dalam senarai isu.
     await mod('pengeluar');
-    const borPA = (await api('peringkat=BORONG&aras=po&arah=turun')).baris;
-    const borDA = (await api('peringkat=BORONG&aras=daerah&arah=turun')).baris;
+    const borPA = (await api('peringkat=BORONG&aras=po&arah=dua')).baris;
+    const borDA = (await api('peringkat=BORONG&aras=daerah&arah=dua')).baris;
     const P1 = await ev(() =>
       IV_TEST.priRows().map((x) => ({
         ...x,
@@ -171,7 +171,7 @@ function mingguan(titik, terkini) {
     ok(
       'penunjuk peta: Harga Borong',
       await ev(() =>
-        /Penunjuk: Harga Borong · amaran apabila harga turun/.test(document.body.innerText),
+        /Penunjuk: Harga Borong · amaran bila harga naik melepasi siling atau turun di bawah lantai/.test(document.body.innerText),
       ),
     );
 
@@ -206,11 +206,11 @@ function mingguan(titik, terkini) {
     ok('tiada ramalan/prototaip pada baris', !/Ramalan|prototaip/.test(rujukan), rujukan.slice(0, 400));
     ok('tiada sisihan/forecast', !/forecast RM|sisihan [+-]/.test(rujukan));
 
-    // 4. Mod Bekalan menilai harga Borong (arah turun): tiada senarai ganti ladang; status = API BORONG arah=turun
+    // 4. Mod Bekalan menilai harga Borong (dua arah): tiada senarai ganti ladang; status = API BORONG arah=dua
     await mod('pengeluar');
     const ganti = await ev(() => (document.getElementById('ivPriGanti') || {}).innerText || '');
     ok('Bekalan: tiada senarai ganti harga ladang', ganti === '', ganti);
-    const borD = (await api('peringkat=BORONG&aras=daerah&arah=turun')).baris;
+    const borD = (await api('peringkat=BORONG&aras=daerah&arah=dua')).baris;
     const bek = await ev(() =>
       IV_TEST.recsNow().map((r) => [
         r.poId,
@@ -230,7 +230,7 @@ function mingguan(titik, terkini) {
       return lv !== 'Borong' || !a || a.status !== st;
     });
     ok(
-      'Bekalan: rekod = harga Borong, status = API arah=turun',
+      'Bekalan: rekod = harga Borong, status = API arah=dua',
       bek.length > 0 && bekSalah.length === 0,
       bekSalah.slice(0, 5),
     );

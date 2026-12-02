@@ -33,14 +33,14 @@ const ok = (nama, cond, info) => {
   const konsol = [];
   try {
     // Sumber kebenaran: baris /api/harga (lima pertanyaan yang sama dengan kedua-dua tab).
-    // Intervensi mod Bekalan menilai BORONG dengan arah turun (arah=turun); Pemantauan kekal LADANG/RUNCIT.
+    // Intervensi dan Pemantauan menilai semua peringkat dua arah (arah=dua).
     const [ladP, ladD, runP, runD, borP, borD] = await Promise.all([
-      api('mod=pengeluar&aras=po'),
-      api('mod=pengeluar&aras=daerah'),
-      api('peringkat=RUNCIT&aras=po'),
-      api('peringkat=RUNCIT&aras=daerah'),
-      api('peringkat=BORONG&aras=po&arah=turun'),
-      api('peringkat=BORONG&aras=daerah&arah=turun'),
+      api('mod=pengeluar&aras=po&arah=dua'),
+      api('mod=pengeluar&aras=daerah&arah=dua'),
+      api('peringkat=RUNCIT&aras=po&arah=dua'),
+      api('peringkat=RUNCIT&aras=daerah&arah=dua'),
+      api('peringkat=BORONG&aras=po&arah=dua'),
+      api('peringkat=BORONG&aras=daerah&arah=dua'),
     ]);
     const API = {
       LADANG: { po: ladP.baris, daerah: ladD.baris },

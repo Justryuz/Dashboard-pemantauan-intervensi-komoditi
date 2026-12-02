@@ -1,5 +1,5 @@
 'use strict';
-// PO tambahan (FIS 2.1) pada peta Pemantauan dan Intervensi: 15 penanda bulat + 25 penanda petak, suis 'PO Tambahan (N)'
+// PO tambahan (FIS 2.1) pada peta Pemantauan dan Intervensi: 15 penanda bulat + 23 penanda petak, suis 'PO Tambahan (N)'
 // (kekal dalam localStorage fama_po_tambahan), label dan hover, pop-up ('Tiada data logistik'), drill-down, optgroup
 // dropdown, KPI '+N PO tambahan', susunan lapisan (PO utama di atas petak), legenda. Tema gelap dan cerah.
 // PO_SHOTS=<folder> menyimpan tangkapan skrin dikliping (1440, suis ON/OFF, kedua-dua peta, gelap dan cerah).
@@ -107,7 +107,7 @@ const ok = (nama, cond, info) => {
         };
       });
       ok(T + '15 penanda bulat PO utama', asas.bulat === 15, asas.bulat);
-      ok(T + '25 penanda petak PO tambahan', asas.petak === 25 && asas.n === 25, asas);
+      ok(T + '23 penanda petak PO tambahan', asas.petak === 23 && asas.n === 23, asas);
       ok(
         T + 'petak bulat-sudut (bukan 50%) dan lebih kecil',
         !/50%/.test(asas.rPetak) && asas.wPetak < asas.wBulat,
@@ -118,8 +118,8 @@ const ok = (nama, cond, info) => {
         asas.kelasPetak && asas.bukanPoMarker,
       );
       ok(
-        T + "butang 'PO Tambahan (25)' ON secara lalai",
-        asas.butang === 'PO Tambahan (25)' && asas.tekan === 'true',
+        T + "butang 'PO Tambahan (23)' ON secara lalai",
+        asas.butang === 'PO Tambahan (23)' && asas.tekan === 'true',
         asas,
       );
       ok(
@@ -153,8 +153,8 @@ const ok = (nama, cond, info) => {
         };
       });
       ok(
-        T + "KPI 'PO Dalam Tapisan' = 15 dengan nota '+25 PO tambahan'",
-        kpi.nilai === '15' && /\+25 PO tambahan/.test(kpi.foot),
+        T + "KPI 'PO Dalam Tapisan' = 15 dengan nota '+23 PO tambahan'",
+        kpi.nilai === '15' && /\+23 PO tambahan/.test(kpi.foot),
         kpi,
       );
 
@@ -170,8 +170,8 @@ const ok = (nama, cond, info) => {
         });
       const d0 = await dd();
       ok(
-        T + 'dropdown: Semua PO + 15 PO, kemudian optgroup PO tambahan (25)',
-        d0.utama === 16 && d0.grup === 'PO tambahan' && d0.pilihan.length === 25,
+        T + 'dropdown: Semua PO + 15 PO, kemudian optgroup PO tambahan (23)',
+        d0.utama === 16 && d0.grup === 'PO tambahan' && d0.pilihan.length === 23,
         d0,
       );
       await page.select('#filterNegeri', 'Selangor');
@@ -447,7 +447,7 @@ const ok = (nama, cond, info) => {
         petak: document.querySelectorAll('#map .po-tbh').length,
         simpan: localStorage.getItem('fama_po_tambahan'),
       }));
-      ok(T + 'suis ON semula: 25 petak dan disimpan', on2.petak === 25 && on2.simpan === '1', on2);
+      ok(T + 'suis ON semula: 23 petak dan disimpan', on2.petak === 23 && on2.simpan === '1', on2);
 
       // OFF ketika PO tambahan dipilih -> pilihan dilepaskan
       await ev(() => selectPO('tbh-tangkak'));
@@ -492,8 +492,8 @@ const ok = (nama, cond, info) => {
         ),
       }));
       ok(
-        T + 'Intervensi: 15 bulat + 25 petak, butang PO Tambahan (25)',
-        iv.bulat === 15 && iv.petak === 25 && iv.butang === 'PO Tambahan (25)',
+        T + 'Intervensi: 15 bulat + 23 petak, butang PO Tambahan (23)',
+        iv.bulat === 15 && iv.petak === 23 && iv.butang === 'PO Tambahan (23)',
         iv,
       );
       ok(T + 'Intervensi: petak berwarna status harga (bukan semua kelabu menunggu)', iv.status);
@@ -534,7 +534,7 @@ const ok = (nama, cond, info) => {
           );
           ok(
             T + `Intervensi: inti PO tambahan menggunakan status ${peringkat}`,
-            tambah.length === 25 && tambah.every((p) => p.status === jangkaan[p.id]),
+            tambah.length === 23 && tambah.every((p) => p.status === jangkaan[p.id]),
           );
         }
         await ev(() => IV_TEST.dispatch('setMode', 'pengeluar'));

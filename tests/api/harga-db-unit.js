@@ -107,9 +107,11 @@ ok('poUntuk: pemetaan FIS 2.1 (config), PO tambahan bertindih dan daerah tidak d
   assert.deepStrictEqual(t('PERAK', 'MANJUNG (DINDING)'), ['tbh-manjung']);
   assert.deepStrictEqual(t('SELANGOR', 'GOMBAK'), ['tbh-pasar-tani-borong-selayang']); // bertindih dgn Selayang
   assert.deepStrictEqual(t('NEGERI SEMBILAN', 'JELEBU'), ['tbh-jelebu']); // bertindih dgn Seremban
-  assert.deepStrictEqual(t('SARAWAK', 'KUCHING'), ['tbh-kota-samarahan']);
+  // Kuching kini di bawah PO Samarahan (utama), Kota Samarahan digabungkan
+  assert.deepStrictEqual(t('SARAWAK', 'KUCHING'), []);
+  assert.strictEqual(kira.poUntuk('SARAWAK', 'KUCHING'), 'sarawak');
   assert.deepStrictEqual(t('JOHOR', 'KLUANG'), []);
-  assert.strictEqual(kira.PO_TAMBAHAN.length, 25);
+  assert.strictEqual(kira.PO_TAMBAHAN.length, 23);
   assert.strictEqual(kira.PO_SENARAI.length, 15);
 });
 

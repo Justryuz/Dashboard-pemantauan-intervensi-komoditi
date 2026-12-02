@@ -87,9 +87,14 @@
       {
         "fisNama": "Pusat Operasi Samarahan",
         "id": "sarawak",
-        "nota": "Disahkan pengguna: dashboard 'Samarahan' = FIS 'Pusat Operasi Samarahan' (Betong, Samarahan). 'Pusat Operasi Kota Samarahan' (Kuching) ialah PO tambahan."
+        "nota": "Disahkan pengguna: dashboard 'Samarahan' = FIS 'Pusat Operasi Samarahan' (Betong, Samarahan); 'Pusat Operasi Kota Samarahan' (Kuching) digabungkan ke dalamnya (alias.gabung)."
       }
     ],
+    "perluDisahkan": [],
+    "gabung": {
+      "Pusat Operasi Kota Samarahan": "Pusat Operasi Samarahan",
+      "Pusat Operasi FAMA Besut": "Pusat Operasi Besut"
+    },
     "label": {
       "KBS Kangar": "Kangar",
       "Pusat Operasi Alor Setar": "Alor Setar",
@@ -120,8 +125,7 @@
       "TITIWANGSA": "W.P. Kuala Lumpur",
       "PUTRAJAYA": "W.P. Putrajaya",
       "LABUAN": "W.P. Labuan"
-    },
-    "perluDisahkan": []
+    }
   },
   "po": [
     {
@@ -834,6 +838,12 @@
           "lon": 111.5132
         },
         {
+          "nama": "Kuching",
+          "negeri": "SARAWAK",
+          "lat": 1.4532,
+          "lon": 110.3216
+        },
+        {
           "nama": "Samarahan",
           "negeri": "SARAWAK",
           "lat": 1.44926,
@@ -841,15 +851,18 @@
         }
       ],
       "utama": true,
+      "fisGabungan": [
+        "Pusat Operasi Kota Samarahan"
+      ],
       "id": "sarawak",
       "titik": {
-        "lat": 1.49624,
-        "lon": 111.29521,
+        "lat": 1.47633,
+        "lon": 110.84485,
         "anggaran": true,
         "asas": "titik tengah daerah seliaan (GeoJSON)"
       },
-      "baris": 3736,
-      "terkini": "2026-11-19"
+      "baris": 32755,
+      "terkini": "2026-11-21"
     },
     {
       "fisNama": "Pusat Operasi Bagan Datuk",
@@ -918,6 +931,12 @@
       ],
       "daerah": [
         {
+          "nama": "Besut",
+          "negeri": "TERENGGANU",
+          "lat": 5.59743,
+          "lon": 102.52222
+        },
+        {
           "nama": "Setiu",
           "negeri": "TERENGGANU",
           "lat": 5.44912,
@@ -925,15 +944,18 @@
         }
       ],
       "utama": false,
+      "fisGabungan": [
+        "Pusat Operasi FAMA Besut"
+      ],
       "id": "tbh-besut",
       "titik": {
-        "lat": 5.44912,
-        "lon": 102.78967,
+        "lat": 5.52022,
+        "lon": 102.66144,
         "anggaran": true,
         "asas": "titik tengah daerah seliaan (GeoJSON)"
       },
-      "baris": 269,
-      "terkini": "2026-11-17"
+      "baris": 2334,
+      "terkini": "2026-11-19"
     },
     {
       "fisNama": "Pusat Operasi Bintulu",
@@ -986,32 +1008,6 @@
       },
       "baris": 8635,
       "terkini": "2026-11-20"
-    },
-    {
-      "fisNama": "Pusat Operasi FAMA Besut",
-      "label": "FAMA Besut",
-      "negeri": "TERENGGANU",
-      "negeriSemua": [
-        "TERENGGANU"
-      ],
-      "daerah": [
-        {
-          "nama": "Besut",
-          "negeri": "TERENGGANU",
-          "lat": 5.59743,
-          "lon": 102.52222
-        }
-      ],
-      "utama": false,
-      "id": "tbh-fama-besut",
-      "titik": {
-        "lat": 5.59743,
-        "lon": 102.52222,
-        "anggaran": true,
-        "asas": "titik tengah daerah seliaan (GeoJSON)"
-      },
-      "baris": 2065,
-      "terkini": "2026-11-19"
     },
     {
       "fisNama": "Pusat Operasi Jelebu",
@@ -1151,32 +1147,6 @@
         "asas": "titik tengah daerah seliaan (GeoJSON)"
       },
       "baris": 59345,
-      "terkini": "2026-11-21"
-    },
-    {
-      "fisNama": "Pusat Operasi Kota Samarahan",
-      "label": "Kota Samarahan",
-      "negeri": "SARAWAK",
-      "negeriSemua": [
-        "SARAWAK"
-      ],
-      "daerah": [
-        {
-          "nama": "Kuching",
-          "negeri": "SARAWAK",
-          "lat": 1.4532,
-          "lon": 110.3216
-        }
-      ],
-      "utama": false,
-      "id": "tbh-kota-samarahan",
-      "titik": {
-        "lat": 1.4532,
-        "lon": 110.3216,
-        "anggaran": true,
-        "asas": "titik tengah daerah seliaan (GeoJSON)"
-      },
-      "baris": 29019,
       "terkini": "2026-11-21"
     },
     {

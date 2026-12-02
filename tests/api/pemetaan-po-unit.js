@@ -33,7 +33,7 @@ const P = pem.muat();
 
 ok('config dimuat: 15 PO utama + PO tambahan, tiada rahsia, sumber FIS 2.1', () => {
   assert.equal(P.utama.length, 15);
-  assert.equal(P.tambahan.length, 25);
+  assert.equal(P.tambahan.length, 23);
   assert.equal(P.sumber.dataset, 'FIS Version 2.1');
   assert.match(P.sumber.status, /disahkan \(FIS 2\.1\)/);
   const teks = fs.readFileSync(pem.FAIL_LALAI, 'utf8');
@@ -46,7 +46,7 @@ ok('config dimuat: 15 PO utama + PO tambahan, tiada rahsia, sumber FIS 2.1', () 
   });
   assert.equal(new Set(P.po.map((p) => p.id)).size, P.po.length);
 });
-ok('Samarahan disahkan pengguna: PO Samarahan = Pusat Operasi Samarahan, Kota Samarahan tambahan', () => {
+ok('Gabungan pengguna: Kota Samarahan -> PO Samarahan, FAMA Besut -> PO Besut', () => {
   const c = JSON.parse(fs.readFileSync(pem.FAIL_LALAI, 'utf8'));
   assert.deepEqual(
     c.po.filter((p) => p.perluDisahkan).map((p) => p.fisNama),
@@ -57,8 +57,15 @@ ok('Samarahan disahkan pengguna: PO Samarahan = Pusat Operasi Samarahan, Kota Sa
     /Disahkan pengguna/,
   );
   assert.ok(!/PERLU DISAHKAN/.test(JSON.stringify(c)));
-  const ks = c.po.find((p) => p.fisNama === 'Pusat Operasi Kota Samarahan');
-  assert.ok(ks && !ks.utama);
+  assert.ok(!c.po.some((p) => p.fisNama === 'Pusat Operasi Kota Samarahan'));
+  assert.ok(!c.po.some((p) => p.fisNama === 'Pusat Operasi FAMA Besut'));
+  const sam = c.po.find((p) => p.id === 'sarawak');
+  assert.ok(sam.utama && sam.daerah.some((d) => d.nama === 'Kuching'));
+  assert.deepEqual(sam.fisGabungan, ['Pusat Operasi Kota Samarahan']);
+  const bes = c.po.find((p) => p.id === 'tbh-besut');
+  assert.deepEqual(bes.daerah.map((d) => d.nama).sort(), ['Besut', 'Setiu']);
+  assert.deepEqual(bes.fisGabungan, ['Pusat Operasi FAMA Besut']);
+  assert.equal(c.alias.gabung['Pusat Operasi Kota Samarahan'], 'Pusat Operasi Samarahan');
 });
 ok('alias PO utama: nama FIS -> id dashboard (Samarahan disahkan)', () => {
   const a = P.konfig.alias.po;
@@ -68,7 +75,7 @@ ok('alias PO utama: nama FIS -> id dashboard (Samarahan disahkan)', () => {
   assert.equal(get('Pusat Operasi KBS FAMA Chendering, Kuala Terengganu'), 'terengganu');
   assert.equal(get('KBS Tampoi /Pusat Operasi Johor Bahru'), 'johor');
   assert.equal(get('Pusat Operasi Samarahan'), 'sarawak');
-  assert.ok(P.tambahan.some((p) => p.fisNama === 'Pusat Operasi Kota Samarahan'));
+  assert.ok(!P.tambahan.some((p) => p.fisNama === 'Pusat Operasi Kota Samarahan'));
 });
 ok('negeri gabungan Selangor/KL/Putrajaya dipecah ikut daerah; Labuan', () => {
   const n = skrip.normNegeriFis;
@@ -180,7 +187,7 @@ ok('cerminan pelayar sama dengan config; DATA.po diterbitkan daripada config (sa
   assert.ok(
     g.DATA.po.find((p) => p.id === 'simpangrenggam').districts.some((d) => d[0] === 'Batu Pahat'),
   );
-  assert.equal(g.DATA.poTambahan.length, 25);
+  assert.equal(g.DATA.poTambahan.length, 23);
   const puchong = g.DATA.poTambahan.find((p) => p.id === 'tbh-puchong');
   assert.deepEqual(puchong.districts.map((d) => d[0]).sort(), ['Klang', 'Petaling']);
   assert.equal(puchong.tambahan, true);
