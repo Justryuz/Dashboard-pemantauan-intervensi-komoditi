@@ -24,6 +24,47 @@ function bacaCache() {
   memo = { f, mtime, data };
   return data;
 }
+// Unjuran SISDA (npm run sisda:ambil): data/processed/sisda-unjuran.json
+const laluanSisda = () => process.env.SISDA_FILE || path.join(DATA_DIR, 'sisda-unjuran.json');
+let memoS = null;
+function bacaSisda() {
+  const f = laluanSisda();
+  let mtime = 0;
+  try {
+    mtime = fs.statSync(f).mtimeMs;
+  } catch {
+    return null;
+  }
+  if (memoS && memoS.f === f && memoS.mtime === mtime) return memoS.data;
+  const data = util.bacaJson(f);
+  memoS = { f, mtime, data };
+  return data;
+}
+const bulanSeterus = (ym) => {
+  const [y, m] = ym.split('-').map(Number);
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
+};
+// Harga unjuran SISDA satu bulan selepas bulan data AMI terkini, aras negeri PO, bagi ladang/borong/runcit.
+function unjuranSisda(negeri, variety, bulanAmi) {
+  const sd = bacaSisda();
+  if (!sd || !bulanAmi) return { bulan: bulanAmi ? bulanSeterus(bulanAmi) : null, ada: false };
+  const bulan = bulanSeterus(bulanAmi);
+  const ambil = (pr) => {
+    const x = (sd.siri[pr + '|' + negeri + '|' + variety] || {})[bulan];
+    return x ? { harga: x.h, mape: x.mape } : null;
+  };
+  const o = {
+    bulan,
+    negeri,
+    ladang: ambil('LADANG'),
+    borong: ambil('BORONG'),
+    runcit: ambil('RUNCIT'),
+  };
+  o.ada = !!(o.ladang || o.borong || o.runcit);
+  o.dijana = sd.sumber && sd.sumber.dijana;
+  o.bulanAkhirData = sd.bulanAkhir;
+  return o;
+}
 const RE_TEKS = /^[\p{L}\p{N} .,()&'/\-[\]]{1,100}$/u;
 function sahkanParam(sp) {
   const kenal = new Set(['po', 'variety']);
@@ -68,6 +109,15 @@ function jawab(c, { po, variety }, { hargaDb, hc }) {
     variety,
     padanan: pad,
     harga: { ladang: ld, borong: br },
+    unjuran: unjuranSisda(
+      p.negeri,
+      variety,
+      String(
+        ((ld && ld.minggu) || (br && br.minggu) || {}).akhir ||
+          (hc && hc.meta && hc.meta.tarikhTerkini) ||
+          '',
+      ).slice(0, 7) || null,
+    ),
     minDaerah: M.MIN_DAERAH,
     belian: cad.belian,
     jualan: cad.jualan,

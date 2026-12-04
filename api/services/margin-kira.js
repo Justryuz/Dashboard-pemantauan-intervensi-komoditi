@@ -164,7 +164,7 @@ const median = (a) => {
 
 // Tahap rujukan: daerah seliaan PO (data PO sendiri, >= 1 daerah) -> negeri PO -> kebangsaan (median
 // memerlukan sekurang-kurangnya MIN_DAERAH daerah). Pada setiap tahap, tahun terkini yang memenuhi syarat dipilih.
-const MIN_DAERAH = 3;
+const MIN_DAERAH = 2; // diturunkan daripada 3 atas permintaan pengguna (liputan jualan)
 function pilihRujukan(rekod, syarat, { kunci, pasangan, negeriPO }, minDaerah = MIN_DAERAH) {
   const calon = rekod.filter((r) => r.varieti === kunci && syarat(r));
   const tahap = [

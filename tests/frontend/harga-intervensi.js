@@ -276,12 +276,11 @@ function mingguan(titik, terkini) {
       M.calon,
     );
     ok(
-      'label sumber dari DB Harga',
+      // kad Harga Borong PO dibuang; sumber harga rujukan dinyatakan pada petunjuk 'lalai: harga Borong PO'
+      'label sumber harga rujukan (harga Borong PO)',
       await ev(() =>
-        /dari DB Harga/.test(
-          document.getElementById('ivMobCtl').innerText +
-            document.getElementById('ivMobHead').innerText,
-        ),
+        /Harga rujukan pasaran/.test(document.getElementById('ivMobCtl').textContent) &&
+          document.getElementById('ivMobHead').textContent === '',
       ),
     );
 
@@ -345,7 +344,8 @@ function mingguan(titik, terkini) {
         /Cadangan Harga Jualan PO \(Borong\)/.test(mr) &&
         // kad cadangan margin rujukan: julat RM (Utama/Sandaran) atau Tiada julat; bukan PSI lama
         /Utama|Sandaran|Tiada julat|Memuatkan cadangan|Cadangan tidak dapat dimuatkan/.test(mr) &&
-        !/Nisbah_2_Bulan|SISDA/.test(mr) &&
+        !/Nisbah_2_Bulan/.test(mr) &&
+        /HARGA UNJURAN BULAN DEPAN/.test(mr) &&
         !/Menunggu formula/.test(mr) &&
         !/NaN|Infinity|Analisis Spread/.test(mr),
       mr.slice(0, 600),

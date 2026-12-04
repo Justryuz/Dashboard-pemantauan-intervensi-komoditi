@@ -78,7 +78,7 @@ const PAS = [
 ];
 const opsi = { kunci: 'CILI MERAH', pasangan: PAS, negeriPO: ['PAHANG'] };
 ok(
-  'pilihRujukan: daerah PO (>= 1) > negeri/kebangsaan (>= 3 daerah); tahun terkini yang cukup',
+  'pilihRujukan: daerah PO (>= 1) > negeri/kebangsaan (>= 2 daerah); tahun terkini yang cukup',
   () => {
     const { rekod } = M.bersihkan(
       csv([
@@ -89,18 +89,22 @@ ok(
         '2025,CILI,CILI MERAH,Johor,Kluang,0.1,0.2,,,,',
       ]),
     );
-    // tiada data daerah/negeri PO; kebangsaan 2026 hanya 2 daerah -> 2025 (3 daerah) dipilih
+    // tiada data daerah/negeri PO; kebangsaan 2026 ada 2 daerah -> memadai (MIN_DAERAH = 2)
+    assert.strictEqual(M.MIN_DAERAH, 2);
     let r = M.pilihRujukan(rekod, (x) => x.LL, opsi);
     assert.strictEqual(r.tahap, 'kebangsaan');
+    assert.strictEqual(r.tahun, 2026);
+    assert.strictEqual(r.bilDaerah, 2);
+    // had 3: 2026 tidak cukup, 2025 (3 daerah) dipilih
+    r = M.pilihRujukan(rekod, (x) => x.LL, opsi, 3);
     assert.strictEqual(r.tahun, 2025);
-    assert.strictEqual(r.bilDaerah, 3);
     assert.ok(r.kurang.some((k) => /kebangsaan 2026: 2 daerah/.test(k)));
     // satu daerah seliaan PO sudah memadai
     const { rekod: r2 } = M.bersihkan(csv(['2024,CILI,CILI MERAH,Pahang,Kuantan,0.3,0.4,,,,']));
     r = M.pilihRujukan(r2, (x) => x.LL, opsi);
     assert.strictEqual(r.tahap, 'daerah');
     // tidak cukup langsung
-    r = M.pilihRujukan(rekod.slice(0, 2), (x) => x.LL, opsi);
+    r = M.pilihRujukan(rekod.slice(0, 1), (x) => x.LL, opsi);
     assert.strictEqual(r.baris, null);
   },
 );

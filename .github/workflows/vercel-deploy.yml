@@ -54,6 +54,9 @@ jobs:
       - name: Margin rujukan (Google Drive) untuk Harga Cadangan Belian/Jualan PO
         run: npm run margin:ambil
         continue-on-error: true
+      - name: Unjuran harga SISDA (Supabase)
+        run: npm run sisda:ambil
+        continue-on-error: true
       - name: Cuaca (MET Malaysia, Open-Meteo)
         run: npm run cuaca:ambil
         continue-on-error: true

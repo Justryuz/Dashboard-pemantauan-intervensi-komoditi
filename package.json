@@ -20,7 +20,8 @@
     "grid:ambil": "node scripts/ambil-grid.js",
     "siklon:ambil": "node scripts/ambil-siklon.js",
     "institusi:geokod": "node scripts/geokod-institusi.js",
-    "margin:ambil": "node scripts/ambil-margin-rujukan.js"
+    "margin:ambil": "node scripts/ambil-margin-rujukan.js",
+    "sisda:ambil": "node scripts/ambil-sisda.js"
   },
   "devDependencies": {
     "prettier": "^3.10.1"
