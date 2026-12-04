@@ -164,11 +164,12 @@ Komoditi dan varieti yang diliputi Pemantauan dan Intervensi ditetapkan di `conf
 
 - `z = (harga - mean) / sd` (mean dan sd tahun asas, kebiasaannya 2025; sesetengah kunci jatuh balik ke 2022 hingga 2024). Sah hanya jika `sd > 0` dan `bilangan_rekod >= 8`. Arah: Pengeluar `-z`, Pengguna `+z`.
 - Had dasar: Pengeluar `harga <= floor_warning` (lantai), Pengguna `harga >= ceiling_warning` (siling).
-- **Merah**: arah z >= 2, atau had dilanggar dan arah z >= 1.
-- **Kuning**: arah z >= 1, atau had dilanggar sahaja, atau perubahan minggu ke minggu searah mod melebihi ambang (peratus atau RM mengikut `maklumat_ami`).
-- **Hijau**: input sah dan tiada syarat di atas.
-- **Kelabu**: tiada ambang, `sd` tidak sah (sd = 0, rekod kurang, bilangan rekod tidak ditemui), tiada harga, minggu belum lengkap, atau peringkat BORONG. Status tidak pernah jatuh ke hijau tanpa ambang yang sah.
-- Setiap status membawa `sebab` (cth. `z = -2.3σ (asas 2025)`, `di bawah lantai dasar RM 4.90`) dan `asas` (tahun).
+- Tiga syarat bebas; **mana-mana satu** dipenuhi terus mencetuskan amaran, status = yang terburuk:
+  1. **Perubahan minggu ke minggu** searah mod (peratus atau RM mengikut `maklumat_ami`): >= ambang -> **kuning**; >= 2x ambang -> **merah**.
+  2. **Sisihan piawai**: arah z >= 1 -> **kuning**; arah z >= 2 -> **merah**.
+  3. **Lantai / siling**: harga di bawah lantai atau melepasi siling -> terus **merah**.
+- **Hijau**: sekurang-kurangnya satu syarat boleh dinilai dan tiada yang dipenuhi.
+- **Kelabu**: tiada ambang, tiada harga, minggu belum lengkap, atau **tiada satu pun** syarat boleh dinilai. Jika `sd` tidak sah (sd = 0, rekod < 8, bilangan rekod tidak ditemui) hanya syarat 2 dilangkau; syarat 1 dan 3 masih dinilai. Status tidak pernah hijau tanpa ambang yang sah.- Setiap status membawa `sebab` (cth. `z = -2.3σ (asas 2025)`, `di bawah lantai dasar RM 4.90`) dan `asas` (tahun).
 - Pengeluar tanpa data ladang: status kelabu "Tiada harga ladang" dengan `ganti` (harga borong berlabel). Alarm tidak dijana daripada harga ganti.
 
 **Hos di Vercel.** Vercel ialah serverless: tiada penjadual dan sistem fail hanya boleh dibaca. Oleh itu:
@@ -177,10 +178,12 @@ Komoditi dan varieti yang diliputi Pemantauan dan Intervensi ditetapkan di `conf
 - `.github/workflows/vercel-deploy.yml` (setiap jam, setiap push ke `main`, atau manual) menjalankan skrip `*:ambil`, menyalin cache ke `api/_data` dan menjalankan `vercel deploy --prod`. Deployment automatik Git dimatikan (`git.deploymentEnabled: false`) supaya deployment sentiasa ada cache.
 - GitHub Secrets diperlukan: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `DB_HARGA_URL`, `DB_HARGA_PUBLISHABLE_KEY`, `PBI_*` (5) dan `MET_API_TOKEN` (pilihan). `.vercelignore` mengecualikan rahsia, data mentah, ujian dan dokumen.
 - Had: data dikemas kini setiap jam (bukan 30 minit); sejarah amaran banjir JPS bermula semula setiap larian.
-  **Harga Cadangan PSI (tab Intervensi > Simulasi Margin & Harga AI).** Formula daripada `Prompt_Dashboard_Harga_Cadangan_PSI.md` (bulanan, setiap PO utama dan varieti; BELIAN = ladang, JUALAN = borong, tiada campur aras). Enjin tulen `api/services/psi-kira.js` (diuji dengan contoh Seksyen 9: RM3.42, julat RM3.08–RM3.76; `tests/api/psi-unit.js`). Harga RM dibundarkan ke sen pada setiap langkah seperti contoh itu. Ambang: margin minimum 5%, data lapuk 35 hari (`TETAPAN`).
-- Sumber: AMI = DB Harga (Supabase, purata bulanan PO); FIS = Power BI FIS 2.1 jadual `Master` (Sumber FIS, Peringkat LADANG/BORONG, "Tiada Maklumat" dikecualikan, lajur `pusat operasi`); SISDA = Supabase `v3_harga_forecast_2026` aras NEGERI (negeri PO).
-- Padanan varieti FIS kepada varieti DB Harga: `config/psi-padanan-fis.json` (cadangan awal, perlu disahkan; telur PAPAN 30 biji ditukar ke per biji).
-- Muat semula data: `npm run psi:ambil` (perlu `DB_HARGA_*` dan `PBI_*` dalam `.env`) menulis `data/processed/psi-bulanan.json`; pelayan membaca fail ini (`GET /api/psi?po=&variety=[&bulan=YYYY-MM]`). Tiada penjadual automatik.
+  **Harga Cadangan Belian / Jualan PO (tab Intervensi > Simulasi Margin & Harga).** Menggantikan Harga Cadangan PSI. Julat nisbah margin daripada fail Google Drive "min max komoditi_2024-2026.csv" (nisbah, bukan peratus: (harga A − harga B) ÷ harga B), dimuat turun oleh `npm run margin:ambil` (ID fail `MARGIN_RUJUKAN_DRIVE_ID`) ke `data/processed/margin-rujukan.json`; `GET /api/margin?po=&variety=` (enjin tulen `api/services/margin-kira.js`, ujian `tests/api/margin-unit.js`).
+- Nisbah: LL = Ladang AMI / Ladang FIS, BL = Borong AMI / Ladang FIS, BF = Borong FIS / Ladang FIS.
+- **Belian PO** = Harga Ladang AMI ÷ (1 + LL) bagi LL min dan maks; **sandaran** Harga Borong AMI ÷ (1 + BL) bila harga ladang AMI atau julat LL tiada (dilabel "Sandaran" dengan nota).
+- **Jualan PO** = titik tengah belian × (1 + BF); sandaran BL bila BF tiada. Amaran bila had atas melebihi harga borong pasaran AMI.
+- Rujukan: daerah seliaan PO (pemetaan FIS) → negeri PO → kebangsaan; tahun terkini yang ada data; min/maks = median merentas daerah.
+- Pembersihan: nisbah di luar −0.8 hingga 3.0, min > maks, atau hanya satu daripada min/maks dikecualikan (cth. Pisang Nipah 212.6, Cili Hijau Kinta 28.7, Telur Ayam ≈ −0.97 akibat unit biji/papan). Padanan varieti dashboard ke nama fail: tepat → nama FIS (`config/psi-padanan-fis.json`) → awalan (cth. "CILI MERAH" bagi "CILI MERAH (IMPORT)").
   **Gabungan PO.** `alias.gabung` dalam `config/pemetaan-po-fis.json` menggabungkan PO FIS di bawah satu PO (baris sumber dikira di bawah PO sasaran; `fisGabungan` merekod nama asal): Pusat Operasi Kota Samarahan → PO Samarahan (utama; Kuching kini di bawahnya) dan Pusat Operasi FAMA Besut → PO Besut (tambahan; Besut + Setiu). Peraturan ini kekal bila `npm run po:ambil` dijalankan semula.
 **Amaran PO (daripada status daerah).** Setiap baris `aras=po` (15 PO utama) membawa `amaranPo` `{status, sebab, daerah{merah,kuning,hijau,kelabu,jumlah,sah}, daerahMerah[]}`, dikira bagi setiap peringkat, komoditi dan varieti. Peta, pop-up, KPI dan tab Intervensi memakai `amaranPo` untuk status PO; status purata PO (`status`) kekal dalam respons. Turutan (`AMBANG_ALARM.amaranPoKuning = 0.3`, `amaranPoLiputan = 0.5`):
 - **Merah**: sekurang-kurangnya 1 daerah dalam liputan PO merah.

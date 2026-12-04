@@ -170,8 +170,11 @@ const ok = (nama, cond, info) => {
       jangka,
     );
     ok(
-      'Selangor merah, Kedah kuning, Negeri Sembilan kelabu (liputan data daerah < 50%)',
-      jangka.selangor === 'merah' && jangka.kedah === 'kuning' && jangka.negerisembilan === 'kelabu',
+      'Selangor merah, Kedah merah (siling), Penang kuning, Negeri Sembilan kelabu (liputan < 50%)',
+      jangka.selangor === 'merah' &&
+        jangka.kedah === 'merah' &&
+        jangka.penang === 'kuning' &&
+        jangka.negerisembilan === 'kelabu',
       jangka,
     );
     const sp = await statusPO();

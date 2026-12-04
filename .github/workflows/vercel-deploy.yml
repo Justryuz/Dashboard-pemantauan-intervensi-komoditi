@@ -51,8 +51,8 @@ jobs:
       - name: Harga (DB Harga, Supabase)
         run: npm run harga:ambil
         continue-on-error: true
-      - name: Harga Cadangan PSI (AMI + FIS Power BI + SISDA)
-        run: npm run psi:ambil
+      - name: Margin rujukan (Google Drive) untuk Harga Cadangan Belian/Jualan PO
+        run: npm run margin:ambil
         continue-on-error: true
       - name: Cuaca (MET Malaysia, Open-Meteo)
         run: npm run cuaca:ambil

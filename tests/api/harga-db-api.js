@@ -79,9 +79,9 @@ const json = (r) => JSON.parse(r.body);
       assert.ok(d.disegarPada);
       const s = Object.fromEntries(d.baris.map((b) => [b.po, b]));
       assert.strictEqual(s.selangor.status, 'merah');
-      assert.strictEqual(s.kedah.status, 'kuning');
+      assert.strictEqual(s.kedah.status, 'merah'); // melepasi siling -> terus merah
       assert.strictEqual(s.melaka.status, 'hijau');
-      assert.strictEqual(s.kelantan.status, 'kelabu');
+      assert.strictEqual(s.kelantan.status, 'hijau'); // sd = 0: syarat 1/3 masih dinilai, tiada pencetus
       const b = s.selangor;
       for (const k of [
         'peringkat',

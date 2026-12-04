@@ -243,19 +243,22 @@ ok('nilaiAlarm Pengguna: merah, kuning, hijau dan sebab', () => {
   r = a('pengguna', { harga: 12.5, hargaSebelum: 12.5, sd: 2 });
   assert.strictEqual(r.status, 'merah');
   assert.match(r.sebab, /melepasi siling dasar RM 12\.00/);
-  // siling sahaja (z < 1) -> kuning
+  // siling sahaja (z < 1) -> terus merah (syarat 3)
   r = a('pengguna', { harga: 12.1, hargaSebelum: 12.1, mean: 11.5, sd: 2 });
-  assert.strictEqual(r.status, 'kuning');
+  assert.strictEqual(r.status, 'merah');
   assert.match(r.sebab, /melepasi siling dasar RM 12\.00/);
   // z >= 1 sahaja -> kuning
   r = a('pengguna', { harga: 11.2, hargaSebelum: 11.2 });
   assert.strictEqual(r.status, 'kuning');
   assert.match(r.sebab, /z = 1\.2/);
-  // perubahan % mingguan -> kuning
+  // perubahan % mingguan >= ambang -> kuning; >= 2x ambang -> merah (syarat 1)
   r = a('pengguna', { harga: 10.5, hargaSebelum: 9 });
   assert.strictEqual(r.status, 'kuning');
   assert.match(r.sebab, /naik 16\.7% minggu ke minggu, ambang 15%/);
   assert.strictEqual(r.perubahanPct, 16.7);
+  r = a('pengguna', { harga: 11.9, hargaSebelum: 8.9, mean: 12 });
+  assert.strictEqual(r.status, 'merah');
+  assert.match(r.sebab, /naik 33\.7% minggu ke minggu, >= 2x ambang 15% \(30%\)/);
   // perubahan RM mingguan -> kuning
   r = a('pengguna', {
     harga: 0.58,
@@ -285,8 +288,9 @@ ok('nilaiAlarm Pengeluar: arah terbalik, lantai dan perubahan turun', () => {
   assert.match(r.sebab, /di bawah lantai dasar RM 4\.80/);
   r = a('pengeluar', { ...p, harga: 5.1, hargaSebelum: 5.1 }); // z = -1.1
   assert.strictEqual(r.status, 'kuning');
-  r = a('pengeluar', { mean: 5.2, sd: 1, lantai: 4.8, siling: 8, harga: 4.7, hargaSebelum: 4.8 }); // lantai sahaja
-  assert.strictEqual(r.status, 'kuning');
+  r = a('pengeluar', { mean: 5.2, sd: 1, lantai: 4.8, siling: 8, harga: 4.7, hargaSebelum: 4.8 }); // lantai sahaja -> merah
+  assert.strictEqual(r.status, 'merah');
+  assert.match(r.sebab, /di bawah lantai dasar RM 4\.80/);
   r = a('pengeluar', { ...p, harga: 5.9, hargaSebelum: 7 }); // turun 15.7%
   assert.strictEqual(r.status, 'kuning');
   assert.match(r.sebab, /turun 15\.7% minggu ke minggu, ambang 15%/);
@@ -295,14 +299,18 @@ ok('nilaiAlarm Pengeluar: arah terbalik, lantai dan perubahan turun', () => {
   assert.strictEqual(r.status, 'hijau');
 });
 ok('nilaiAlarm kelabu: sd=0, rekod kurang, tiada ambang, tiada harga, separa, pembanding', () => {
-  let r = a('pengguna', { sd: 0 });
+  // sd tidak sah dan tiada ambang lain (lantai/siling/perubahan) -> kelabu
+  const tanpaLain = { lantai: null, siling: null, ambangPerubahan: null };
+  let r = a('pengguna', { ...tanpaLain, sd: 0 });
   assert.strictEqual(r.status, 'kelabu');
   assert.match(r.sebab, /^sd tidak sah/);
-  r = a('pengguna', { bilangan: 3 });
+  r = a('pengguna', { ...tanpaLain, bilangan: 3 });
   assert.strictEqual(r.status, 'kelabu');
   assert.match(r.sebab, /^sd tidak sah/);
-  r = a('pengguna', { bilangan: null });
+  r = a('pengguna', { ...tanpaLain, bilangan: null });
   assert.strictEqual(r.status, 'kelabu');
+  // sd tidak sah tetapi ambang lain ada -> dinilai (hijau bila tiada pencetus)
+  assert.strictEqual(a('pengguna', { sd: 0 }).status, 'hijau');
   r = a('pengguna', { adaAmbang: false });
   assert.deepStrictEqual([r.status, r.sebab], ['kelabu', 'Tiada ambang']);
   r = a('pengguna', { harga: null });
@@ -311,9 +319,14 @@ ok('nilaiAlarm kelabu: sd=0, rekod kurang, tiada ambang, tiada harga, separa, pe
   assert.deepStrictEqual([r.status, r.sebab], ['kelabu', 'Minggu belum lengkap']);
   r = a(null, { harga: 20 });
   assert.deepStrictEqual([r.status, r.sebab], ['kelabu', 'Pembanding (tiada mod)']);
-  // z tidak sah walaupun siling dilanggar: kelabu (peraturan paling selamat)
+  // sd tidak sah: syarat 1 dan 3 masih dinilai (siling dilanggar -> merah); kelabu hanya jika tiada syarat sah
   r = a('pengguna', { sd: 0, harga: 13, hargaSebelum: 9 });
+  assert.strictEqual(r.status, 'merah');
+  assert.strictEqual(r.z, null);
+  r = a('pengguna', { sd: 0, lantai: null, siling: null, ambangPerubahan: null });
   assert.strictEqual(r.status, 'kelabu');
+  r = a('pengguna', { sd: 0, harga: 10.2, hargaSebelum: 10 });
+  assert.strictEqual(r.status, 'hijau');
   // ambang boleh ditimpa melalui cfg
   r = kira.nilaiAlarm(
     'pengguna',
@@ -365,7 +378,8 @@ ok('fixture: ambang asas 2024 dan bilangan_rekod tidak ditemui dilaporkan', () =
   const r = tanya({ peringkat: 'RUNCIT', variety: 'AYAM HIDUP', aras: 'po' });
   const s = poStatus(r);
   assert.strictEqual(s.melaka.asas, 2024);
-  assert.strictEqual(s.johor.status, 'kelabu');
+  // sd tidak sah: syarat 2 dilangkau, syarat 1/3 masih dinilai (tiada pencetus -> hijau, sebab menyebut sd)
+  assert.strictEqual(s.johor.status, 'hijau');
   assert.match(s.johor.sebab, /sd tidak sah/);
 });
 ok('jawabHarga Pengguna (RUNCIT, aras PO): semua status ikut peraturan', () => {
@@ -383,12 +397,15 @@ ok('jawabHarga Pengguna (RUNCIT, aras PO): semua status ikut peraturan', () => {
   });
   assert.strictEqual(s.selangor.status, 'merah'); // z = 2.5
   assert.strictEqual(s.perlis.status, 'merah'); // siling + z >= 1
-  assert.strictEqual(s.kedah.status, 'kuning'); // siling sahaja
+  assert.strictEqual(s.kedah.status, 'merah'); // siling sahaja -> terus merah
   assert.match(s.kedah.sebab, /melepasi siling dasar RM 12\.00/);
   assert.strictEqual(s.perak.status, 'kuning'); // z = 1.2
   assert.strictEqual(s.penang.status, 'kuning'); // perubahan %
-  assert.strictEqual(s.kelantan.status, 'kelabu'); // sd = 0
-  assert.strictEqual(s.terengganu.status, 'kelabu'); // bilangan rekod 3
+  // sd tidak sah: hanya syarat 2 dilangkau; lantai/siling dan perubahan mingguan masih dinilai
+  assert.strictEqual(s.kelantan.status, 'hijau'); // sd = 0
+  assert.match(s.kelantan.sebab, /sd tidak sah \(sd = 0\)/);
+  assert.strictEqual(s.terengganu.status, 'hijau'); // bilangan rekod 3
+  assert.match(s.terengganu.sebab, /rekod kurang daripada 8/);
   assert.strictEqual(s.pahang.status, 'kelabu'); // tiada baris ambang
   assert.strictEqual(s.pahang.sebab, 'Tiada ambang');
   assert.strictEqual(s.melaka.status, 'hijau');
@@ -460,7 +477,7 @@ ok('jawabHarga Pengeluar (LADANG): arah turun, lantai dan arah salah', () => {
   assert.strictEqual(s.selangor.status, 'merah');
   assert.strictEqual(s.johor.status, 'merah'); // lantai + z
   assert.strictEqual(s.kedah.status, 'kuning');
-  assert.strictEqual(s.sabah.status, 'kuning'); // lantai sahaja
+  assert.strictEqual(s.sabah.status, 'merah'); // lantai sahaja -> terus merah
   assert.match(s.sabah.sebab, /di bawah lantai dasar RM 4\.80/);
   assert.strictEqual(s.sarawak.status, 'kuning'); // turun 15.7%
   assert.strictEqual(s.pahang.status, 'hijau'); // naik tinggi: arah salah

@@ -40,7 +40,7 @@ const banjir = require('./services/banjir.js');
 const kualitiUdara = require('./services/kualiti-udara.js');
 const muse = require('./services/muse.js');
 const hargaDb = require('./services/harga-db.js');
-const psi = require('./services/psi.js');
+const marginRujukan = require('./services/margin-rujukan.js');
 const amaranDG = require('./services/amaran-datagov.js');
 const gridCuaca = require('./services/grid-cuaca.js');
 const radar = require('./services/radar.js');
@@ -177,19 +177,22 @@ const server = http.createServer((req, res) => {
     return kandungan(200, hargaDb.jawabHarga(cache, sah.nilai));
   }
 
-  // Harga Cadangan PSI (BELIAN ladang, JUALAN borong) daripada cache npm run psi:ambil
-  if (pathname === '/api/psi') {
+  // Harga Cadangan Belian PO (ladang) / Jualan PO (borong) daripada margin rujukan (npm run margin:ambil)
+  if (pathname === '/api/margin') {
     const JSON_HDR = { 'Content-Type': 'application/json; charset=utf-8' };
     const kandungan = (status, obj) =>
       send(res, status, req.method === 'HEAD' ? '' : JSON.stringify(obj), JSON_HDR);
-    const sah = psi.sahkanParam(new URL(req.url, 'http://localhost').searchParams);
+    const sah = marginRujukan.sahkanParam(new URL(req.url, 'http://localhost').searchParams);
     if (sah.ralat) return kandungan(400, { ralat: sah.ralat });
-    const cache = psi.bacaCache();
+    const cache = marginRujukan.bacaCache();
     if (!cache)
       return kandungan(503, {
-        ralat: 'Data cadangan PSI belum tersedia (jalankan npm run psi:ambil)',
+        ralat: 'Data margin rujukan belum tersedia (jalankan npm run margin:ambil)',
       });
-    return kandungan(200, psi.jawab(cache, sah.nilai));
+    return kandungan(
+      200,
+      marginRujukan.jawab(cache, sah.nilai, { hargaDb, hc: hargaDb.bacaCache() }),
+    );
   }
 
   if (pathname === '/api/met-malaysia') {
