@@ -1,99 +1,102 @@
 'use strict';
-// Muat turun fail margin rujukan ("min max komoditi_2024-2026.csv") terus daripada Google Drive (pautan kongsi
-// awam), bersihkan dan tulis data/processed/margin-rujukan.json untuk /api/margin.
-// ID fail: MARGIN_RUJUKAN_DRIVE_ID (.env) atau lalai di bawah. Guna: npm run margin:ambil
+// Muat turun jadual margin rujukan terus daripada folder Google Drive awam "Jadual Rujukan Margin":
+//   "Median Margin 2024-2026.csv" + "Min Max Margin 2024-2026.csv" (fail Margin 2024/2025/2026 belum digunakan).
+// ID fail dicari daripada senarai folder setiap kali dijalankan (fail yang dikemas kini dalam folder terus diguna).
+// Tulis data/processed/margin-rujukan.json (versi 2) untuk /api/margin.
+// ID folder: MARGIN_RUJUKAN_FOLDER_ID (.env) atau lalai di bawah. Guna: npm run margin:ambil
 const fs = require('node:fs');
 const path = require('node:path');
 const M = require('../api/services/margin-kira.js');
 const pemetaanPo = require('../api/services/pemetaan-po.js');
-const komoditi = require('../api/services/komoditi-diliputi.js');
 const DATA_DIR = require('../api/services/laluan-data.js');
 const ROOT = path.join(__dirname, '..');
 try {
   process.loadEnvFile(path.join(ROOT, '.env'));
 } catch (_) {}
-const ID_LALAI = '1nBJ5U2Y8KYSPL5vRNg4c912R7pV3XlrR';
+const FOLDER_LALAI = '1xu-v9b-cmZw5zId-evm_8_zdaEY2JetD';
 const FAIL = process.env.MARGIN_RUJUKAN_FILE || path.join(DATA_DIR, 'margin-rujukan.json');
 
-async function muatTurun(id) {
-  const url = 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(id);
-  let r;
+async function ambilDenganCuba(url, label) {
   for (let cuba = 0; ; cuba++) {
     try {
-      r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(30000) });
+      const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(30000) });
       if (!r.ok) throw new Error('HTTP ' + r.status);
-      break;
+      return r;
     } catch (e) {
-      if (cuba >= 2) throw new Error('Muat turun Google Drive gagal: ' + e.message);
+      if (cuba >= 2) throw new Error(`${label} gagal: ${e.message}`);
       await new Promise((s) => setTimeout(s, 1500 * (cuba + 1)));
     }
   }
+}
+async function senaraiFolder(folderId) {
+  const r = await ambilDenganCuba(
+    'https://drive.google.com/embeddedfolderview?id=' + encodeURIComponent(folderId),
+    'Senarai folder Google Drive',
+  );
+  const fail = M.idFailFolder(await r.text());
+  if (!Object.keys(fail).length)
+    throw new Error('Folder Google Drive kosong atau bukan awam; semak tetapan kongsi folder');
+  return fail;
+}
+async function muatTurun(id) {
+  const r = await ambilDenganCuba(
+    'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(id),
+    'Muat turun Google Drive',
+  );
   const jenis = r.headers.get('content-type') || '';
-  const cd = r.headers.get('content-disposition') || '';
   const teks = await r.text();
   if (/text\/html/i.test(jenis) || /^\s*</.test(teks))
     throw new Error(
       'Google Drive memulangkan halaman HTML (fail bukan awam atau perlu pengesahan); semak tetapan kongsi',
     );
-  const nama = (cd.match(/filename\*?="?([^";]+)"?/i) || [])[1] || null;
-  return { teks, nama: nama ? decodeURIComponent(nama) : null };
+  return teks;
 }
 
 async function utama() {
-  const id = process.env.MARGIN_RUJUKAN_DRIVE_ID || ID_LALAI;
-  const { teks, nama } = await muatTurun(id);
-  const parsed = M.parseCsv(teks);
-  if (parsed.kepala.length < 11 || !/Tahun/i.test(parsed.kepala[0]))
-    throw new Error('Format fail tidak dijangka: ' + parsed.kepala.slice(0, 4).join(', '));
+  const folderId = process.env.MARGIN_RUJUKAN_FOLDER_ID || FOLDER_LALAI;
+  const fail = await senaraiFolder(folderId);
+  const hilang = [M.FAIL_MEDIAN, M.FAIL_MINMAKS].filter((n) => !fail[n]);
+  if (hilang.length)
+    throw new Error(
+      `Fail tiada dalam folder: ${hilang.join(', ')} (ada: ${Object.keys(fail).join(', ')})`,
+    );
+  const [tMed, tMm] = await Promise.all([
+    muatTurun(fail[M.FAIL_MEDIAN]),
+    muatTurun(fail[M.FAIL_MINMAKS]),
+  ]);
   const pem = pemetaanPo.muat();
   const aliasDb = (pem.konfig.alias && pem.konfig.alias.daerahDb) || {};
-  const { rekod, dikecualikan } = M.bersihkan(parsed, {
+  const med = M.parseCsv(tMed),
+    mm = M.parseCsv(tMm);
+  const { rekod, tidakLengkap } = M.gabungRujukan(med, mm, {
     normDaerah: (d) => pemetaanPo.normDaerahDb(d, aliasDb),
   });
-  // Padanan varieti dashboard (senarai putih) -> nama varieti fail
-  const namaFail = new Set(rekod.map((r) => r.varieti));
-  const viaFis = new Map();
-  try {
-    const psi = JSON.parse(
-      fs.readFileSync(path.join(ROOT, 'config', 'psi-padanan-fis.json'), 'utf8'),
-    );
-    (psi.padanan || []).forEach((x) =>
-      (x.fis || []).forEach((f) => viaFis.set(M.norm(f.varieti), M.norm(x.variety))),
-    );
-  } catch (_) {}
-  const senarai = komoditi.muat();
-  const padanan = {};
-  const tiadaPadanan = [];
-  for (const p of senarai.pasangan) {
-    const m = M.padanVarieti(p.variety, namaFail, viaFis);
-    if (m) padanan[M.norm(p.variety)] = m;
-    else tiadaPadanan.push(p.variety);
-  }
+  const bil = Object.fromEntries(
+    Object.keys(M.MARGIN).map((k) => [k, rekod.filter((r) => r[k]).length]),
+  );
   const data = {
-    versi: 1,
+    versi: 2,
     sumber: {
-      fail: nama || 'min max komoditi_2024-2026.csv',
-      driveId: id,
+      folder: 'Jadual Rujukan Margin',
+      folderId,
+      fail: [
+        { nama: M.FAIL_MEDIAN, id: fail[M.FAIL_MEDIAN], baris: med.baris.length },
+        { nama: M.FAIL_MINMAKS, id: fail[M.FAIL_MINMAKS], baris: mm.baris.length },
+      ],
       dimuatPada: new Date().toISOString(),
-      unit: 'nisbah (bukan peratus): (harga A - harga B) / harga B',
-      had: M.HAD,
+      unit: 'peratus (%)',
     },
-    bilangan: {
-      baris: parsed.baris.length,
-      rekod: rekod.length,
-      dikecualikan: dikecualikan.length,
-    },
+    bilangan: { rekod: rekod.length, ...bil, tidakLengkap: tidakLengkap.length },
     tahun: [...new Set(rekod.map((r) => r.tahun))].sort(),
-    padanan,
-    tiadaPadanan,
-    dikecualikan,
+    tidakLengkap,
     rekod,
   };
   fs.mkdirSync(path.dirname(FAIL), { recursive: true });
   fs.writeFileSync(FAIL, JSON.stringify(data));
   console.log(
-    `Fail: ${data.sumber.fail}. Baris ${parsed.baris.length}, rekod sah ${rekod.length}, nilai dikecualikan ${dikecualikan.length}. ` +
-      `Varieti dashboard dipadankan ${Object.keys(padanan).length}/${senarai.pasangan.length} (tiada: ${tiadaPadanan.length}).`,
+    `Folder "${data.sumber.folder}": ${M.FAIL_MEDIAN} (${med.baris.length} baris) + ${M.FAIL_MINMAKS} (${mm.baris.length} baris). ` +
+      `Rekod ${rekod.length} (AB_FB ${bil.AB_FB}, FB_FL ${bil.FB_FL}, AB_AL ${bil.AB_AL}); margin tidak lengkap ${tidakLengkap.length}; ` +
+      `Margin Jenis Komoditi ${new Set(rekod.map((r) => r.mjk)).size}.`,
   );
 }
 if (require.main === module)
@@ -101,4 +104,4 @@ if (require.main === module)
     console.error('Gagal: ' + String((e && e.message) || e).slice(0, 300));
     process.exitCode = 1;
   });
-module.exports = { muatTurun };
+module.exports = { muatTurun, senaraiFolder };

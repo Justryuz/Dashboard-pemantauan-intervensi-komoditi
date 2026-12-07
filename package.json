@@ -21,6 +21,7 @@
     "siklon:ambil": "node scripts/ambil-siklon.js",
     "institusi:geokod": "node scripts/geokod-institusi.js",
     "margin:ambil": "node scripts/ambil-margin-rujukan.js",
+    "master:ambil": "node scripts/ambil-master-fis.js",
     "sisda:ambil": "node scripts/ambil-sisda.js"
   },
   "devDependencies": {

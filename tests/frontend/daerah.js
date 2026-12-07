@@ -83,7 +83,8 @@ const radarStub = () => ({
       radar: radarStub(),
       tileAsli: ASLI,
     });
-    await page.goto(base + '/', { waitUntil: 'load', timeout: 60000 });
+    // ?cuaca=1: panel lapisan cuaca disembunyikan secara lalai
+    await page.goto(base + '/?cuaca=1', { waitUntil: 'load', timeout: 60000 });
     await sedia(page);
     return { page, masalah };
   }

@@ -2450,6 +2450,16 @@ details.iv-crit p {
   font-size: 15px;
   color: var(--red);
 }
+/* Julat bawah - atas di bawah harga cadangan */
+.iv-mr-cad-j {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+.iv-mr-cad-j small {
+  font-weight: 400;
+  color: var(--muted);
+}
 .iv-mr-cad-n + .iv-mr-cad-n {
   margin-top: 4px;
 }
@@ -2515,7 +2525,10 @@ details.iv-crit p {
   border-radius: 50%;
   background: transparent;
   color: var(--muted);
-  font: italic 700 10px/1 Georgia, 'Times New Roman', serif;
+  font:
+    italic 700 10px/1 Georgia,
+    'Times New Roman',
+    serif;
   vertical-align: 1px;
   cursor: help;
   opacity: 0.85;
@@ -2638,6 +2651,14 @@ html[data-theme='cerah'] .iv-seg-b[aria-pressed='true'] {
 }
 .iv-mob-senarai.papar-senarai .iv-cand > .iv-chips:empty {
   display: none;
+}
+.iv-cand-detail {
+  margin-top: 10px;
+}
+/* Butiran calon terus di bawah kad terpilih (paparan senarai) */
+.iv-mob-senarai.papar-senarai .iv-cand-detail {
+  margin: -4px 0 8px 14px;
+  border-left: 3px solid var(--accent, #3b82f6);
 }
 @media (max-width: 640px) {
   .iv-mob-senarai.papar-senarai .iv-cand {

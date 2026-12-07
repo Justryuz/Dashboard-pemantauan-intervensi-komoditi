@@ -430,3 +430,8 @@
     padding: 1px 6px;
   }
 }
+
+/* Panel lapisan cuaca disembunyikan sementara (kawalan.js PAPAR_LAPISAN_CUACA) */
+.cuaca-menu[hidden] {
+  display: none !important;
+}

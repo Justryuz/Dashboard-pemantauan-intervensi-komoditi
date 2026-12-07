@@ -670,6 +670,8 @@ function kiraBaris(idx, ambIdx, p, f, params, cfg) {
       sd: amb ? amb.sd : null,
       lantai: amb ? amb.lantai : null,
       siling: amb ? amb.siling : null,
+      // ambang perubahan minggu ke minggu {nilai, unit '%'|'RM'} (untuk nota ambang di UI)
+      perubahan: amb && amb.perubahan ? amb.perubahan : null,
       z: a.z,
       ganti: null,
       _id: g.en.id,

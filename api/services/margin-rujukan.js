@@ -1,45 +1,43 @@
 'use strict';
-// Harga Cadangan Belian PO (ladang) dan Jualan PO (borong) daripada margin rujukan (data/processed/margin-rujukan.json,
-// ditulis oleh npm run margin:ambil daripada Google Drive) dan harga AMI minggu terkini (cache DB Harga).
+// /api/margin (versi 2): Harga Cadangan Belian PO (ladang) dan Jualan PO (borong).
+//  - AMI Borong: data/processed/master-ami-borong.json (npm run master:ambil; jadual Master, FIS Version 2.1)
+//  - Margin (%): data/processed/margin-rujukan.json (npm run margin:ambil; folder Drive "Jadual Rujukan Margin")
+//  - Varieti -> Margin Jenis Komoditi: jadual 'mapping komoditi ami-fis' (disimpan dalam cache Master)
+// Unjuran SISDA (kad berasingan) masih menggunakan bulan data DB Harga.
 const fs = require('node:fs');
 const path = require('node:path');
 const util = require('./util-rangkaian.js');
 const kira = require('./harga-db-kira.js');
 const M = require('./margin-kira.js');
+const MA = require('./master-ami.js');
 const pemetaanPo = require('./pemetaan-po.js');
 const DATA_DIR = require('./laluan-data.js');
 
 const laluan = () => process.env.MARGIN_RUJUKAN_FILE || path.join(DATA_DIR, 'margin-rujukan.json');
-let memo = null;
-function bacaCache() {
-  const f = laluan();
-  let mtime = 0;
-  try {
-    mtime = fs.statSync(f).mtimeMs;
-  } catch {
-    return null;
-  }
-  if (memo && memo.f === f && memo.mtime === mtime) return memo.data;
-  const data = util.bacaJson(f);
-  memo = { f, mtime, data };
-  return data;
-}
-// Unjuran SISDA (npm run sisda:ambil): data/processed/sisda-unjuran.json
+const laluanMaster = () =>
+  process.env.MASTER_AMI_FILE || path.join(DATA_DIR, 'master-ami-borong.json');
 const laluanSisda = () => process.env.SISDA_FILE || path.join(DATA_DIR, 'sisda-unjuran.json');
-let memoS = null;
-function bacaSisda() {
-  const f = laluanSisda();
-  let mtime = 0;
-  try {
-    mtime = fs.statSync(f).mtimeMs;
-  } catch {
-    return null;
-  }
-  if (memoS && memoS.f === f && memoS.mtime === mtime) return memoS.data;
-  const data = util.bacaJson(f);
-  memoS = { f, mtime, data };
-  return data;
+// Baca JSON dengan memo mtime (fail dikemas kini oleh skrip luar talian tanpa mulakan semula pelayan).
+function pembaca(laluanFn) {
+  let memo = null;
+  return () => {
+    const f = laluanFn();
+    let mtime = 0;
+    try {
+      mtime = fs.statSync(f).mtimeMs;
+    } catch {
+      return null;
+    }
+    if (memo && memo.f === f && memo.mtime === mtime) return memo.data;
+    const data = util.bacaJson(f);
+    memo = { f, mtime, data };
+    return data;
+  };
 }
+const bacaCache = pembaca(laluan);
+const bacaMaster = pembaca(laluanMaster);
+const bacaSisda = pembaca(laluanSisda);
+
 const bulanSeterus = (ym) => {
   const [y, m] = ym.split('-').map(Number);
   return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
@@ -77,53 +75,75 @@ function sahkanParam(sp) {
   if (!variety || !RE_TEKS.test(variety)) return { ralat: 'Parameter variety tidak sah' };
   return { nilai: { po, variety: kira.normNama(variety) } };
 }
-// hargaDb = modul harga-db.js (untuk jawabHarga); hc = cache DB Harga.
-function jawab(c, { po, variety }, { hargaDb, hc }) {
+
+// c = cache margin rujukan (v2); mst = cache Master (lalai: bacaMaster()); hargaDb/hc untuk bulan unjuran SISDA.
+function jawab(c, { po, variety }, { hargaDb, hc, mst = bacaMaster() } = {}) {
   const pem = pemetaanPo.muat();
   const p = pem.ikutId[po];
-  const aras = p.utama ? 'po' : 'po_tambahan';
-  const harga = (peringkat) => {
-    if (!hc || !hc.ringkas) return null;
-    const r = hargaDb.jawabHarga(hc, { peringkat, aras, po, variety, arah: 'dua' });
-    const b = (r.baris || []).find((x) => x.po === po && x.harga != null);
-    return b ? { harga: b.harga, minggu: b.minggu || null, unit: b.unit } : null;
-  };
-  const ld = harga('LADANG'),
-    br = harga('BORONG');
-  const pad = c.padanan[M.norm(variety)] || null;
-  const cad = pad
-    ? M.kiraCadangan(
-        c.rekod,
-        { ladang: ld && ld.harga, borong: br && br.harga },
-        { kunci: pad.kunci, pasangan: p.pasangan, negeriPO: p.negeriSemua },
-      )
-    : {
-        belian: null,
-        jualan: null,
-        nota: ['Varieti ini tiada dalam fail margin rujukan (tiada padanan nama).'],
-      };
+  // Bulan unjuran: bulan data DB Harga minggu terkini (seperti kad harga semasa)
+  const bulanDb = (() => {
+    if (!hargaDb || !hc || !hc.ringkas) return null;
+    const aras = p.utama ? 'po' : 'po_tambahan';
+    for (const peringkat of ['LADANG', 'BORONG']) {
+      const r = hargaDb.jawabHarga(hc, { peringkat, aras, po, variety, arah: 'dua' });
+      const b = (r.baris || []).find((x) => x.po === po && x.harga != null);
+      if (b && b.minggu && b.minggu.akhir) return String(b.minggu.akhir).slice(0, 7);
+    }
+    return String((hc.meta && hc.meta.tarikhTerkini) || '').slice(0, 7) || null;
+  })();
+  const nota = [];
+  const mjk = MA.mjkUntuk(mst, variety);
+  const ami = mst
+    ? MA.hargaAmi(mst, variety, {
+        fisNama: [p.fisNama, ...(p.fisGabungan || [])],
+        negeri: p.negeriSemua,
+      })
+    : null;
+  if (!mst)
+    nota.push('Data AMI Borong (jadual Master) belum tersedia; jalankan npm run master:ambil.');
+  let cad = { jualan: null, belian: null, marginKasar: null, nota: [] };
+  const margin = {};
+  if (!mjk)
+    nota.push('Varieti ini tiada dalam jadual mapping komoditi AMI-FIS (Margin Jenis Komoditi).');
+  else {
+    const opsi = { mjk, pasangan: p.pasangan, negeriPO: p.negeriSemua };
+    for (const k of Object.keys(M.MARGIN)) margin[k] = M.pilihMargin(c.rekod || [], k, opsi);
+    if (!Object.values(margin).some(Boolean))
+      nota.push(`Tiada margin rujukan bagi "${mjk}" dalam jadual Median / Min Max Margin.`);
+    cad = M.kiraCadanganMaster({ ami: ami && ami.harga, margin });
+  }
+  if (ami && ami.aras !== 'po')
+    nota.push(
+      `Harga AMI Borong PO ini tiada dalam Master; purata ${ami.aras === 'negeri' ? 'negeri PO' : 'kebangsaan'} digunakan.`,
+    );
   return {
-    versi: 1,
+    versi: 2,
     po,
     poNama: p.nama,
     variety,
-    padanan: pad,
-    harga: { ladang: ld, borong: br },
-    unjuran: unjuranSisda(
-      p.negeri,
-      variety,
-      String(
-        ((ld && ld.minggu) || (br && br.minggu) || {}).akhir ||
-          (hc && hc.meta && hc.meta.tarikhTerkini) ||
-          '',
-      ).slice(0, 7) || null,
-    ),
-    minDaerah: M.MIN_DAERAH,
-    belian: cad.belian,
+    mjk,
+    harga: {
+      amiBorong: ami
+        ? {
+            harga: M.rm2(ami.harga),
+            bulan: ami.bulan,
+            aras: ami.aras,
+            n: ami.n,
+            unit: ami.unit,
+            bilPo: ami.bilPo,
+          }
+        : null,
+    },
     jualan: cad.jualan,
-    nota: cad.nota,
-    sumber: c.sumber,
-    tahunData: c.tahun,
+    belian: cad.belian,
+    marginKasar: cad.marginKasar,
+    nota: [...nota, ...cad.nota],
+    unjuran: unjuranSisda(p.negeri, variety, bulanDb),
+    sumber: {
+      master: mst ? mst.sumber : null,
+      margin: c.sumber,
+      tahunMargin: c.tahun,
+    },
   };
 }
-module.exports = { bacaCache, sahkanParam, jawab, laluan };
+module.exports = { bacaCache, bacaMaster, sahkanParam, jawab, laluan, laluanMaster };

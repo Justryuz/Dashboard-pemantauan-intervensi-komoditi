@@ -1,21 +1,28 @@
 'use strict';
-// Enjin tulen Margin Rujukan (fail "min max komoditi_2024-2026.csv", Google Drive) untuk Harga Cadangan
-// Belian PO (ladang) dan Jualan PO (borong). Tiada rangkaian; diuji dalam tests/api/margin-unit.js.
+// Enjin tulen Cadangan Harga Belian PO (ladang) dan Jualan PO (borong). Tiada rangkaian; diuji dalam
+// tests/api/margin-unit.js.
 //
-// Nisbah (bukan peratus) = (harga A - harga B) / harga B:
-//   LL = Ladang AMI vs Ladang FIS   (harga ladang pasaran berbanding harga belian FAMA)
-//   BL = Borong AMI vs Ladang FIS   (harga borong pasaran berbanding harga belian FAMA)
-//   BF = Borong FIS vs Ladang FIS   (harga jualan FAMA berbanding harga belian FAMA)
-// Belian PO  = Ladang AMI / (1 + LL); sandaran Borong AMI / (1 + BL).
-// Jualan PO  = titik tengah belian x (1 + BF); sandaran titik tengah belian x (1 + BL).
+// Sumber:
+//  - Margin (%) daripada folder Google Drive "Jadual Rujukan Margin": "Median Margin 2024-2026.csv" dan
+//    "Min Max Margin 2024-2026.csv" (aras daerah, ikut Margin Jenis Komoditi). Nilai dalam PERATUS.
+//  - AMI = purata harga AMI Borong bulan terkini yang ada data, jadual Master (Power BI FIS Version 2.1).
+//
+// Formula (dipersetujui pengguna; setiap harga dibundarkan ke 2 tempat perpuluhan;
+// Maks -> harga bawah, Min -> harga atas, Median -> harga cadangan):
+//  1. JUALAN PO [AB_FB]: Cadangan = AMI / (1 + Median/100); Bawah = AMI / (1 + Maks/100); Atas = AMI / (1 + Min/100)
+//  2. BELIAN PO utama [FB_FL]: Base = cadangan jualan (dibundarkan); Base / (1 + Median|Maks|Min / 100)
+//  3. BELIAN PO sandaran [AB_AL]: AMI / (1 + Median|Maks|Min / 100). Digunakan jika margin FIS atau jualan
+//     tiada, ATAU median FB_FL negatif (formula utama ditolak, amaran dipaparkan).
+//  4. MARGIN KASAR (hanya formula utama): RM = jualan - belian; % = RM / belian x 100; amaran jika < 5%.
 
-const NISBAH = {
-  LL: { min: 5, maks: 6, label: 'Ladang AMI / Ladang FIS' },
-  BL: { min: 7, maks: 8, label: 'Borong AMI / Ladang FIS' },
-  BF: { min: 9, maks: 10, label: 'Borong FIS / Ladang FIS' },
+const MARGIN = {
+  AB_FB: { label: 'Borong AMI_Borong FIS', teks: 'AMI Borong → FIS Borong' },
+  FB_FL: { label: 'Borong FIS_Ladang FIS', teks: 'FIS Borong → FIS Ladang' },
+  AB_AL: { label: 'Borong AMI_Ladang AMI', teks: 'AMI Borong → AMI Ladang' },
 };
-// Julat nisbah yang diterima (nilai di luar dikecualikan sebagai pelik; dipersetujui pengguna).
-const HAD = { min: -0.8, maks: 3.0 };
+const FAIL_MEDIAN = 'Median Margin 2024-2026.csv';
+const FAIL_MINMAKS = 'Min Max Margin 2024-2026.csv';
+const AMBANG_MARGIN_KASAR = 5; // %
 
 const norm = (s) =>
   String(s == null ? '' : s)
@@ -23,8 +30,10 @@ const norm = (s) =>
     .replace(/\s+/g, ' ')
     .trim()
     .toUpperCase();
+const rm2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
+const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 
-// CSV ringkas (tiada petikan berbilang baris dalam fail sumber); sokong medan berpetikan "a,b".
+// CSV ringkas; sokong medan berpetikan "a,b".
 function parseCsv(teks) {
   const baris = String(teks || '')
     .replace(/^\uFEFF/, '')
@@ -53,7 +62,7 @@ function parseCsv(teks) {
   return { kepala: pecah(baris[0]).map((s) => s.trim()), baris: baris.slice(1).map(pecah) };
 }
 
-// Negeri fail (cth. "Selangor & Wilayah Persekutuan Kuala Lumpur & Putrajaya") -> negeri DB Harga, ikut daerah.
+// Negeri fail/Master (cth. "Selangor & Wilayah Persekutuan Kuala Lumpur & Putrajaya") -> negeri DB Harga.
 function normNegeri(negeri, daerah) {
   const n = norm(negeri).replace(/\./g, '');
   const d = norm(daerah);
@@ -75,248 +84,295 @@ const angka = (s) => {
   const n = Number(t);
   return Number.isFinite(n) ? n : null;
 };
-
-// Bersihkan baris CSV kepada rekod. Pasangan min/maks yang tidak lengkap, min > maks, atau di luar HAD
-// dikecualikan (dilaporkan dalam `dikecualikan`, tidak dipadam daripada sumber).
-// normDaerah(nama) -> nama DB Harga (pemetaan-po.normDaerahDb).
-function bersihkan(parsed, { normDaerah = norm, had = HAD } = {}) {
-  const rekod = [];
-  const dikecualikan = [];
-  parsed.baris.forEach((r, i) => {
-    const tahun = Number(String(r[0] || '').trim());
-    const jenis = norm(r[1]);
-    const varieti = norm(r[2]);
-    if (!tahun || !varieti) return;
-    const negeriAsal = String(r[3] || '').trim();
-    const daerahAsal = String(r[4] || '').trim();
-    const o = {
-      baris: i + 2,
-      tahun,
-      jenis,
-      varieti,
-      negeri: normNegeri(negeriAsal, daerahAsal),
-      daerah: normDaerah(daerahAsal),
-      negeriAsal,
-      daerahAsal,
-    };
-    let ada = false;
-    for (const [k, c] of Object.entries(NISBAH)) {
-      const mn = angka(r[c.min]),
-        mx = angka(r[c.maks]);
-      if (mn == null && mx == null) continue;
-      let sebab = null;
-      if (mn == null || mx == null) sebab = 'hanya satu daripada min/maks';
-      else if (mn > mx) sebab = 'min > maks';
-      else if (mn < had.min || mx > had.maks) sebab = `di luar julat ${had.min} hingga ${had.maks}`;
-      if (sebab) {
-        dikecualikan.push({
-          baris: o.baris,
-          tahun,
-          varieti,
-          negeri: negeriAsal,
-          daerah: daerahAsal,
-          nisbah: c.label,
-          min: mn,
-          maks: mx,
-          sebab,
-        });
-        continue;
-      }
-      o[k] = { min: mn, maks: mx };
-      ada = true;
-    }
-    if (ada) rekod.push(o);
-  });
-  return { rekod, dikecualikan };
-}
-
-// Padankan varieti dashboard (DB Harga) kepada nama varieti fail. Keutamaan:
-//  tepat > melalui nama FIS (config/psi-padanan-fis.json) > tanpa '/' > awalan terpanjang (cth. "CILI" bagi
-//  "CILI HIJAU (IMPORT)"; awalan satu perkataan = padanan jenis umum).
-function padanVarieti(variety, namaFail, viaFis = new Map()) {
-  const v = norm(variety);
-  const set = namaFail instanceof Set ? namaFail : new Set(namaFail);
-  if (set.has(v)) return { kunci: v, tahap: 'tepat' };
-  for (const [fis, db] of viaFis) if (db === v && set.has(fis)) return { kunci: fis, tahap: 'FIS' };
-  const tanpaGaris = (s) =>
-    s
-      .replace(/\s*\/\s*/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-  for (const n of set) if (tanpaGaris(n) === tanpaGaris(v)) return { kunci: n, tahap: 'tepat' };
-  let best = null;
-  for (const n of set) {
-    const a = tanpaGaris(n);
-    const b = tanpaGaris(v);
-    if ((b.startsWith(a + ' ') || b.startsWith(a + '(')) && (!best || a.length > best.length))
-      best = n;
-  }
-  if (best) return { kunci: best, tahap: best.includes(' ') ? 'awalan' : 'jenis umum' };
-  return null;
-}
-
 const median = (a) => {
-  const s = [...a].sort((x, y) => x - y);
+  const s = [...a].filter(fin).sort((x, y) => x - y);
   if (!s.length) return null;
   const m = Math.floor(s.length / 2);
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 };
 
-// Tahap rujukan: daerah seliaan PO (data PO sendiri, >= 1 daerah) -> negeri PO -> kebangsaan (median
-// memerlukan sekurang-kurangnya MIN_DAERAH daerah). Pada setiap tahap, tahun terkini yang memenuhi syarat dipilih.
-const MIN_DAERAH = 2; // diturunkan daripada 3 atas permintaan pengguna (liputan jualan)
-function pilihRujukan(rekod, syarat, { kunci, pasangan, negeriPO }, minDaerah = MIN_DAERAH) {
-  const calon = rekod.filter((r) => r.varieti === kunci && syarat(r));
-  const tahap = [
-    ['daerah', (r) => pasangan.some((p) => p.negeri === r.negeri && p.daerah === r.daerah), 1],
-    ['negeri', (r) => negeriPO.includes(r.negeri), minDaerah],
-    ['kebangsaan', () => true, minDaerah],
-  ];
-  const kurang = [];
-  for (const [nama, f, min] of tahap) {
-    const rr = calon.filter(f);
-    const tahunSenarai = [...new Set(rr.map((r) => r.tahun))].sort((x, y) => y - x);
-    for (const tahun of tahunSenarai) {
-      const t = rr.filter((r) => r.tahun === tahun);
-      const bil = new Set(t.map((r) => r.negeri + '|' + r.daerah)).size;
-      if (bil >= min)
-        return {
-          baris: t,
-          tahap: nama,
-          tahun,
-          bilDaerah: bil,
-          daerah: [...new Set(t.map((r) => r.daerahAsal))].sort(),
-          kurang,
-        };
-      kurang.push(`${nama} ${tahun}: ${bil} daerah`);
-    }
+// ID fail daripada HTML https://drive.google.com/embeddedfolderview?id=<folder> -> { nama: id }.
+function idFailFolder(html) {
+  const out = {};
+  const re =
+    /<a href="https:\/\/drive\.google\.com\/file\/d\/([\w-]+)\/[^"]*"[^>]*>[\s\S]*?<div class="flip-entry-title">([^<]+)<\/div>/g;
+  let m;
+  while ((m = re.exec(String(html || '')))) {
+    const nama = m[2]
+      .replace(/&amp;/g, '&')
+      .replace(/&#39;/g, "'")
+      .replace(/&quot;/g, '"')
+      .trim();
+    out[nama] = m[1];
   }
-  return { baris: null, kurang };
-}
-// Julat satu nisbah (median min dan median maks) bagi satu set baris.
-function julatDaripada(baris, k) {
-  return {
-    nisbah: k,
-    label: NISBAH[k].label,
-    min: median(baris.map((r) => r[k].min)),
-    maks: median(baris.map((r) => r[k].maks)),
-  };
-}
-
-const rm2 = (x) => Math.round(x * 100) / 100;
-const fin = (x) => typeof x === 'number' && Number.isFinite(x);
-
-// Cadangan belian/jualan dengan nisbah BERPASANGAN: belian dan jualan dikira daripada baris yang sama (daerah dan
-// tahun sama) supaya hubungan belian-jualan konsisten. Bagi setiap baris dengan nisbah asas X (LL atau BL) dan BF:
-//   belian = harga asas / (1 + X)            (bawah guna X maks, atas guna X min)
-//   jualan = harga asas x (1 + BF) / (1 + X) (bawah = BF min / X maks, atas = BF maks / X min)
-// Median merentas daerah rujukan. Tiada baris berpasangan mencukupi: belian sahaja (baris X), jualan tiada.
-// harga = {ladang, borong}; opsi = {kunci, pasangan, negeriPO}.
-function kiraCadangan(rekod, harga, opsi, cfg = {}) {
-  const minDaerah = cfg.minDaerah || MIN_DAERAH;
-  const { ladang, borong } = harga;
-  const out = { belian: null, jualan: null, nota: [], asas: null };
-  const cuba = [];
-  if (fin(ladang))
-    cuba.push({ X: 'LL', harga: ladang, sumber: 'Harga Ladang AMI', sandaran: false });
-  if (fin(borong))
-    cuba.push({ X: 'BL', harga: borong, sumber: 'Harga Borong AMI', sandaran: true });
-  if (!cuba.length) {
-    out.nota.push('Belian: tiada harga ladang atau borong AMI minggu terkini.');
-    return out;
-  }
-  const sebabKurang = [];
-  let pilih = null;
-  for (const c of cuba) {
-    const dua = pilihRujukan(rekod, (r) => r[c.X] && r.BF, opsi, minDaerah);
-    if (dua.baris) {
-      pilih = { ...c, ruj: dua, berpasangan: true };
-      break;
-    }
-    const satu = pilihRujukan(rekod, (r) => r[c.X], opsi, minDaerah);
-    if (satu.baris) {
-      pilih = { ...c, ruj: satu, berpasangan: false, kurangPasangan: dua.kurang };
-      break;
-    }
-    sebabKurang.push(`${NISBAH[c.X].label}: ${satu.kurang.join('; ') || 'tiada data'}`);
-  }
-  if (!pilih) {
-    out.nota.push(
-      `Belian: data rujukan tidak mencukupi (perlu >= ${minDaerah} daerah bagi rujukan negeri/kebangsaan). ${sebabKurang.join(' | ')}`,
-    );
-    return out;
-  }
-  if (pilih.sandaran)
-    out.nota.push(
-      !fin(ladang)
-        ? 'Belian: harga ladang AMI tiada; harga borong AMI digunakan sebagai sandaran (nisbah Borong AMI / Ladang FIS).'
-        : 'Belian: data rujukan Ladang AMI / Ladang FIS tidak mencukupi; harga borong AMI digunakan sebagai sandaran (nisbah Borong AMI / Ladang FIS).',
-    );
-  const B = pilih.ruj.baris;
-  const X = pilih.X;
-  const rujukan = {
-    tahap: pilih.ruj.tahap,
-    tahun: pilih.ruj.tahun,
-    bilDaerah: pilih.ruj.bilDaerah,
-    daerah: pilih.ruj.daerah,
-  };
-  const jX = julatDaripada(B, X);
-  const bawahB = pilih.harga * median(B.map((r) => 1 / (1 + r[X].maks)));
-  const atasB = pilih.harga * median(B.map((r) => 1 / (1 + r[X].min)));
-  out.asas = X;
-  out.belian = {
-    bawah: rm2(bawahB),
-    atas: rm2(atasB),
-    tengah: rm2((bawahB + atasB) / 2),
-    hargaAsas: rm2(pilih.harga),
-    sumberHarga: pilih.sumber,
-    sandaran: pilih.sandaran,
-    berpasangan: pilih.berpasangan,
-    julat: { ...jX, ...rujukan },
-    formula: `${pilih.sumber} / (1 + nisbah ${NISBAH[X].label})`,
-  };
-  if (pilih.berpasangan) {
-    const bawahJ = pilih.harga * median(B.map((r) => (1 + r.BF.min) / (1 + r[X].maks)));
-    const atasJ = pilih.harga * median(B.map((r) => (1 + r.BF.maks) / (1 + r[X].min)));
-    out.jualan = {
-      bawah: rm2(bawahJ),
-      atas: rm2(atasJ),
-      tengah: rm2((bawahJ + atasJ) / 2),
-      hargaAsas: rm2(pilih.harga),
-      sumberHarga: pilih.sumber,
-      sandaran: pilih.sandaran,
-      berpasangan: true,
-      julat: { ...julatDaripada(B, 'BF'), ...rujukan },
-      formula: `${pilih.sumber} x (1 + nisbah ${NISBAH.BF.label}) / (1 + nisbah ${NISBAH[X].label}), berpasangan setiap daerah`,
-      melebihiPasaran: fin(borong) && atasJ > borong,
-      hargaBorongAmi: fin(borong) ? rm2(borong) : null,
-    };
-    if (out.jualan.melebihiPasaran)
-      out.nota.push(
-        `Jualan: had atas julat (RM ${out.jualan.atas.toFixed(2)}) melebihi harga borong pasaran AMI (RM ${borong.toFixed(2)}).`,
-      );
-    // (c) Amaran sahaja (angka tidak diubah): margin rujukan negatif
-    if (out.jualan.tengah < out.belian.tengah || out.jualan.bawah < out.belian.bawah)
-      out.nota.push(
-        `Margin rujukan negatif: data ${NISBAH.BF.label} menunjukkan jualan di bawah belian${out.jualan.tengah < out.belian.tengah ? ' (titik tengah)' : ' (had bawah)'}; semak data rujukan.`,
-      );
-  } else
-    out.nota.push(
-      `Jualan: data rujukan berpasangan (${NISBAH[X].label} dan ${NISBAH.BF.label} pada daerah yang sama) tidak mencukupi${pilih.kurangPasangan && pilih.kurangPasangan.length ? ' (' + pilih.kurangPasangan.join('; ') + ')' : ''}.`,
-    );
   return out;
 }
+
+const indeks = (kepala, nama) => kepala.findIndex((h) => norm(h) === norm(nama));
+// Gabungkan fail Median dan Min Max kepada rekod setiap (tahun, Margin Jenis Komoditi, negeri, daerah).
+// Satu margin hanya disimpan jika Median, Min dan Max ketiga-tiganya ada; selainnya dilaporkan dalam
+// `tidakLengkap`. Nilai disimpan seperti dalam fail (peratus); `luarJulat` ditanda jika Median di luar Min-Max.
+// normDaerah(nama) -> nama DB Harga (pemetaan-po.normDaerahDb).
+function gabungRujukan(med, mm, { normDaerah = norm } = {}) {
+  const kunciLajur = ['Tahun', 'Jenis Komoditi', 'Margin Jenis Komoditi', 'Negeri', 'Daerah'];
+  for (const [p, nm] of [
+    [med, FAIL_MEDIAN],
+    [mm, FAIL_MINMAKS],
+  ]) {
+    const hilang = kunciLajur.filter((k) => indeks(p.kepala, k) < 0);
+    if (hilang.length) throw new Error(`${nm}: lajur tiada (${hilang.join(', ')})`);
+  }
+  const kunci = (p, r) => {
+    const v = kunciLajur.map((k) => String(r[indeks(p.kepala, k)] || '').trim());
+    return { k: [v[0], norm(v[2]), norm(v[3]), norm(v[4])].join('|'), v };
+  };
+  const peta = new Map();
+  const ambil = (p, r) => {
+    const { k, v } = kunci(p, r);
+    const tahun = Number(v[0]);
+    if (!tahun || !v[2]) return null;
+    if (!peta.has(k))
+      peta.set(k, {
+        tahun,
+        jenis: norm(v[1]),
+        mjk: norm(v[2]),
+        negeri: normNegeri(v[3], v[4]),
+        daerah: normDaerah(v[4]),
+        negeriAsal: v[3],
+        daerahAsal: v[4],
+        _m: {},
+      });
+    return peta.get(k);
+  };
+  const iMed = Object.fromEntries(
+    Object.entries(MARGIN).map(([k, c]) => [k, indeks(med.kepala, `Median Margin ${c.label} (%)`)]),
+  );
+  const iMin = Object.fromEntries(
+    Object.entries(MARGIN).map(([k, c]) => [k, indeks(mm.kepala, `Min Margin ${c.label} (%)`)]),
+  );
+  const iMax = Object.fromEntries(
+    Object.entries(MARGIN).map(([k, c]) => [k, indeks(mm.kepala, `Max Margin ${c.label} (%)`)]),
+  );
+  for (const k of Object.keys(MARGIN)) {
+    if (iMed[k] < 0)
+      throw new Error(`${FAIL_MEDIAN}: lajur Median Margin ${MARGIN[k].label} (%) tiada`);
+    if (iMin[k] < 0 || iMax[k] < 0)
+      throw new Error(`${FAIL_MINMAKS}: lajur Min/Max Margin ${MARGIN[k].label} (%) tiada`);
+  }
+  med.baris.forEach((r) => {
+    const o = ambil(med, r);
+    if (!o) return;
+    for (const k of Object.keys(MARGIN)) {
+      const v = angka(r[iMed[k]]);
+      if (v != null) (o._m[k] = o._m[k] || {}).median = v;
+    }
+  });
+  mm.baris.forEach((r) => {
+    const o = ambil(mm, r);
+    if (!o) return;
+    for (const k of Object.keys(MARGIN)) {
+      const a = angka(r[iMin[k]]),
+        b = angka(r[iMax[k]]);
+      if (a != null) (o._m[k] = o._m[k] || {}).min = a;
+      if (b != null) (o._m[k] = o._m[k] || {}).maks = b;
+    }
+  });
+  const rekod = [];
+  const tidakLengkap = [];
+  for (const o of peta.values()) {
+    const { _m, ...asas } = o;
+    let ada = false;
+    for (const [k, x] of Object.entries(_m)) {
+      if (fin(x.median) && fin(x.min) && fin(x.maks)) {
+        asas[k] = {
+          median: x.median,
+          min: x.min,
+          maks: x.maks,
+          luarJulat: x.median < x.min || x.median > x.maks,
+        };
+        ada = true;
+      } else
+        tidakLengkap.push({
+          tahun: o.tahun,
+          mjk: o.mjk,
+          negeri: o.negeriAsal,
+          daerah: o.daerahAsal,
+          margin: k,
+          ada: ['median', 'min', 'maks'].filter((y) => fin(x[y])),
+        });
+    }
+    if (ada) rekod.push(asas);
+  }
+  rekod.sort(
+    (a, b) => b.tahun - a.tahun || a.mjk.localeCompare(b.mjk) || a.daerah.localeCompare(b.daerah),
+  );
+  return { rekod, tidakLengkap };
+}
+
+// Pilih margin k bagi satu Margin Jenis Komoditi: daerah seliaan PO -> negeri PO -> kebangsaan; pada setiap
+// aras guna tahun terkini yang ada data; berbilang daerah -> median setiap nilai (Median, Min, Max).
+function pilihMargin(rekod, k, { mjk, pasangan = [], negeriPO = [] }) {
+  const calon = rekod.filter((r) => r.mjk === norm(mjk) && r[k]);
+  const aras = [
+    ['daerah', (r) => pasangan.some((p) => p.negeri === r.negeri && p.daerah === r.daerah)],
+    ['negeri', (r) => negeriPO.includes(r.negeri)],
+    ['kebangsaan', () => true],
+  ];
+  for (const [nama, f] of aras) {
+    const rr = calon.filter(f);
+    if (!rr.length) continue;
+    const tahun = Math.max(...rr.map((r) => r.tahun));
+    const t = rr.filter((r) => r.tahun === tahun);
+    const o = {
+      margin: k,
+      label: MARGIN[k].label,
+      teks: MARGIN[k].teks,
+      median: median(t.map((r) => r[k].median)),
+      min: median(t.map((r) => r[k].min)),
+      maks: median(t.map((r) => r[k].maks)),
+      aras: nama,
+      tahun,
+      bilDaerah: t.length,
+      daerah: [...new Set(t.map((r) => r.daerahAsal))].sort(),
+    };
+    o.luarJulat = o.median < o.min || o.median > o.maks || t.some((r) => r[k].luarJulat);
+    return o;
+  }
+  return null;
+}
+
+// Tiga harga (cadangan, bawah, atas) daripada asas / (1 + margin%/100). Null jika penyebut <= 0.
+function tigaHarga(asas, m) {
+  const bahagi = (p) => (1 + p / 100 > 0 ? rm2(asas / (1 + p / 100)) : null);
+  const o = { cadangan: bahagi(m.median), bawah: bahagi(m.maks), atas: bahagi(m.min) };
+  return fin(o.cadangan) && fin(o.bawah) && fin(o.atas) ? o : null;
+}
+const ringkasMargin = (m) =>
+  m && {
+    margin: m.margin,
+    label: m.label,
+    teks: m.teks,
+    median: m.median,
+    min: m.min,
+    maks: m.maks,
+    aras: m.aras,
+    tahun: m.tahun,
+    bilDaerah: m.bilDaerah,
+    daerah: m.daerah,
+    luarJulat: m.luarJulat,
+  };
+
+// ami = harga AMI Borong (RM); margin = { AB_FB, FB_FL, AB_AL } (hasil pilihMargin atau null).
+function kiraCadanganMaster({ ami, margin = {} }) {
+  const out = { jualan: null, belian: null, marginKasar: null, nota: [] };
+  if (!fin(ami) || ami <= 0) {
+    out.nota.push('Tiada harga AMI Borong bulan terkini (jadual Master) bagi varieti ini.');
+    return out;
+  }
+  const AMI = rm2(ami);
+  const { AB_FB, FB_FL, AB_AL } = margin;
+  // 1. Jualan
+  if (AB_FB) {
+    const h = tigaHarga(AMI, AB_FB);
+    if (h)
+      out.jualan = {
+        ...h,
+        asas: AMI,
+        asasLabel: 'AMI Borong',
+        margin: ringkasMargin(AB_FB),
+        formula: 'AMI Borong / (1 + margin AMI Borong → FIS Borong / 100)',
+      };
+    else out.nota.push('Jualan: margin AMI Borong → FIS Borong tidak sah (≤ −100%).');
+  } else out.nota.push('Jualan: tiada margin AMI Borong → FIS Borong dalam jadual rujukan.');
+  if (out.jualan && AB_FB.luarJulat)
+    out.nota.push(
+      'Amaran: Median margin AMI Borong → FIS Borong di luar julat Min–Max dalam fail rujukan.',
+    );
+  // 2. Belian utama
+  let sebab = null;
+  if (!FB_FL) sebab = 'tiada margin FIS Borong → FIS Ladang';
+  else if (!out.jualan) sebab = 'harga cadangan jualan tiada';
+  else if (FB_FL.median < 0)
+    sebab = `median margin FIS Borong → FIS Ladang negatif (${FB_FL.median.toFixed(1)}%)`;
+  if (!sebab) {
+    const base = out.jualan.cadangan;
+    const h = tigaHarga(base, FB_FL);
+    if (h)
+      out.belian = {
+        ...h,
+        asas: base,
+        asasLabel: 'Cadangan Jualan PO',
+        formulaJenis: 'utama',
+        margin: ringkasMargin(FB_FL),
+        formula: 'Cadangan Jualan PO / (1 + margin FIS Borong → FIS Ladang / 100)',
+      };
+    else sebab = 'margin FIS Borong → FIS Ladang tidak sah (≤ −100%)';
+  }
+  if (out.belian && FB_FL.luarJulat)
+    out.nota.push(
+      'Amaran: Median margin FIS Borong → FIS Ladang di luar julat Min–Max dalam fail rujukan.',
+    );
+  // 3. Belian sandaran
+  if (!out.belian) {
+    if (FB_FL && FB_FL.median < 0)
+      out.nota.push(
+        `Amaran: formula utama belian ditolak kerana median margin FIS Borong → FIS Ladang negatif (${FB_FL.median.toFixed(1)}%).`,
+      );
+    const h = AB_AL ? tigaHarga(AMI, AB_AL) : null;
+    if (h) {
+      out.belian = {
+        ...h,
+        asas: AMI,
+        asasLabel: 'AMI Borong',
+        formulaJenis: 'sandaran',
+        sebabSandaran: sebab,
+        margin: ringkasMargin(AB_AL),
+        formula: 'AMI Borong / (1 + margin AMI Borong → AMI Ladang / 100)',
+      };
+      if (!(FB_FL && FB_FL.median < 0))
+        out.nota.push(`Belian: formula sandaran digunakan (${sebab}).`);
+      if (out.jualan && out.belian.cadangan > out.jualan.cadangan)
+        out.nota.push(
+          'Amaran: cadangan belian (formula sandaran) melebihi cadangan jualan; semak margin rujukan.',
+        );
+      if (AB_AL.luarJulat)
+        out.nota.push(
+          'Amaran: Median margin AMI Borong → AMI Ladang di luar julat Min–Max dalam fail rujukan.',
+        );
+    } else
+      out.nota.push(
+        `Belian: tiada cadangan (${sebab}; ${AB_AL ? 'margin AMI Borong → AMI Ladang tidak sah' : 'tiada margin AMI Borong → AMI Ladang'}).`,
+      );
+  }
+  // 4. Margin kasar (formula utama sahaja)
+  if (out.belian && out.belian.formulaJenis === 'utama' && out.jualan) {
+    const rm = rm2(out.jualan.cadangan - out.belian.cadangan);
+    const pct = out.belian.cadangan > 0 ? (rm / out.belian.cadangan) * 100 : null;
+    const amaran = fin(pct) && Math.round(pct * 100) / 100 < AMBANG_MARGIN_KASAR;
+    out.marginKasar = { rm, pct: fin(pct) ? rm2(pct) : null, amaran };
+    if (amaran)
+      out.nota.push(
+        rm < 0
+          ? 'Amaran: margin kasar negatif (cadangan jualan di bawah cadangan belian).'
+          : `Amaran: margin kasar kurang daripada ${AMBANG_MARGIN_KASAR}%.`,
+      );
+  }
+  return out;
+}
+
 module.exports = {
-  NISBAH,
-  HAD,
+  MARGIN,
+  FAIL_MEDIAN,
+  FAIL_MINMAKS,
+  AMBANG_MARGIN_KASAR,
   norm,
+  rm2,
   parseCsv,
   normNegeri,
-  bersihkan,
-  padanVarieti,
   median,
-  MIN_DAERAH,
-  pilihRujukan,
-  julatDaripada,
-  kiraCadangan,
+  idFailFolder,
+  gabungRujukan,
+  pilihMargin,
+  tigaHarga,
+  kiraCadanganMaster,
 };

@@ -602,7 +602,7 @@ const noCost=()=>ev(()=>{const re=/kos pengangkutan|jurang harga bersih|anggaran
     await pg.evaluate(()=>{const c=document.querySelector('#amsList [data-sid]');if(c)c.click()});await sleep(500);await kon('pemantauan + senario AMS');
     if(theme!=='base'){const el=await pg.$('#amsPanel,.ams-panel');if(el){await el.scrollIntoView();await sleep(300);const b=await el.boundingBox();const sy=await pg.evaluate(()=>scrollY),sx=await pg.evaluate(()=>scrollX);
      await pg.screenshot({path:path.join(T,'intervensi-tema-'+theme+'-'+w+'-ams.png'),captureBeyondViewport:true,clip:{x:b.x+sx,y:b.y+sy,width:Math.min(b.width,1600),height:Math.min(b.height,1600)}});}}
-    await pg.click('#showLogs');await sleep(400);await kon('modal rekod');
+    // Butang #showLogs telah dibuang dari pengepala; modal rekod tidak lagi diuji di sini.
     if(theme!=='base'){const el=await pg.$('#modalBack .modal');if(el){const b=await el.boundingBox();await pg.screenshot({path:path.join(T,'intervensi-tema-'+theme+'-'+w+'-modal.png'),clip:{x:b.x,y:b.y,width:Math.min(b.width,1600),height:Math.min(b.height,1600)}});}}
     await pg.evaluate(()=>{const b=document.getElementById('modalBack');if(b)b.remove()});
     // Intervensi
@@ -643,7 +643,7 @@ const noCost=()=>ev(()=>{const re=/kos pengangkutan|jurang harga bersih|anggaran
  ok('13 #filterCommodity sama seperti baseline',r13===b13,[r13,b13]);
  await po.click('#resetFilters');await po.click('#floodToggle');await sleep(300);
  ok('13 #floodToggle berfungsi: stesen banjir JPS',await po.evaluate(()=>{const b=document.getElementById('floodToggle');return !b.disabled&&b.textContent.includes('Stesen banjir JPS')}));
- await po.click('#showLogs');await sleep(400);ok('13 #showLogs',await po.evaluate(()=>!!document.getElementById('modalBack')));
+ ok('13 #showLogs dibuang',await po.evaluate(()=>!document.getElementById('showLogs')));
  await po.evaluate(()=>{const b=document.getElementById('modalBack');if(b)b.remove()});
  await po.evaluate(()=>{const c=document.querySelector('#amsList [data-sid]');if(c)c.click()});await sleep(500);
  ok('13 klik senario AMS',await po.evaluate(()=>DASHBOARD_TEST.state.scenario!==null));

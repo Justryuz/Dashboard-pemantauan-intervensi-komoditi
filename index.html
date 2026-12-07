@@ -71,12 +71,6 @@
               >Cerah
             </button>
           </div>
-          <span class="tag demo-badge">● HARGA SEBENAR (DB Harga)</span
-          ><button class="button ghost" id="downloadLogistik">↓ CSV Logistik PO</button
-          ><button class="button ghost" id="downloadCsv">↓ CSV Harga</button
-          ><button class="button ghost" id="showLogs">
-            ☷ Rekod Tindakan <span id="actionCount">0</span>
-          </button>
         </div>
       </header>
       <nav class="iv-tabs" role="tablist" aria-label="Halaman dashboard">
@@ -102,16 +96,6 @@
         </button>
       </nav>
       <div id="viewMonitor" class="iv-view" role="tabpanel" aria-labelledby="ivTabMonitor">
-        <div class="source-strip">
-          <span class="source">◫ Lokasi PO: infografik</span
-          ><span class="source">◈ Harga Pasaran <b class="cyan">(sebenar)</b></span
-          ><span class="source">⌁ Trend Harian</span
-          ><span class="source">◎ Threshold Harga <b class="cyan">(sebenar)</b></span
-          ><span class="source">⌂ Institusi Harga</span
-          ><span class="source">▰ Kapasiti Infrastruktur</span
-          ><span class="source">≋ JPS Malaysia · JPS Selangor <b class="cyan">(sebenar)</b></span
-          ><span class="source">☁ MET Malaysia · Open-Meteo <b class="cyan">(sebenar)</b></span>
-        </div>
         <section class="filterbar" aria-label="Penapis dashboard">
           <div class="ctrl">
             <span>Negeri</span
@@ -222,9 +206,7 @@
                 ><span class="legend-item"><i class="dot red"></i>Merah: Kritikal</span
                 ><span class="legend-item"><i class="dot grey"></i>Kelabu: Tiada ambang</span
                 ><span class="legend-item legend-arah" title="Arah amaran harga"
-                  ><span class="arah-harga arah-naik">▲ Naik</span>melepasi siling<span
-                    class="arah-harga arah-turun"
-                    >▼ Turun</span
+                  ><span class="arah-harga arah-naik" title="Harga naik" aria-label="Harga naik">▲</span>melepasi siling<span class="arah-harga arah-turun" title="Harga turun" aria-label="Harga turun">▼</span
                   >di bawah lantai (ladang, borong dan runcit; dalam pop-up)</span
                 ><span class="legend-item" id="legendDaerah"
                   >Warna kawasan daerah = status harga</span
@@ -282,7 +264,7 @@
                       stroke-linecap="round"
                     /></svg
                   >Amaran / Bahaya</span
-                ><span class="legend-item" style="margin-left: auto">🔄 Peta ↔ Panel harga</span>
+                ><span class="legend-item" style="margin-left: auto"><button type="button" class="na-btn-teks" data-nota-ambang aria-expanded="false" aria-haspopup="dialog"><span class="na-btn-i" aria-hidden="true">i</span>Ambang amaran harga (sila klik)</button></span>
               </div>
               <div class="map-detail" id="mapDetail" hidden style="display: none"></div>
               <div
@@ -524,6 +506,7 @@
                 ><span style="color: var(--red)">┄ Amaran 2 · ±2σ</span
                 ><span>⚑ Lantai / siling</span>
               </div>
+              <div class="chart-ambang" id="chartAmbang"></div>
             </div>
           </div>
         </section>
@@ -993,6 +976,7 @@
     <script src="src/data/pemetaan-po-terap.js"></script>
     <script src="src/js/harga.js"></script>
     <script src="src/js/harga-db.js"></script>
+    <script src="src/js/nota-ambang.js"></script>
     <script src="src/js/po-tambahan.js"></script>
     <script src="src/js/lapisan-cuaca/interp.js"></script>
     <script src="src/js/lapisan-cuaca/skala.js"></script>

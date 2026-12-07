@@ -177,7 +177,8 @@ const server = http.createServer((req, res) => {
     return kandungan(200, hargaDb.jawabHarga(cache, sah.nilai));
   }
 
-  // Harga Cadangan Belian PO (ladang) / Jualan PO (borong) daripada margin rujukan (npm run margin:ambil)
+  // Harga Cadangan Belian PO (ladang) / Jualan PO (borong): AMI Borong jadual Master (npm run master:ambil)
+  // dan margin rujukan folder Drive (npm run margin:ambil)
   if (pathname === '/api/margin') {
     const JSON_HDR = { 'Content-Type': 'application/json; charset=utf-8' };
     const kandungan = (status, obj) =>
@@ -185,7 +186,7 @@ const server = http.createServer((req, res) => {
     const sah = marginRujukan.sahkanParam(new URL(req.url, 'http://localhost').searchParams);
     if (sah.ralat) return kandungan(400, { ralat: sah.ralat });
     const cache = marginRujukan.bacaCache();
-    if (!cache)
+    if (!cache || cache.versi !== 2)
       return kandungan(503, {
         ralat: 'Data margin rujukan belum tersedia (jalankan npm run margin:ambil)',
       });

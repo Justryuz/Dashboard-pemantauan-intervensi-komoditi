@@ -51,7 +51,11 @@ jobs:
       - name: Harga (DB Harga, Supabase)
         run: npm run harga:ambil
         continue-on-error: true
-      - name: Margin rujukan (Google Drive) untuk Harga Cadangan Belian/Jualan PO
+      - name: AMI Borong jadual Master (Power BI FIS Version 2.1) untuk Harga Cadangan Belian/Jualan PO
+        run: npm run master:ambil
+        timeout-minutes: 5
+        continue-on-error: true
+      - name: Margin rujukan (folder Google Drive) untuk Harga Cadangan Belian/Jualan PO
         run: npm run margin:ambil
         continue-on-error: true
       - name: Unjuran harga SISDA (Supabase)
