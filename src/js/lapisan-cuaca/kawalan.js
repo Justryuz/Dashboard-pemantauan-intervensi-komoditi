@@ -41,6 +41,10 @@
   function pasangMenu(menu) {
     const kot = el('div', 'cuaca-menu');
     kot.id = 'cuacaMenu';
+    // Disembunyikan buat sementara (permintaan pengguna). Ubah PAPAR_LAPISAN_CUACA kepada true untuk papar
+    // semula; ?cuaca=1 memaparkannya (ujian).
+    const PAPAR_LAPISAN_CUACA = false;
+    if (!PAPAR_LAPISAN_CUACA && !/[?&]cuaca=1(&|$)/.test(location.search)) kot.hidden = true;
     kot.setAttribute('role', 'group');
     kot.setAttribute('aria-label', 'Lapisan cuaca');
     const kepala = el('div', 'cuaca-menu-kepala');

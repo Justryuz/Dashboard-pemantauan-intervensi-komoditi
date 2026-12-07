@@ -551,9 +551,10 @@ function initControls() {
     zoomTo(null);
     renderAll();
   };
-  $('downloadCsv').onclick = exportCSV;
-  $('downloadLogistik').onclick = exportLogistikCSV;
-  $('showLogs').onclick = openLogModal;
+  // Butang CSV Harga, CSV Logistik PO dan Rekod Tindakan telah dibuang dari pengepala.
+  if ($('downloadCsv')) $('downloadCsv').onclick = exportCSV;
+  if ($('downloadLogistik')) $('downloadLogistik').onclick = exportLogistikCSV;
+  if ($('showLogs')) $('showLogs').onclick = openLogModal;
 }
 // Susun semula pilihan penapis mengikut keadaan semasa: Negeri -> PO, Komoditi -> Varieti, senarai Bulan.
 function kemasPenapis() {
@@ -755,7 +756,7 @@ function renderKpis() {
         `<article class="kpi ${cl}"><div class="kpi-label">${label}</div><div class="kpi-value">${value == null ? '…' : fmt(value)}</div><div class="kpi-foot">${foot}</div></article>`,
     )
     .join('');
-  $('actionCount').textContent = actions.length;
+  if ($('actionCount')) $('actionCount').textContent = actions.length;
 }
 
 function tutupPopupTbh() {
@@ -2109,7 +2110,7 @@ function amaranPoSenaraiHTML(p) {
     const a = r.amaranPo;
     const d = a.daerah;
     const ringkas = `${d.merah} ${labels.merah} · ${d.kuning} ${labels.kuning} · ${d.hijau} ${labels.hijau} · ${d.kelabu} tiada data (daripada ${d.jumlah} daerah)`;
-    return `<div class="ph-amaran${arahKelas(r, a.status)}"><div class="ph-amaran-tajuk"><i class="dot ${kelas[a.status]}"></i>${HARGADB.arahHTML(r, { ringkas: true })}<b>${esc(namaRekod(r))}</b> · ${esc(PERINGKAT_NAMA[r.peringkat])}${r.harga == null ? '' : ` · ${money(r.harga)}`} · ${labels[a.status]}</div><div class="ph-amaran-sebab">${esc(a.sebab)}</div><div class="ph-amaran-daerah">${esc(ringkas)}</div></div>`;
+    return `<div class="ph-amaran${arahKelas(r, a.status)}"><div class="ph-amaran-tajuk"><i class="dot ${kelas[a.status]}"></i>${HARGADB.arahHTML(r, { ringkas: true })}<b>${esc(namaRekod(r))}</b> · ${esc(PERINGKAT_NAMA[r.peringkat])}${r.harga == null ? '' : ` · ${money(r.harga)}`} · ${labels[a.status]}</div><div class="ph-amaran-sebab">${esc(a.sebab)}</div><div class="ph-amaran-daerah">${esc(ringkas)}</div>${NotaAmbang.butiranHTML(r)}</div>`;
   });
   const mg = rr[0].minggu && rr[0].minggu.iso ? ` · minggu ${rr[0].minggu.iso}` : '';
   const tajuk = isu.length
@@ -2147,7 +2148,7 @@ function amaranDaerahSenaraiHTML(pos, district) {
     if (r.peringkat === 'LADANG' && r.lantai != null) butir.push(`lantai ${money(r.lantai)}`);
     if (r.peringkat === 'RUNCIT' && r.siling != null) butir.push(`siling ${money(r.siling)}`);
     if (r.mean != null) butir.push(`purata asas ${money(r.mean)}`);
-    return `<div class="ph-amaran${arahKelas(r, r.status)}"><div class="ph-amaran-tajuk"><i class="dot ${kelas[r.status] || 'grey'}"></i>${HARGADB.arahHTML(r, { ringkas: true })}<b>${esc(namaRekod(r))}</b> · ${esc(PERINGKAT_NAMA[r.peringkat])}${r.harga == null ? '' : ` · ${money(r.harga)}${r.unit ? ' / ' + esc(r.unit) : ''}`} · ${labels[r.status] || labels.kelabu}</div><div class="ph-amaran-sebab">${esc(r.sebab)}</div>${butir.length ? `<div class="ph-amaran-daerah">${esc(butir.join(' · '))}</div>` : ''}${gantiHTML(r)}</div>`;
+    return `<div class="ph-amaran${arahKelas(r, r.status)}"><div class="ph-amaran-tajuk"><i class="dot ${kelas[r.status] || 'grey'}"></i>${HARGADB.arahHTML(r, { ringkas: true })}<b>${esc(namaRekod(r))}</b> · ${esc(PERINGKAT_NAMA[r.peringkat])}${r.harga == null ? '' : ` · ${money(r.harga)}${r.unit ? ' / ' + esc(r.unit) : ''}`} · ${labels[r.status] || labels.kelabu}</div><div class="ph-amaran-sebab">${esc(r.sebab)}</div>${butir.length ? `<div class="ph-amaran-daerah">${esc(butir.join(' · '))}</div>` : ''}${gantiHTML(r)}${NotaAmbang.butiranHTML(r)}</div>`;
   });
   const mg = rr[0].minggu && rr[0].minggu.iso ? ` · minggu ${rr[0].minggu.iso}` : '';
   const tajuk = isu.length
@@ -2453,6 +2454,8 @@ function teksTrend(tajuk, sub, status) {
       : '');
   $('chartSubject').textContent = sub || tajuk;
   $('chartStatus').textContent = status || '';
+  const ca = $('chartAmbang');
+  if (ca) ca.innerHTML = '';
 }
 function renderTrend() {
   const msg = hargaBelumSedia();
@@ -2587,6 +2590,8 @@ function renderTrend() {
     ? `μ dan σ ialah purata dan sisihan piawai tahun asas ${s.asas}; Lantai dan Siling ialah harga dasar.`
     : 'Tiada ambang untuk kunci ini.';
   $('chartStatus').innerHTML = statusRekodHTML(r);
+  const ca = $('chartAmbang');
+  if (ca) ca.innerHTML = NotaAmbang.butiranHTML(r);
   $('chartStatus').title = r.sebab;
 }
 function renderQueue() {

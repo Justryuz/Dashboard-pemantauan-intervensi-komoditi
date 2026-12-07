@@ -165,7 +165,8 @@ const siklonAda = () => ({
       ...stub,
     };
     await stubApi(page, s);
-    await page.goto(base + '/', { waitUntil: 'load', timeout: 60000 });
+    // ?cuaca=1: panel lapisan cuaca disembunyikan secara lalai
+    await page.goto(base + '/?cuaca=1', { waitUntil: 'load', timeout: 60000 });
     await page.waitForFunction(
       () =>
         window.DASHBOARD_TEST &&

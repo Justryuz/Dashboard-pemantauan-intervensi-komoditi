@@ -2450,6 +2450,16 @@ details.iv-crit p {
   font-size: 15px;
   color: var(--red);
 }
+/* Julat bawah - atas di bawah harga cadangan */
+.iv-mr-cad-j {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+.iv-mr-cad-j small {
+  font-weight: 400;
+  color: var(--muted);
+}
 .iv-mr-cad-n + .iv-mr-cad-n {
   margin-top: 4px;
 }
@@ -2499,4 +2509,194 @@ details.iv-crit p {
 }
 .iv-mr-diag th {
   color: var(--muted);
+}
+
+/* Butang maklumat (i) pada kad harga/cadangan: keterangan muncul bila hover atau fokus */
+.iv-info {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  margin-left: 6px;
+  padding: 0;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font:
+    italic 700 10px/1 Georgia,
+    'Times New Roman',
+    serif;
+  vertical-align: 1px;
+  cursor: help;
+  opacity: 0.85;
+}
+.iv-info:hover,
+.iv-info:focus-visible {
+  color: var(--cyan);
+  opacity: 1;
+  outline: none;
+}
+.iv-info::after {
+  content: attr(data-info);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 240px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--b285074);
+  background: var(--b0b1a37);
+  color: var(--te8f0ff);
+  font: 600 11.5px/1.4 inherit;
+  font-family: inherit;
+  font-style: normal;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+  z-index: 30;
+}
+.iv-info:hover::after,
+.iv-info:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Cadangan PO mobilisasi: satu senarai (dalam + luar negeri) dengan penapis lokasi dan paparan grid/senarai */
+.iv-mob-calon {
+  margin-top: 10px;
+}
+.iv-mob-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 8px;
+}
+.iv-mob-bar .iv-sec {
+  margin: 0;
+  margin-right: auto;
+}
+.iv-seg {
+  display: inline-flex;
+  border: 1.5px solid var(--cyan);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.iv-seg-b {
+  border: 0;
+  background: transparent;
+  color: var(--cyan);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 4px 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.iv-seg-b + .iv-seg-b {
+  border-left: 1.5px solid var(--cyan);
+}
+.iv-seg-b[aria-pressed='true'] {
+  background: var(--cyan);
+  color: #06202a;
+}
+html[data-theme='cerah'] .iv-seg-b[aria-pressed='true'] {
+  color: #fff;
+}
+.iv-seg-b:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: -3px;
+}
+.iv-seg-n {
+  font-weight: 600;
+  opacity: 0.8;
+}
+.iv-mob-senarai.papar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+.iv-mob-senarai.papar-grid .iv-cand {
+  margin-bottom: 0;
+}
+.iv-mob-senarai.papar-grid > .iv-empty {
+  grid-column: 1 / -1;
+}
+/* Senarai: satu baris padat setiap calon */
+.iv-mob-senarai.papar-senarai .iv-cand {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.3fr);
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  margin-bottom: 6px;
+}
+.iv-mob-senarai.papar-senarai .iv-cand .iv-kv {
+  margin: 0;
+}
+.iv-mob-senarai.papar-senarai .iv-cand > .iv-chips {
+  grid-column: 1 / -1;
+  margin-top: 0 !important;
+}
+.iv-mob-senarai.papar-senarai .iv-cand > .iv-chips:empty {
+  display: none;
+}
+.iv-cand-detail {
+  margin-top: 10px;
+}
+/* Butiran calon terus di bawah kad terpilih (paparan senarai) */
+.iv-mob-senarai.papar-senarai .iv-cand-detail {
+  margin: -4px 0 8px 14px;
+  border-left: 3px solid var(--accent, #3b82f6);
+}
+@media (max-width: 640px) {
+  .iv-mob-senarai.papar-senarai .iv-cand {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Kad harga semasa + unjuran bulan depan: tiga sebaris (turun ke bawah pada skrin sempit) */
+.iv-mr-tiga {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.iv-mr-harga.iv-mr-unjuran {
+  border-left-color: var(--violet, #8b5cf6);
+}
+.iv-mr-unj-b {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+.iv-mr-unj-b > span:first-child {
+  min-width: 52px;
+  color: var(--muted);
+}
+.iv-mr-unj-b b {
+  font-size: 17px;
+  font-weight: 800;
+}
+.iv-mr-unj-b b small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.iv-mr-mape {
+  color: var(--muted);
+  font-size: 10.5px;
 }

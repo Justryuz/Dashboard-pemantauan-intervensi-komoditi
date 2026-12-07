@@ -276,12 +276,11 @@ function mingguan(titik, terkini) {
       M.calon,
     );
     ok(
-      'label sumber dari DB Harga',
+      // kad Harga Borong PO dibuang; sumber harga rujukan dinyatakan pada petunjuk 'lalai: harga Borong PO'
+      'label sumber harga rujukan (harga Borong PO)',
       await ev(() =>
-        /dari DB Harga/.test(
-          document.getElementById('ivMobCtl').innerText +
-            document.getElementById('ivMobHead').innerText,
-        ),
+        /Harga rujukan pasaran/.test(document.getElementById('ivMobCtl').textContent) &&
+          document.getElementById('ivMobHead').textContent === '',
       ),
     );
 
@@ -336,16 +335,17 @@ function mingguan(titik, terkini) {
     await sleep(400);
     const mr = await ev(() => document.getElementById('ivMarRes').innerText);
     ok(
-      'margin ringkas: harga ladang dan borong semasa = API, kad cadangan PSI dipaparkan',
+      'margin ringkas: harga ladang dan borong semasa = API, kad cadangan margin rujukan dipaparkan',
       /HARGA LADANG SEMASA/i.test(mr) &&
         mr.includes('RM ' + ld.harga.toFixed(2)) &&
         /HARGA BORONG SEMASA/i.test(mr) &&
         mr.includes('RM ' + bj.harga.toFixed(2)) &&
         /Cadangan Harga Belian PO \(Ladang\)/.test(mr) &&
         /Cadangan Harga Jualan PO \(Borong\)/.test(mr) &&
-        /Biasa|Semakan manual|Margin tidak mencukupi|Data tidak lengkap|Memuatkan cadangan|Cadangan tidak dapat dimuatkan/.test(
-          mr,
-        ) &&
+        // kad cadangan margin rujukan: julat RM (Utama/Sandaran) atau Tiada julat; bukan PSI lama
+        /Utama|Sandaran|Tiada julat|Memuatkan cadangan|Cadangan tidak dapat dimuatkan/.test(mr) &&
+        !/Nisbah_2_Bulan/.test(mr) &&
+        /HARGA UNJURAN BULAN DEPAN/.test(mr) &&
         !/Menunggu formula/.test(mr) &&
         !/NaN|Infinity|Analisis Spread/.test(mr),
       mr.slice(0, 600),

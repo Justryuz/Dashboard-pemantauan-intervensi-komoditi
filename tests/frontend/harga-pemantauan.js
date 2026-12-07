@@ -84,8 +84,9 @@ const ok = (nama, cond, info) => {
     // 1. Teks halaman: harga sebenar, bukan dummy
     const teks = await ev(() => ({
       tajuk: document.title,
-      lencana: document.querySelector('.demo-badge').textContent,
-      csv: document.getElementById('downloadCsv').textContent,
+      dibuang: ['.demo-badge', '#downloadCsv', '#downloadLogistik', '#showLogs', '.source-strip']
+        .filter((q) => document.querySelector(q))
+        .join(','),
       monitor: document.getElementById('viewMonitor').innerText,
     }));
     ok(
@@ -93,16 +94,7 @@ const ok = (nama, cond, info) => {
       /Harga Sebenar/.test(teks.tajuk) && !/Data Dummy/.test(teks.tajuk),
       teks.tajuk,
     );
-    ok(
-      'lencana harga sebenar',
-      /HARGA SEBENAR/.test(teks.lencana) && !/dummy/i.test(teks.lencana),
-      teks.lencana,
-    );
-    ok(
-      'butang CSV Harga (bukan Dummy)',
-      /CSV Harga/.test(teks.csv) && !/Dummy/i.test(teks.csv),
-      teks.csv,
-    );
+    ok('lencana, butang CSV/Rekod dan jalur sumber dibuang', teks.dibuang === '', teks.dibuang);
     ok('tiada DATA DUMMY pada Pemantauan', !/DATA DUMMY/.test(teks.monitor));
 
     // 2. Lencana tarikh data dan minggu separa
@@ -170,8 +162,11 @@ const ok = (nama, cond, info) => {
       jangka,
     );
     ok(
-      'Selangor merah, Kedah kuning, Negeri Sembilan kelabu (liputan data daerah < 50%)',
-      jangka.selangor === 'merah' && jangka.kedah === 'kuning' && jangka.negerisembilan === 'kelabu',
+      'Selangor merah, Kedah merah (siling), Penang kuning, Negeri Sembilan kelabu (liputan < 50%)',
+      jangka.selangor === 'merah' &&
+        jangka.kedah === 'merah' &&
+        jangka.penang === 'kuning' &&
+        jangka.negerisembilan === 'kelabu',
       jangka,
     );
     const sp = await statusPO();
