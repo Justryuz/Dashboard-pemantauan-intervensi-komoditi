@@ -3127,17 +3127,10 @@
     const tkh = pr && pr.minggu && pr.minggu.akhir;
     return `<div class="iv-mr-harga"><div class="iv-mr-harga-l">${E(label)}${infoHTML(label)}</div><div class="iv-mr-harga-v">${ada ? `RM ${pr.actual.toFixed(2)} <small>${E(unit)}</small>` : '<span class="iv-mr-kosong">Tiada data</span>'}</div>${tkh ? `<span class="iv-mr-tkh" title="${E(pr.windowLabel || '')}">&#8635; ${E(blnLabel(tkh))}</span>` : ''}</div>`;
   }
-<<<<<<< HEAD
-  // Harga Cadangan PSI daripada /api/psi (enjin pelayan lib/services/psi-kira.js; formula
-  // Prompt_Dashboard_Harga_Cadangan_PSI.md). Klien hanya memaparkan; tiada kiraan semula.
-  const PSI = { data: new Map(), memuat: new Set(), ralat: new Map() };
-  function psiAmbil(po, variety) {
-=======
   // Harga Cadangan Belian PO (ladang) / Jualan PO (borong) daripada /api/margin (enjin pelayan
   // lib/services/margin-kira.js; julat nisbah daripada fail margin rujukan Google Drive). Klien hanya memaparkan.
   const MRJ = { data: new Map(), memuat: new Set(), ralat: new Map() };
   function mrjAmbil(po, variety) {
->>>>>>> 53446cd098a54c9f6ae8bd61c72728c8ba789683
     const k = po + '|' + variety;
     if (MRJ.data.has(k) || MRJ.memuat.has(k)) return MRJ.data.get(k) || null;
     MRJ.memuat.add(k);
