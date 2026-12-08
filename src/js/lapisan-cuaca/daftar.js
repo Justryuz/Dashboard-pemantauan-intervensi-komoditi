@@ -975,12 +975,6 @@
           angka: n('wave_height'),
         });
       }
-      const p = document.createElement('div');
-      p.className = 'gmaps-baris';
-      p.append(
-        typeof gmapsPautan === 'function' ? gmapsPautan(lat, lon) : document.createTextNode(''),
-      );
-      kot.append(p);
     } catch (e) {
       if (token !== S.popupToken) return;
       kot.textContent = 'Nilai tidak dapat diambil. Cuba lagi.';

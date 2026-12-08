@@ -1706,16 +1706,8 @@ function stesenPopupNode(p, lngLat) {
   s.className = 'banjir-popup-sumber';
   s.textContent = 'Sumber: ' + (p.sumber || 'JPS Malaysia');
   n.append(s);
-  // Koordinat stesen sebenar diutamakan; jika tiada, guna titik pop-up.
-  const ll = Array.isArray(lngLat) ? lngLat : lngLat ? [lngLat.lng, lngLat.lat] : null;
-  const lat = Number.isFinite(Number(p.lat)) && p.lat !== null ? Number(p.lat) : ll && ll[1];
-  const lon = Number.isFinite(Number(p.lon)) && p.lon !== null ? Number(p.lon) : ll && ll[0];
-  if (Number.isFinite(lat) && Number.isFinite(lon)) {
-    const g = document.createElement('div');
-    g.className = 'gmaps-baris';
-    g.append(gmapsPautan(lat, lon));
-    n.append(g);
-  }
+  // Pautan Google Maps dibuang daripada semua pop-up (permintaan pengguna).
+  void lngLat;
   return n;
 }
 function bukaPopupStesen(p, lngLat) {
@@ -2085,7 +2077,7 @@ function poHoverHTML(p) {
   if (p.tambahan)
     return `<div class="ph-name">${esc(p.fisNama)}</div><div class="ph-sub">PO tambahan · ${esc(p.negeriAsal || p.negeri)} · ${statusHTML(poStatus(p))}</div><div class="outlet-note">Tiada data logistik. ${esc(FamaPOT.LOKASI)}.</div>`;
   const s = poStatus(p);
-  return `<div class="ph-name">${esc(p.name)}</div><div class="ph-sub">${esc(p.negeri)} · ${statusHTML(s)}</div><div class="gmaps-baris ph-gmaps-atas"><a class="gmaps-link" href="${esc(gmapsUrl(p.lat, p.lon))}" target="_blank" rel="noopener noreferrer">Buka di Google Maps</a></div>${amaranPoSenaraiHTML(p)}`;
+  return `<div class="ph-name">${esc(p.name)}</div><div class="ph-sub">${esc(p.negeri)} · ${statusHTML(s)}</div>${amaranPoSenaraiHTML(p)}`;
 }
 // Pop-up PO: senarai amaran harga (amaranPo) ikut penapis komoditi/varieti, terburuk dahulu (5 dipaparkan, selebihnya di sebalik butang Lihat lagi).
 function amaranPoSenaraiHTML(p) {

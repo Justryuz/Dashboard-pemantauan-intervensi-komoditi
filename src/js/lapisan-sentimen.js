@@ -272,9 +272,6 @@
     g.item.forEach((r) => senarai.append(blokItem(r)));
     n.append(senarai);
     n.append(el('div', 'banjir-popup-sumber', 'Sumber: AI Muse · db-curated'));
-    const gm = el('div', 'gmaps-baris');
-    if (typeof gmapsPautan === 'function') gm.append(gmapsPautan(g.lat, g.lng));
-    n.append(gm);
     return n;
   }
   function kosongSorot() {

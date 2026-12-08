@@ -257,8 +257,8 @@ const ok = (nama, cond, info) => {
         pop.teks,
       );
       ok(
-        T + "pop-up hover: pautan 'Buka di Google Maps', tiada butang tutup, z-index >= 10",
-        pop.gmaps && /Buka di Google Maps/.test(pop.teks) && !pop.tutup && Number(pop.z) >= 10,
+        T + "pop-up hover: tiada pautan 'Buka di Google Maps', tiada butang tutup, z-index >= 10",
+        !pop.gmaps && !/Buka di Google Maps/.test(pop.teks) && !pop.tutup && Number(pop.z) >= 10,
         pop,
       );
       // keluar dari petak -> tutup dalam ~500 ms
@@ -547,7 +547,7 @@ const ok = (nama, cond, info) => {
         /Tiada data logistik/.test(ivh) &&
           /Pemetaan: FIS 2\.1 \(Power BI\)/.test(ivh) &&
           /Muar, Segamat, Tangkak/.test(ivh) &&
-          /Buka di Google Maps/.test(ivh),
+          !/Buka di Google Maps/.test(ivh),
         ivh,
       );
       await page.mouse.move(5, 5);

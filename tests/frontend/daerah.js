@@ -248,8 +248,8 @@ const radarStub = () => ({
     );
     ok('(iv) pop-up PO penyelia', /PO penyelia \(FIS 2\.1\)/.test(pop.teks), pop.teks);
     ok(
-      '(iv) pautan Google Maps ke titik tengah',
-      !!pop.gm && /google\.com\/maps\/search\/\?api=1&query=\d/.test(pop.gm),
+      '(iv) tiada pautan Google Maps',
+      !pop.gm && !/Google Maps/.test(pop.teks),
       pop.gm,
     );
     await foto(page, '1440-gelap-lalai-zum9');
@@ -345,9 +345,9 @@ const radarStub = () => ({
     await sp.waitForSelector('.po-hover-popup .daerah-hover', { timeout: 5000 });
     const hv = await sp.$eval('.po-hover-popup .daerah-hover', (e) => e.innerText);
     ok(
-      '(x) hover penanda daerah: pop-up nama, Google Maps dan amaran harga',
+      '(x) hover penanda daerah: pop-up nama dan amaran harga, tiada Google Maps',
       /^Daerah /.test(hv) &&
-        /Buka di Google Maps/.test(hv) &&
+        !/Google Maps/.test(hv) &&
         /Amaran harga|Tiada amaran harga|Tiada data harga/.test(hv),
       hv,
     );

@@ -1826,13 +1826,10 @@
       : typeof senaraiAmaranHTML === 'function'
         ? senaraiAmaranHTML(tajuk, baris)
         : `<div class="ph-out">${E(tajuk)}</div><div class="ph-amaran-senarai">${baris.join('')}</div>`;
-    const gm =
-      'https://www.google.com/maps/search/?api=1&query=' +
-      encodeURIComponent(g.nama + ', ' + g.daerah + ', ' + g.negeri);
     const anggaran = INS_ANGGARAN.has(g.lokasiStatus)
       ? '<div class="outlet-note">Lokasi anggaran (berhampiran pusat daerah), bukan lokasi sebenar.</div>'
       : '';
-    return `<div class="daerah-popup iv-inst-pop"><div class="ph-name">${E(g.nama)}</div><div class="ph-sub">${E(jenis.label)} · ${E(g.daerah)}, ${E(g.negeri)} · ${E(lbl(g.status))}</div>${anggaran}<div class="gmaps-baris ph-gmaps-atas"><a class="gmaps-link" href="${E(gm)}" target="_blank" rel="noopener noreferrer">Cari di Google Maps</a></div>${isi}<div class="outlet-note">Status dibanding dengan ambang negeri.</div></div>`;
+    return `<div class="daerah-popup iv-inst-pop"><div class="ph-name">${E(g.nama)}</div><div class="ph-sub">${E(jenis.label)} · ${E(g.daerah)}, ${E(g.negeri)} · ${E(lbl(g.status))}</div>${anggaran}${isi}<div class="outlet-note">Status dibanding dengan ambang negeri.</div></div>`;
   }
   /* ----- PO tambahan (FIS 2.1): status harga daripada mod yang sedang dipilih ----- */
   const TBHD = { sedia: false, memuat: false, rows: [] };
