@@ -194,17 +194,9 @@ function fixtureDG() {
     );
     ok('(iv) pop-up: Lihat lagi', pop && pop.lagi);
     ok(
-      '(iv) pop-up: Google Maps href (titik kumpulan)',
-      pop &&
-        pop.href ===
-          'https://www.google.com/maps/search/?api=1&query=' +
-            encodeURIComponent(pop.k.lat + ',' + pop.k.lng),
+      '(iv) pop-up: tiada pautan Google Maps',
+      pop && !pop.href && !/Google Maps/.test(pop.teks),
       pop && [pop.href, pop.k],
-    );
-    ok(
-      '(iv) pop-up: target=_blank rel=noopener noreferrer',
-      pop && pop.target === '_blank' && pop.rel === 'noopener noreferrer',
-      pop,
     );
     await foto(page, '1440-gelap-amaran');
 
@@ -249,11 +241,7 @@ function fixtureDG() {
       !/windy/i.test(await page.$eval('#petaKawalan', (e) => e.innerText)),
     );
 
-    // (vii) Google Maps dalam pop-up PO (hover) dan stesen JPS
-    const po = await page.evaluate(() => {
-      const p = DASHBOARD_TEST.DATA.po[0];
-      return { id: p.id, lat: p.lat, lon: p.lon };
-    });
+    // (vii) Pop-up PO (hover) dan stesen JPS: tiada pautan Google Maps (dibuang atas permintaan pengguna)
     // Pop-up amaran (klik) kini di atas penanda; tutup dahulu supaya hover mengena penanda PO.
     await page.evaluate(() =>
       document
@@ -261,50 +249,28 @@ function fixtureDG() {
         .forEach((e) => e.remove()),
     );
     await page.hover('.po-marker');
-    await page.waitForSelector('.po-hover-popup .gmaps-link');
-    const gl = await page.$eval('.po-hover-popup .gmaps-link', (a) => ({
-      href: a.getAttribute('href'),
-      target: a.target,
-      rel: a.rel,
-    }));
-    const ph = await page.evaluate(() => {
-      const el = document.querySelector('.po-hover-popup .ph-name');
-      const p = DASHBOARD_TEST.DATA.po.find((x) => x.name === el.textContent);
-      return { lat: p.lat, lon: p.lon };
-    });
+    await page.waitForSelector('.po-hover-popup .ph-name');
     ok(
-      '(vii) pop-up PO: href Google Maps betul',
-      gl.href ===
-        'https://www.google.com/maps/search/?api=1&query=' +
-          encodeURIComponent(`${ph.lat},${ph.lon}`),
-      [gl, ph],
-    );
-    ok(
-      '(vii) pop-up PO: target + rel',
-      gl.target === '_blank' && gl.rel === 'noopener noreferrer',
-      gl,
+      '(vii) pop-up PO: tiada pautan Google Maps',
+      await page.evaluate(
+        () =>
+          !document.querySelector('.po-hover-popup .gmaps-link') &&
+          !/Google Maps/.test(document.querySelector('.po-hover-popup').innerText),
+      ),
     );
     // kursor boleh bergerak ke pop-up tanpa ia hilang
-    const kotak = await (await page.$('.po-hover-popup .gmaps-link')).boundingBox();
+    const kotak = await (await page.$('.po-hover-popup .ph-name')).boundingBox();
     await page.mouse.move(kotak.x + 3, kotak.y + 3, { steps: 8 });
     await sleep(500);
-    ok(
-      '(vii) pop-up PO kekal bila kursor di atasnya',
-      !!(await page.$('.po-hover-popup .gmaps-link')),
-    );
+    ok('(vii) pop-up PO kekal bila kursor di atasnya', !!(await page.$('.po-hover-popup .ph-name')));
     const st = await page.evaluate(() => {
       const p = DASHBOARD_TEST.bukaPopupStesen(
         { nama: 'UJI', statusRasmi: 'Waspada', parasAir: 3, lat: 3.1234, lon: 101.5678 },
         [101.5, 3.1],
       );
-      const a = p.getElement().querySelector('.gmaps-link');
-      return a && a.getAttribute('href');
+      return !p.getElement().querySelector('.gmaps-link');
     });
-    ok(
-      '(vii) pop-up stesen JPS: koordinat stesen',
-      st === 'https://www.google.com/maps/search/?api=1&query=3.1234%2C101.5678',
-      st,
-    );
+    ok('(vii) pop-up stesen JPS: tiada pautan Google Maps', st);
 
     ok(
       'tiada pelanggaran CSP',

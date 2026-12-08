@@ -288,7 +288,7 @@ function fixtureDG() {
         gmaps: !!pp.querySelector('.gmaps-link'),
       };
     }, iB);
-    ok('pop-up Sabah: 2 amaran (BAHAYA + UMUM), semua Aktif, daerah disenarai, Google Maps', pop.n === 2 && pop.tahap.includes('BAHAYA') && pop.tahap.includes('UMUM') && pop.chip.every((x) => x === 'Aktif') && /Daerah: .*Telupid/.test(pop.teks) && /Kudat/.test(pop.teks) && !/Tamat/.test(pop.teks) && /Amaran Rasmi · Sabah \(2\)/.test(pop.teks) && pop.gmaps, pop);
+    ok('pop-up Sabah: 2 amaran (BAHAYA + UMUM), semua Aktif, daerah disenarai, tiada Google Maps', pop.n === 2 && pop.tahap.includes('BAHAYA') && pop.tahap.includes('UMUM') && pop.chip.every((x) => x === 'Aktif') && /Daerah: .*Telupid/.test(pop.teks) && /Kudat/.test(pop.teks) && !/Tamat/.test(pop.teks) && /Amaran Rasmi · Sabah \(2\)/.test(pop.teks) && !pop.gmaps, pop);
     await page.click('.maplibregl-popup .amaran-popup-item[data-amaran="' + iB + '"] [data-act="amaran-peta-lihat"]');
     const s = await page.evaluate((i) => ({
       tab: document.getElementById('ewsTabAmaran').getAttribute('aria-selected'),

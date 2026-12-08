@@ -93,7 +93,7 @@
     n.append(r);
     return r;
   };
-  // Pop-up PO tambahan: susun atur sama dengan pop-up PO utama (gelap; nama, negeri · status, Google Maps,
+  // Pop-up PO tambahan: susun atur sama dengan pop-up PO utama (gelap; nama, negeri · status, tanpa Google Maps,
   // senarai amaran harga ▲/▼ dengan "Lihat lagi"), diikuti nota ringkas PO tambahan.
   // info = {status, statusTeks, sebab, amaranHTML}
   function popupNode(p, info) {
@@ -112,9 +112,7 @@
     s.textContent = '● ' + ((info && info.statusTeks) || 'Tiada ambang');
     sub.append(s);
     n.append(sub);
-    const g = div('gmaps-baris ph-gmaps-atas');
-    if (typeof gmapsPautan === 'function') g.append(gmapsPautan(p.lat, p.lon));
-    n.append(g);
+    // Pautan Google Maps dibuang daripada pop-up PO tambahan (permintaan pengguna).
     if (info && info.amaranHTML) {
       // HTML dibina dan di-escape oleh amaranHTML()
       const a = div('po-tbh-amaran');

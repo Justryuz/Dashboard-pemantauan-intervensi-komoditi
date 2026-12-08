@@ -393,9 +393,9 @@ const ITEM = [
       ['ringkasan', /Tembikai: nota ujian/],
       ['Lihat lagi', /Lihat lagi/],
       ['sumber', /Sumber: AI Muse · db-curated/],
-      ['Google Maps', /Buka di Google Maps/],
     ])
       ok('(5) pop-up ' + nama, re.test(pop.teks), pop.teks);
+    ok('(5) pop-up tiada Google Maps', !/Google Maps/.test(pop.teks), pop.teks);
     ok(
       '(5) pop-up sepenuhnya dalam kanvas peta',
       await page.evaluate(() => {
@@ -411,7 +411,7 @@ const ITEM = [
         );
       }),
     );
-    ok('(5) pautan GMaps ke koordinat', pop.gm && /query=1\.\d+%2C103\.\d+/.test(pop.gm), pop.gm);
+    ok('(5) tiada pautan GMaps', !pop.gm, pop.gm);
     ok(
       '(5) item disorot dalam senarai',
       await page.$eval('#ewsMuseBody [data-kid="tembikai"]', (e) =>

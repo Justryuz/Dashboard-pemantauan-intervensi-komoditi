@@ -805,13 +805,8 @@ const siklonAda = () => ({
       pop.nama,
     );
     ok(
-      '(vi) pautan Google Maps ikut koordinat klik',
-      !!pop.href &&
-        pop.href.startsWith('https://www.google.com/maps/search/?api=1&query=') &&
-        (() => {
-          const [la, lo] = decodeURIComponent(pop.href.split('query=')[1]).split(',').map(Number);
-          return hampir(la, sasaran.lat, 0.01) && hampir(lo, sasaran.lon, 0.01);
-        })(),
+      '(vi) tiada pautan Google Maps',
+      !pop.href && !/Google Maps/.test(pop.teks),
       pop.href,
     );
     ok(

@@ -334,12 +334,6 @@
       sub.append(...s.childNodes);
     }
     n.append(sub);
-    const lat = Number.isFinite(p.lat) ? p.lat : lngLat.lat;
-    const lon = Number.isFinite(p.lon) ? p.lon : lngLat.lng;
-    const g = document.createElement('div');
-    g.className = 'gmaps-baris ph-gmaps-atas';
-    if (typeof gmapsPautan === 'function') g.append(gmapsPautan(lat, lon));
-    n.append(g);
     const po = poPenyelia(f);
     if (typeof amaranDaerahSenaraiHTML === 'function') {
       const a = document.createElement('div');

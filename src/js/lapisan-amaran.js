@@ -665,7 +665,6 @@
       b.dataset.act = 'amaran-peta-lihat';
       b.addEventListener('click', () => sorotItem(i));
       aksi.append(b);
-      if (i === item[item.length - 1]) aksi.append(gmapsPautan(g.lat, g.lng));
       k.append(aksi);
       n.append(k);
     });

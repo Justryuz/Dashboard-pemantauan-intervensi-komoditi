@@ -222,7 +222,7 @@ function fixtureCuaca() {
       ok(`${T}laut: paling banyak 3 kawasan laut`, pl.sebelum > 0 && pl.sebelum <= 3, pl);
       ok(`${T}laut: '+N kawasan laut lain' dan 'Tunjuk semua'`, /^\+\d+ kawasan laut lain$/.test(pl.baki || '') && pl.btn === 'Tunjuk semua', pl);
       ok(`${T}laut: satu nota kaki (tidak dipetakan + anggaran)`, pl.nota.length === 1 && /Tidak dipetakan: Reef North, Reef South/.test(pl.nota[0]) && /Kedudukan kawasan laut ialah anggaran/.test(pl.nota[0]) && pl.notaDiLuarSumber, pl);
-      ok(`${T}laut: 'Lihat lagi' + 'Buka di Google Maps' satu baris`, pl.aksi.length === 1 && pl.aksi[0].join('|') === 'Lihat lagi|Buka di Google Maps', pl.aksi);
+      ok(`${T}laut: 'Lihat lagi' satu baris, tiada Google Maps`, pl.aksi.length === 1 && pl.aksi[0].join('|') === 'Lihat lagi', pl.aksi);
       sahSentuh(T, 'laut', await sentuh(page));
       const s1 = await sentuh(page);
       ok(`${T}laut: lebar <= 320px`, s1.lebar <= 322, s1.lebar);
