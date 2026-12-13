@@ -199,8 +199,11 @@ function mingguan(titik, terkini) {
     );
     const rujukan = await ev(() => document.getElementById('ivPriList').innerText);
     ok(
-      'baris memaparkan sebab dan tahun asas',
-      /z = /.test(rujukan) && /asas 20\d\d/.test(rujukan),
+      'baris memaparkan sebab amaran (bahasa mudah) dan tahun asas; tiada teks z / minggu sebelum',
+      /Sebab amaran/.test(rujukan) &&
+        /asas tahun 20\d\d/.test(rujukan) &&
+        !/z = /.test(rujukan) &&
+        !/minggu sebelum/.test(rujukan),
       rujukan.slice(0, 400),
     );
     ok('tiada ramalan/prototaip pada baris', !/Ramalan|prototaip/.test(rujukan), rujukan.slice(0, 400));

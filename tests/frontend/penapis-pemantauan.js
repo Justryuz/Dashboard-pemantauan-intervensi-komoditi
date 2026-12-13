@@ -60,10 +60,15 @@ const IDS = [
     const kpi = () =>
       ev(() =>
         Object.fromEntries(
-          [...document.querySelectorAll('#kpis .kpi')].map((k) => [
-            k.querySelector('.kpi-label').textContent.trim(),
-            k.querySelector('.kpi-value').textContent.trim(),
-          ]),
+          // Angka kad = PO utama + PO tambahan; semakan di sini guna kiraan PO utama (data-utama pada kad)
+          [...document.querySelectorAll('#kpis .kpi')].map((k) => {
+            return [
+              k.querySelector('.kpi-label').textContent.trim(),
+              k.dataset.utama != null
+                ? k.dataset.utama
+                : k.querySelector('.kpi-value').textContent.trim().replace(/,/g, ''),
+            ];
+          }),
         ),
       );
 

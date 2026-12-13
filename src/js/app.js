@@ -106,6 +106,8 @@ const PERINGKAT_API = { Ladang: 'LADANG', Borong: 'BORONG', Runcit: 'RUNCIT' };
 const PERINGKAT_NAMA = { LADANG: 'Ladang', BORONG: 'Borong', RUNCIT: 'Runcit' };
 // Peringkat yang dinilai amaran di Pemantauan: ketiga-tiga, dua arah (harga naik melepasi siling / turun di bawah lantai).
 const PERINGKAT_AMARAN = ['LADANG', 'RUNCIT', 'BORONG'];
+// Titik (penanda) daerah di peta Pemantauan: disembunyikan; kawasan daerah + hover pop-up digunakan.
+const PAPAR_TITIK_DAERAH = false;
 const normD = HARGADB.normDaerah;
 // (NEGERI DB | nama daerah DB ternormal) -> id PO tambahan (satu daerah boleh dalam beberapa PO tambahan)
 const TBH_KUNCI = new Map();
@@ -714,47 +716,54 @@ function renderKpis() {
         0,
       )
     : null;
+  // PO tambahan (bila suis PO Tambahan ON): dikira berasingan sebagai "+N PO tambahan" bagi setiap kad
+  const tbh = statePOTambahan();
+  const bilTbh = (s) => tbh.filter((p) => poStatus(p) === s).length;
+  const isuTbh = HD.sedia
+    ? tbh.reduce(
+        (n, p) =>
+          n +
+          PERINGKAT_AMARAN.reduce(
+            (m, pr) =>
+              m +
+              ((HD.idxPO[pr] && HD.idxPO[pr].get(p.id)) || []).filter(
+                (r) => padanRekod(r) && (r.status === 'merah' || r.status === 'kuning'),
+              ).length,
+            0,
+          ),
+        0,
+      )
+    : 0;
+  // Angka kad = PO utama + PO tambahan (dicampur). Pecahan tidak dipaparkan; disimpan dalam data-utama /
+  // data-tambahan pada kad (untuk ujian dan tooltip).
+  const kad = (label, s, foot, cl) => {
+    const u = HD.sedia ? bil(s) : null;
+    const t = bilTbh(s);
+    return [label, u == null ? null : u + t, foot, cl, u, t];
+  };
   const items = [
     [
       'PO Dalam Tapisan',
-      pos.length,
-      'Daripada 15 PO yang dipetakan' +
-        (statePOTambahan().length
-          ? `<span class="kpi-tambahan">+${statePOTambahan().length} PO tambahan</span>`
-          : ''),
+      pos.length + tbh.length,
+      tbh.length ? 'PO utama dan PO tambahan dalam tapisan' : 'Daripada 15 PO yang dipetakan',
       'cyan',
+      pos.length,
+      tbh.length,
     ],
-    [
-      `PO ${labels.merah}`,
-      HD.sedia ? bil('merah') : null,
-      'Merah · 1 daerah merah atau lebih',
-      'red',
-    ],
-    [
-      `PO ${labels.kuning}`,
-      HD.sedia ? bil('kuning') : null,
-      'Kuning · 30% daerah kuning atau purata PO kuning',
-      'yellow',
-    ],
-    [
-      `PO ${labels.hijau}`,
-      HD.sedia ? bil('hijau') : null,
-      'Hijau · tiada daerah merah, data cukup',
-      'green',
-    ],
-    [
-      'PO Tiada Ambang',
-      HD.sedia ? bil('kelabu') : null,
-      'Kelabu · data daerah tidak cukup',
-      'grey',
-    ],
-    ['Isu Komoditi', isu, 'Kunci harga merah atau kuning', 'red'],
+    kad(`PO ${labels.merah}`, 'merah', 'Merah · 1 daerah merah atau lebih', 'red'),
+    kad(`PO ${labels.kuning}`, 'kuning', 'Kuning · 30% daerah kuning atau purata PO kuning', 'yellow'),
+    kad(`PO ${labels.hijau}`, 'hijau', 'Hijau · tiada daerah merah, data cukup', 'green'),
+    kad('PO Tiada Ambang', 'kelabu', 'Kelabu · data daerah tidak cukup', 'grey'),
+    ['Isu Komoditi', isu == null ? null : isu + isuTbh, 'Kunci harga merah atau kuning', 'red', isu, isuTbh],
   ];
   $('kpis').innerHTML = items
-    .map(
-      ([label, value, foot, cl]) =>
-        `<article class="kpi ${cl}"><div class="kpi-label">${label}</div><div class="kpi-value">${value == null ? '…' : fmt(value)}</div><div class="kpi-foot">${foot}</div></article>`,
-    )
+    .map(([label, value, foot, cl, u, t]) => {
+      const dat =
+        u == null ? '' : ` data-utama="${u}" data-tambahan="${tbh.length ? t : 0}"`;
+      const tip =
+        u != null && tbh.length ? ` title="${fmt(u)} PO utama + ${fmt(t)} PO tambahan"` : '';
+      return `<article class="kpi ${cl}"${dat}${tip}><div class="kpi-label">${label}</div><div class="kpi-value">${value == null ? '…' : fmt(value)}</div><div class="kpi-foot">${foot}</div></article>`;
+    })
     .join('');
   if ($('actionCount')) $('actionCount').textContent = actions.length;
 }
@@ -978,7 +987,9 @@ function renderMap() {
       });
       addMapMarker(el, p.lon, p.lat);
     });
-    if (state.po) {
+    // Titik daerah disembunyikan (permintaan pengguna): kawasan daerah diwarnakan ikut status amaran dan pop-up
+    // maklumat harga dibuka bila hover kawasan (lapisan-daerah.js). Tetapkan PAPAR_TITIK_DAERAH = true untuk kembali.
+    if (state.po && PAPAR_TITIK_DAERAH) {
       const p = poById[state.po];
       p.districts.forEach((d, i) => {
         const s = poStatus(p, d[0]);
@@ -2135,14 +2146,17 @@ function amaranDaerahSenaraiHTML(pos, district) {
   const senarai = isu.length ? isu : rr;
   const tunjuk = senarai;
   const kelas = { merah: 'red', kuning: 'yellow', hijau: 'green', kelabu: 'grey' };
+  // Setiap baris: komoditi, varieti, peringkat, harga semasa, status dan sebab amaran (bahasa mudah, bernombor)
   const baris = tunjuk.map((r) => {
-    const butir = [];
-    if (r.pctMinggu != null)
-      butir.push(`minggu ke minggu ${r.pctMinggu >= 0 ? '+' : ''}${r.pctMinggu.toFixed(1)}%`);
-    if (r.peringkat === 'LADANG' && r.lantai != null) butir.push(`lantai ${money(r.lantai)}`);
-    if (r.peringkat === 'RUNCIT' && r.siling != null) butir.push(`siling ${money(r.siling)}`);
-    if (r.mean != null) butir.push(`purata asas ${money(r.mean)}`);
-    return `<div class="ph-amaran${arahKelas(r, r.status)}"><div class="ph-amaran-tajuk"><i class="dot ${kelas[r.status] || 'grey'}"></i>${HARGADB.arahHTML(r, { ringkas: true })}<b>${esc(namaRekod(r))}</b> · ${esc(PERINGKAT_NAMA[r.peringkat])}${r.harga == null ? '' : ` · ${money(r.harga)}${r.unit ? ' / ' + esc(r.unit) : ''}`} · ${labels[r.status] || labels.kelabu}</div><div class="ph-amaran-sebab">${esc(r.sebab)}</div>${butir.length ? `<div class="ph-amaran-daerah">${esc(butir.join(' · '))}</div>` : ''}${gantiHTML(r)}${NotaAmbang.butiranHTML(r)}</div>`;
+    const st = r.status || 'kelabu';
+    const kom = namaKom(r.commodity);
+    const vr = r.variety && r.variety !== r.commodity ? namaKom(r.variety) : '—';
+    const sebab = HARGADB.sebabMudah(r);
+    const sebabHTML = sebab.length
+      ? `<ol class="ph-sebab-senarai">${sebab.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>`
+      : `<span>${esc(r.sebab || '—')}</span>`;
+    const kv = (k, v) => `<div class="ph-kv"><span>${k}</span><b>${v}</b></div>`;
+    return `<div class="ph-amaran ph-amaran-butir${arahKelas(r, st)}"><div class="ph-amaran-tajuk"><i class="dot ${kelas[st] || 'grey'}"></i>${HARGADB.arahHTML(r, { ringkas: true })}<b>${esc(kom)}</b></div>${kv('Varieti', esc(vr))}${kv('Peringkat', esc(PERINGKAT_NAMA[r.peringkat] || r.peringkat))}${kv('Harga semasa', r.harga == null ? '—' : `${money(r.harga)}${r.unit ? ' / ' + esc(r.unit) : ''}`)}${kv('Status', `<span class="status-text status-${st}">${esc(labels[st] || labels.kelabu)}</span>`)}<div class="ph-kv ph-kv-sebab"><span>Sebab amaran</span>${sebabHTML}</div>${gantiHTML(r)}${NotaAmbang.butiranHTML(r)}</div>`;
   });
   const mg = rr[0].minggu && rr[0].minggu.iso ? ` · minggu ${rr[0].minggu.iso}` : '';
   const tajuk = isu.length

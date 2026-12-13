@@ -1083,6 +1083,87 @@ ok('jawabHarga/jawabMeta/ambang fixture: hanya senarai putih (config sebenar), 1
   assert.ok(a.baris.length > 0 && a.baris.every((b) => s.padan(b.commodity, b.variety)));
 });
 
+/* --- Ambang aras daerah (ambang_amaran_harga_by_daerah) --- */
+const BD = (o) => ({
+  id: o.id,
+  tahun: o.tahun,
+  negeri: o.negeri || 'KEDAH',
+  daerah: o.daerah || 'Kota Setar',
+  peringkat: o.peringkat || 'BORONG',
+  commodity: o.commodity || 'Ayam',
+  commodity_variety_name: o.v || 'AYAM HIDUP',
+  mean_harga: o.mean,
+  sd_harga: o.sd ?? 0.5,
+  bilangan_rekod: o.bil ?? 50,
+  nilai_perubahan_rm: o.ap ?? 15,
+  nilai_perubahan_unit: o.ap === null ? null : '%',
+  ceiling_warning: o.siling ?? null,
+  floor_warning: o.lantai ?? null,
+});
+ok('binaAmbangDaerah: tahun 2025 diutamakan, 2024 sandaran; pendua id dibuang; nama dinormalkan', () => {
+  const { baris, kiraan } = kira.binaAmbangDaerah([
+    BD({ id: 1, tahun: 2024, mean: 6, lantai: 5, siling: 9 }),
+    BD({ id: 2, tahun: 2025, mean: 7, lantai: 5, siling: 9 }),
+    BD({ id: 2, tahun: 2025, mean: 7, lantai: 5, siling: 9 }), // pendua
+    BD({ id: 3, tahun: 2024, daerah: 'Pendang', mean: 6.5, lantai: 5, siling: 9 }),
+    BD({ id: 4, tahun: 2023, daerah: 'Padang Terap', mean: 6, lantai: 5, siling: 9 }), // tahun lain diabaikan
+  ]);
+  assert.strictEqual(kiraan.pendua, 1);
+  assert.strictEqual(baris.length, 2);
+  const ks = baris.find((b) => b.daerah === 'KOTA SETAR');
+  assert.deepStrictEqual(
+    [ks.asas, ks.mean, ks.commodity, ks.variety, ks.peringkat, ks.arasAmbang],
+    [2025, 7, 'AYAM', 'AYAM HIDUP', 'BORONG', 'daerah'],
+  );
+  assert.deepStrictEqual(ks.perubahan, { nilai: 15, unit: '%' });
+  assert.strictEqual(ks.bilangan, 50);
+  assert.strictEqual(baris.find((b) => b.daerah === 'PENDANG').asas, 2024);
+  assert.deepStrictEqual(kiraan.asas, { 2024: 1, 2025: 1 });
+});
+ok('binaAmbangDaerah: siling < purata / lantai > purata -> lantai+siling dikecualikan, purata/sd kekal', () => {
+  const { baris, kiraan } = kira.binaAmbangDaerah([
+    BD({ id: 1, tahun: 2025, mean: 7.12, sd: 0.2, lantai: 5.53, siling: 6.55 }),
+    BD({ id: 2, tahun: 2025, daerah: 'Pendang', mean: 5, lantai: 5.53, siling: 9 }),
+    BD({ id: 3, tahun: 2025, daerah: 'Kubang Pasu', mean: 6, lantai: 5.53, siling: 6.55 }),
+    BD({ id: 4, tahun: 2025, negeri: 'PAHANG', daerah: 'Lipis', mean: 6, lantai: 5, siling: 9 }),
+  ]);
+  const ks = baris.find((b) => b.daerah === 'KOTA SETAR');
+  assert.strictEqual(ks.lantai, null);
+  assert.strictEqual(ks.siling, null);
+  assert.strictEqual(ks.mean, 7.12);
+  assert.strictEqual(ks.sd, 0.2);
+  assert.match(ks.hadDikecuali.sebab, /siling RM 6\.55 di bawah purata RM 7\.12/);
+  assert.match(baris.find((b) => b.daerah === 'PENDANG').hadDikecuali.sebab, /lantai RM 5\.53 di atas purata/);
+  const kp = baris.find((b) => b.daerah === 'KUBANG PASU');
+  assert.deepStrictEqual([kp.lantai, kp.siling, kp.hadDikecuali], [5.53, 6.55, null]);
+  // alias ejaan daerah jadual -> DB Harga
+  assert.ok(baris.some((b) => b.negeri === 'PAHANG' && b.daerah === 'KUALA LIPIS'));
+  assert.strictEqual(kiraan.hadDikecuali, 2);
+});
+ok('cariAmbang / jawabHarga: baris daerah guna ambang daerah, sandaran negeri; z dinilai walaupun siling dikecualikan', () => {
+  const ambang = {
+    baris: [
+      { peringkat: 'BORONG', commodity: 'AYAM', variety: 'AYAM HIDUP', negeri: 'KEDAH', asas: 2024, mean: 5, sd: 1, lantai: 3, siling: 9, perubahan: null, bilangan: 100 },
+    ],
+    barisDaerah: kira.binaAmbangDaerah([BD({ id: 1, tahun: 2025, mean: 7.12, sd: 0.2, lantai: 5.53, siling: 6.55 })]).baris,
+  };
+  const idx = kira.indeksAmbang(ambang);
+  const d = kira.cariAmbang(idx, 'BORONG', 'AYAM', 'AYAM HIDUP', 'KEDAH', 'KOTA SETAR');
+  assert.strictEqual(d.arasAmbang, 'daerah');
+  assert.strictEqual(d.asas, 2025);
+  const n = kira.cariAmbang(idx, 'BORONG', 'AYAM', 'AYAM HIDUP', 'KEDAH', 'PENDANG');
+  assert.strictEqual(n.asas, 2024); // sandaran negeri
+  assert.strictEqual(kira.cariAmbang(idx, 'BORONG', 'AYAM', 'AYAM HIDUP', 'KEDAH', null).asas, 2024);
+  // nilaiAlarm dengan ambang daerah: siling dikecualikan -> hanya syarat z (7.6 vs 7.12 / 0.2 = 2.4σ merah)
+  const a = kira.nilaiAlarm(
+    'pengguna',
+    { harga: 7.6, hargaSebelum: 7.5, mean: d.mean, sd: d.sd, lantai: d.lantai, siling: d.siling, bilangan: d.bilangan, ambangPerubahan: d.perubahan, adaAmbang: true, asas: d.asas },
+  );
+  assert.strictEqual(a.status, 'merah');
+  assert.match(a.sebab, /z = 2\.4σ \(asas 2025\)/);
+  assert.ok(!/siling/.test(a.sebab));
+});
+
 (async () => {
   for (const [nama, fn] of senarai) {
     try {

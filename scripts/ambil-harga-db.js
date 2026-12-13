@@ -43,6 +43,15 @@ hargaDb
       .forEach((x) => console.log(`  ${x.negeri} / ${x.daerah || '-'}: ${x.bil} entri`));
     console.log(`Daerah PO tidak padan dalam data: ${m.daerahTakPadan.length}`);
     m.daerahTakPadan.forEach((x) => console.log(`  ${x.po}: ${x.daerah}`));
+    if (m.ambang && m.ambang.daerah) {
+      const ad = m.ambang.daerah;
+      const asas = Object.entries(ad.asas || {})
+        .map(([k, v]) => k + ': ' + v)
+        .join(', ');
+      console.log(
+        `Ambang aras daerah: ${nombor(ad.baris)} kunci (asas ${asas || '-'}), lantai/siling dikecualikan ${ad.hadDikecuali}, pendua ${ad.pendua}${ad.ralat ? ', RALAT: ' + ad.ralat : ''}`,
+      );
+    }
     if (m.ambang)
       console.log(
         `Ambang: ${m.ambang.baris} baris, bilangan_rekod tidak ditemui: ${m.ambang.bilanganTiadaDitemui}, asas ${JSON.stringify(m.ambang.asas)}`,

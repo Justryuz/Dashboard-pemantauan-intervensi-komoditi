@@ -2701,3 +2701,58 @@ html[data-theme='cerah'] .iv-seg-b[aria-pressed='true'] {
   color: var(--muted);
   font-size: 10.5px;
 }
+
+/* Senarai Keutamaan: sebab amaran bahasa mudah (sama dengan pop-up daerah Pemantauan) */
+.iv-r-sebab {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.iv-r-sebab > span {
+  color: var(--muted);
+}
+.iv-r-sebab ol {
+  margin: 0;
+  padding-left: 16px;
+}
+
+/* Senarai Keutamaan (padat): harga semasa di sebelah skor; sebab amaran sebaris label */
+.iv-r-harga {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  margin-left: auto;
+  font-size: 13px;
+}
+.iv-r-harga small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.iv-r-harga b {
+  font-weight: 800;
+}
+.iv-row .iv-r2 {
+  margin-top: 4px;
+}
+.iv-row .iv-r-sebab {
+  margin-top: 4px;
+  grid-template-columns: 88px minmax(0, 1fr);
+}
+.iv-row .na-butiran {
+  margin-top: 4px;
+}
+.iv-row .iv-r4 {
+  margin-top: 6px;
+}
+.iv-row .iv-r2 .iv-r-loc {
+  display: inline;
+  flex: none;
+  overflow: visible;
+  font-size: inherit;
+  color: inherit;
+  order: 0;
+}

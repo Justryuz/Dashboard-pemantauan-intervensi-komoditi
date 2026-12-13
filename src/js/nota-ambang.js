@@ -23,7 +23,7 @@
 <li><b>Sisihan piawai (z)</b>: ≥ ${Z_KUNING}σ dari purata → ${titik('kuning')}Perlu Perhatian; ≥ ${Z_MERAH}σ → ${titik('merah')}Kritikal</li>
 <li><b>Lantai / siling dasar</b>: harga di bawah lantai atau melepasi siling → terus ${titik('merah')}Kritikal</li>
 </ol>
-<p class="na-kecil">Ambang perubahan (peratus atau RM) dan harga dasar lantai/siling daripada <i>maklumat_ami</i>; purata dan σ daripada tahun asas (2024/2025, sah jika rekod ≥ 8). Jika σ tidak sah hanya syarat 2 dilangkau. ${titik('kelabu')}Kelabu = tiada syarat boleh dinilai. Amaran PO: merah jika ≥ 1 daerah merah; kuning jika ≥ 30% daerah kuning atau purata PO kuning.</p>
+<p class="na-kecil"><b>Ambang aras daerah</b> (jadual <i>ambang_amaran_harga_by_daerah</i>): purata, σ, ambang perubahan dan lantai/siling bagi setiap daerah; tahun asas 2025, jika tiada 2024. Lantai/siling yang tidak selari dengan purata daerah (siling di bawah purata atau lantai di atas purata) dikecualikan, jadi syarat 3 dilangkau bagi daerah itu. Daerah tanpa ambang daerah, harga purata PO dan negeri guna ambang negeri. σ sah jika rekod ≥ 8; jika σ tidak sah hanya syarat 2 dilangkau. ${titik('kelabu')}Kelabu = tiada syarat boleh dinilai. Amaran PO: merah jika ≥ 1 daerah merah; kuning jika ≥ 30% daerah kuning atau purata PO kuning.</p>
 <p class="na-kecil">Klik "Lihat ambang" pada sesuatu komoditi untuk nilai ambang sebenar yang digunakan.</p>`;
 
   // A) Butang + kotak nota (kotak dipasang pada body semasa dibuka supaya tidak dipotong oleh bekas legenda).
@@ -150,8 +150,24 @@
           ? '<br><small class="na-amaran">Ambang dasar bercanggah dengan purata (siling di bawah purata atau lantai di atas purata)</small>'
           : '';
       baris.push(['Lantai / siling dasar', `${rm(r.lantai)} / ${rm(r.siling)}${cangg}`, nilai, st]);
-    } else baris.push(['Lantai / siling dasar', 'tiada', '—', null]);
+    } else if (r.hadDikecuali)
+      baris.push([
+        'Lantai / siling dasar',
+        `${rm(r.hadDikecuali.lantai)} / ${rm(r.hadDikecuali.siling)}<br><small class="na-amaran">Dikecualikan: ${esc(r.hadDikecuali.sebab)} (tidak selari dengan harga tempatan)</small>`,
+        '— (dilangkau)',
+        null,
+      ]);
+    else baris.push(['Lantai / siling dasar', 'tiada', '—', null]);
+    const arasTeks =
+      r.arasAmbang === 'daerah'
+        ? `daerah ${r.daerah || ''}`.trim()
+        : r.arasAmbang === 'negeri'
+          ? 'negeri'
+          : '';
     const kep = [PR[r.peringkat] || r.peringkat, r.negeri].filter(Boolean).map(esc).join(', ');
+    const notaAras = arasTeks
+      ? `<div class="na-kecil">Ambang aras ${esc(arasTeks)}${r.asas ? ' · tahun asas ' + esc(r.asas) : ''}${r.arasAmbang === 'negeri' && r.daerah ? ' (tiada ambang daerah; sandaran negeri)' : ''}</div>`
+      : '';
     const notaPo = r.amaranPo
       ? '<div class="na-kecil">Status PO dikira daripada status daerah dalam liputan PO; nilai di atas ialah ambang negeri bagi harga purata PO.</div>'
       : '';
@@ -162,7 +178,7 @@
       .map(
         ([a, b, c, st]) => `<tr><td>${a}</td><td>${b}</td><td>${st ? titik(st) : ''}${c}</td></tr>`,
       )
-      .join('')}</tbody></table>${harga}${notaPo}</details>`;
+      .join('')}</tbody></table>${harga}${notaAras}${notaPo}</details>`;
   }
   root.NotaAmbang = { legendHTML, butiranHTML, tutup, NOTA };
   // Isi slot statik (legenda Pemantauan dalam index.html)

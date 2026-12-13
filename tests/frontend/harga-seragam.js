@@ -159,7 +159,11 @@ const ok = (nama, cond, info) => {
       const baris = await ev(() =>
         [...document.querySelectorAll('#ivPriList .iv-row')].map((el) => ({
           id: el.getAttribute('data-iv-arg'),
-          r3: el.querySelector('.iv-r3').innerText,
+          // Harga semasa kini di sebelah skor (.iv-r-harga); sebab teknikal pelayan dalam data-sebab
+          r3: (() => {
+            const h = el.querySelector('.iv-r-harga');
+            return h ? `Harga semasa ${h.querySelector('b').innerText.trim()} · ${h.dataset.sebab}` : '';
+          })(),
           chips: [...el.querySelectorAll('.iv-r4 .iv-chip')].map((c) => c.innerText),
         })),
       );

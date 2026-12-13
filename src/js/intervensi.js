@@ -386,6 +386,9 @@
       perubahan: r.perubahan || null,
       peringkat: r.peringkat,
       negeri: r.negeri,
+      daerah: r.daerah || null,
+      arasAmbang: r.arasAmbang || null,
+      hadDikecuali: r.hadDikecuali || null,
       // arah amaran (naik/turun) daripada pelayan; null bila hijau/kelabu
       arah: HARGADB.arah(r),
       variety: r.variety,
@@ -1051,7 +1054,17 @@
     perubahan: p.perubahan,
     peringkat: p.peringkat,
     negeri: p.negeri,
+    daerah: p.daerah,
+    arasAmbang: p.arasAmbang,
+    hadDikecuali: p.hadDikecuali,
   });
+  // Sebab amaran dalam bahasa mudah (sama dengan pop-up daerah Pemantauan, HARGADB.sebabMudah), senarai bernombor.
+  function sebabAmaranHTML(p) {
+    if (!p || !window.HARGADB || !HARGADB.sebabMudah) return '';
+    const s = HARGADB.sebabMudah({ sebab: p.sebabKongsi, pctMinggu: p.weeklyPct });
+    if (!s.length) return '';
+    return `<div class="iv-r-sebab"><span>Sebab amaran</span><ol>${s.map((x) => `<li>${E(x)}</li>`).join('')}</ol></div>`;
+  }
   function issueLabel(r) {
     const m = r.mode;
     const pr = m === 'pengeluar' ? 'borong' : 'runcit';
@@ -1089,13 +1102,15 @@
       : '';
   const pctTxt = (x) => (fin(x) ? sgn(x, 1) + '%' : '—');
   // Satu baris harga: harga semasa, minggu sebelum + perubahan, sebab status dan tahun asas.
-  function hargaRingkas(p) {
-    if (!fin(p.actual)) {
-      return p.ganti && fin(p.ganti.harga)
-        ? `Tiada harga ladang · ${E(p.ganti.label)}: ${rmAny(p.ganti.harga)}`
-        : 'Tiada harga ladang';
-    }
-    return `Harga semasa ${rmAny(p.actual)}${fin(p.previous) ? ` (minggu sebelum ${rmAny(p.previous)}, ${pctTxt(p.weeklyPct)})` : ''} · ${E(p.sebabKongsi)}${p.asas ? ` · asas ${p.asas}` : ''}`;
+  // Harga semasa ringkas di sebelah skor (Senarai Keutamaan). data-sebab = sebab teknikal pelayan (untuk ujian
+  // keselarasan dengan Pemantauan); paparan sebab guna sebabAmaranHTML.
+  function hargaKanan(p) {
+    const t = fin(p.actual)
+      ? rmAny(p.actual)
+      : p.ganti && fin(p.ganti.harga)
+        ? `${E(p.ganti.label)}: ${rmAny(p.ganti.harga)}`
+        : 'Tiada harga';
+    return `<span class="iv-r-harga" title="Harga semasa · ${E(p.windowLabel || '')} · sumber DB Harga" data-sebab="${E(p.sebabKongsi || '')}"><small>Harga semasa</small><b>${t}</b></span>`;
   }
 
   /* ===== Dispatch ===== */
@@ -2259,12 +2274,12 @@
           ? '<button type="button" class="na-btn-teks lg-ambang" data-nota-ambang aria-expanded="false" aria-haspopup="dialog"><span class="na-btn-i" aria-hidden="true">i</span>Ambang amaran harga (sila klik)</button>'
           : ''
       }${lgK(
-        'Penanda Harga',
+        'Arah Amaran',
         lgI(
-          '<span class="arah-harga arah-naik" title="Harga naik" aria-label="Harga naik">▲</span>melepasi siling',
+          '<span class="arah-harga arah-naik" title="Harga naik" aria-label="Harga naik">▲</span>Amaran harga naik',
         ) +
           lgI(
-            '<span class="arah-harga arah-turun" title="Harga turun" aria-label="Harga turun">▼</span>di bawah lantai (pop-up dan senarai)',
+            '<span class="arah-harga arah-turun" title="Harga turun" aria-label="Harga turun">▼</span>Amaran harga turun (ladang, borong dan runcit)',
           ),
       )}</div>` +
       `<div class="lg-baris">${lgK(
@@ -2675,9 +2690,8 @@
               : '';
           const ak = ah ? ' iv-rec arah-' + arr : '';
           return `<div class="iv-row${ak}" role="button" tabindex="0" aria-pressed="${s.selectedInterventionId === r.id}" data-iv-act="selRow" data-iv-arg="${E(r.id)}">
-   <div class="iv-r1"><span class="iv-lv ${lv}">${LV_LABEL[lv]}</span><b class="iv-r-com">${E(r.commodity)}</b>${ah}<span class="iv-r-loc">${E(r.district)}, ${E(r.negeri)}</span><span class="iv-r-score" title="Skor = jurang harga merugikan (${(r.comp.P * 100).toFixed(0)}%)">Skor ${r.score}</span></div>
-   <div class="iv-r2">${E(r.poName)} · <b>Jenis isu:</b> ${E(issueLabel(r))}</div>
-   <div class="iv-r3" title="${E(r.price.windowLabel)} · sumber DB Harga (/api/harga), sama dengan Pemantauan">${hargaRingkas(r.price)}</div>${NotaAmbang.butiranHTML(rekodAmbang(r.price), { attr: ' data-iv-act="nota"' })}
+   <div class="iv-r1"><span class="iv-lv ${lv}">${LV_LABEL[lv]}</span><b class="iv-r-com">${E(r.commodity)}</b>${ah}${hargaKanan(r.price)}<span class="iv-r-score" title="Skor = jurang harga merugikan (${(r.comp.P * 100).toFixed(0)}%)">Skor ${r.score}</span></div>
+   <div class="iv-r2"><span class="iv-r-loc">${E(r.district)}, ${E(r.negeri)}</span> · ${E(r.poName)} · <b>Jenis isu:</b> ${E(issueLabel(r))}</div>${sebabAmaranHTML(r.price)}${NotaAmbang.butiranHTML(rekodAmbang(r.price), { attr: ' data-iv-act="nota"' })}
    <div class="iv-r4"><div class="iv-r-int"><span><b>Intervensi:</b> ${E(intervType(r))}</span>${r.cls.flag ? chip(r.cls.flag, 'warn') : ''}${statusKongsiChips(r)}</div><button type="button" class="button tiny iv-act" data-iv-act="tindakan" data-iv-arg="${E(r.id)}">Tindakan</button></div></div>`;
         })
         .join('');

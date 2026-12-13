@@ -3511,3 +3511,26 @@ section.bottom-grid > .ews-panel {
 .iv-legend.lg-grid .lg-baris:first-child > .lg-kumpulan:first-child .lg-isi {
   gap: 6px 10px;
 }
+
+/* Pop-up daerah: baris amaran berlabel (Varieti, Peringkat, Harga semasa, Status, Sebab amaran) */
+.ph-amaran-butir .ph-kv {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 6px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  margin-top: 2px;
+}
+.ph-amaran-butir .ph-kv > span:first-child {
+  color: var(--muted);
+}
+.ph-amaran-butir .ph-kv b {
+  font-weight: 600;
+}
+.ph-amaran-butir .ph-sebab-senarai {
+  margin: 0;
+  padding-left: 16px;
+}
+.ph-amaran-butir .ph-sebab-senarai li + li {
+  margin-top: 2px;
+}

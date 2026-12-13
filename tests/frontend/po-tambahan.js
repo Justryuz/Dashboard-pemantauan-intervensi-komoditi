@@ -150,11 +150,16 @@ const ok = (nama, cond, info) => {
         return {
           nilai: k.querySelector('.kpi-value').textContent.trim(),
           foot: k.querySelector('.kpi-foot').innerText,
+          utama: k.dataset.utama,
+          tambahan: k.dataset.tambahan,
         };
       });
       ok(
-        T + "KPI 'PO Dalam Tapisan' = 15 dengan nota '+23 PO tambahan'",
-        kpi.nilai === '15' && /\+23 PO tambahan/.test(kpi.foot),
+        T + "KPI 'PO Dalam Tapisan' = 38 (15 utama + 23 tambahan, dicampur; tiada teks pecahan)",
+        kpi.nilai === '38' &&
+          kpi.utama === '15' &&
+          kpi.tambahan === '23' &&
+          !/PO utama \+/.test(kpi.foot),
         kpi,
       );
 
@@ -185,13 +190,22 @@ const ok = (nama, cond, info) => {
           !d1.pilihan.includes('Tangkak'),
         d1,
       );
-      const k2 = await ev(() =>
-        [...document.querySelectorAll('#kpis .kpi')]
-          .find((x) => /PO Dalam Tapisan/.test(x.innerText))
-          .querySelector('.kpi-value')
-          .textContent.trim(),
+      const k2 = await ev(() => {
+        const k = [...document.querySelectorAll('#kpis .kpi')].find((x) =>
+          /PO Dalam Tapisan/.test(x.innerText),
+        );
+        return {
+          nilai: k.querySelector('.kpi-value').textContent.trim(),
+          utama: k.dataset.utama,
+          tambahan: k.dataset.tambahan,
+          tbh: [...document.querySelectorAll('#filterState optgroup option')].length,
+        };
+      });
+      ok(
+        T + 'KPI Selangor = 2 PO utama + PO tambahan Selangor (dicampur)',
+        +k2.nilai === 2 + k2.tbh && k2.utama === '2' && +k2.tambahan === k2.tbh,
+        k2,
       );
-      ok(T + 'KPI kekal kiraan PO utama (2 di Selangor)', k2 === '2', k2);
       await page.select('#filterNegeri', 'all');
       await sedia(page);
       await sleep(400);
@@ -375,10 +389,10 @@ const ok = (nama, cond, info) => {
         { zum0, ...dr },
       );
       ok(
-        T + 'drill-down: poligon Klang dan Petaling berwarna status, penanda daerah dipaparkan',
+        T + 'drill-down: poligon Klang dan Petaling berwarna status, titik daerah disembunyikan',
         'Klang' in dr.sorot &&
           'Petaling' in dr.sorot &&
-          dr.daerahMarker.length === 2 &&
+          dr.daerahMarker.length === 0 &&
           dr.daerahVis === 'visible',
         dr,
       );

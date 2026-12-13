@@ -160,7 +160,32 @@
     return `<span class="arah-harga arah-${a}" title="${escH(ARAH_TEKS[a])}" aria-label="${escH(ARAH_TEKS[a] + p)}"><span aria-hidden="true">${a === 'naik' ? '▲' : '▼'}</span>${opsyen.ringkas ? '' : ' ' + escH(label)}</span>`;
   }
 
+  // Sebab amaran dalam bahasa mudah, daripada `sebab` pelayan (harga-db-kira.nilaiAlarm). Satu item bagi setiap
+  // syarat yang dicetuskan, mengikut turutan: 1. perubahan mingguan, 2. sisihan piawai, 3. lantai/siling.
+  // Pulangkan [] jika tiada syarat dikenal pasti (cth. status hijau/kelabu).
+  function sebabMudah(r) {
+    const s = String((r && (r.amaranPo ? r.amaranPo.sebab : r.sebab)) || '');
+    const out = [];
+    if (/minggu ke minggu/.test(s)) {
+      const m = /(naik|turun) ([\d.]+%|RM ?[\d.]+) minggu ke minggu/.exec(s);
+      const pct = Number.isFinite(r.pctMinggu)
+        ? (r.pctMinggu >= 0 ? '+' : '') + r.pctMinggu.toFixed(1) + '%'
+        : m
+          ? (m[1] === 'naik' ? '+' : '−') + m[2]
+          : '';
+      out.push(`Perubahan harga luar biasa${pct ? ' (' + pct + ')' : ''}`);
+    }
+    const z = /z = [^;]*?σ \(asas (\d{4})\)/.exec(s);
+    if (z) out.push(`Harga luar dari julat kebiasaan tempatan (asas tahun ${z[1]})`);
+    const si = /melepasi siling dasar (RM ?[\d.,]+)/.exec(s);
+    if (si) out.push(`Harga melebihi harga siling ${si[1]}`);
+    const la = /di bawah lantai dasar (RM ?[\d.,]+)/.exec(s);
+    if (la) out.push(`Harga kurang daripada harga lantai ${la[1]}`);
+    return out;
+  }
+
   root.HARGADB = {
+    sebabMudah,
     get keadaan() {
       return H.keadaan;
     },
