@@ -477,7 +477,7 @@ function amaranCampur() {
               (x) => x.getBoundingClientRect().right <= innerWidth + 1,
             ),
             klampTajuk: tj && tj.webkitLineClamp,
-            klampTeks: tk && tk.webkitLineClamp,
+            paparanTeks: tk && tk.display,
             lokNowrap: lk && lk.whiteSpace,
             induk: document.getElementById('ewsPanel').parentElement.id,
           };
@@ -526,9 +526,9 @@ function amaranCampur() {
             m.kad,
           );
           ok(
-            `(6) tajuk 2 baris, teks 2 baris, lokasi satu baris @${lebar}`,
-            m.klampTajuk === '2' && m.klampTeks === '2' && m.lokNowrap === 'nowrap',
-            [m.klampTajuk, m.klampTeks, m.lokNowrap],
+            `(6) tajuk 2 baris, teks tersembunyi, lokasi satu baris @${lebar}`,
+            m.klampTajuk === '2' && m.paparanTeks === 'none' && m.lokNowrap === 'nowrap',
+            [m.klampTajuk, m.paparanTeks, m.lokNowrap],
           );
         }
       }

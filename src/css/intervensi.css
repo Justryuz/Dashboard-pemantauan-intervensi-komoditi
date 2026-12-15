@@ -2752,8 +2752,36 @@ html[data-theme='cerah'] .iv-seg-b[aria-pressed='true'] {
    Lencana status berwarna, tajuk tebal, harga + skor di kanan, baris metadata Lokasi/PO,
    panel "Sebab amaran" (merah lembut) dan panel "Cadangan Intervensi" (cip ikon),
    pengaki "Lihat ambang" + butang Tindakan bergradasi. Token tempatan ikut tema. */
-.iv-pri-list {
+/* Lekuk ruang skrol di bawah permukaan panel keutamaan. */
+#ivPriList {
+  --ruang-latar: #041124;
+  --ruang-tepi: #020c19;
+  --ruang-bayang: #000a;
+  --ruang-cahaya: #ffffff21;
+  --ruang-suis: #526f94;
   gap: 10px;
+  padding: 11px 8px 11px 11px;
+  scroll-padding-block: 11px;
+  background: var(--ruang-latar);
+  border: 1px solid var(--ruang-tepi);
+  border-radius: 16px;
+  box-shadow:
+    inset 0 4px 9px -3px var(--ruang-bayang),
+    inset 0 0 5px -2px var(--ruang-bayang),
+    0 1px 0 var(--ruang-cahaya);
+  scrollbar-color: var(--ruang-suis) transparent;
+}
+html[data-theme='cerah'] #ivPriList {
+  --ruang-latar: #e2eaf3;
+  --ruang-tepi: #b6c7da;
+  --ruang-bayang: #18395752;
+  --ruang-cahaya: #fff;
+  --ruang-suis: #829bb7;
+}
+@media (max-width: 600px) {
+  #ivPriList {
+    padding: 8px 5px;
+  }
 }
 .iv-row.iv-kad {
   --kad-latar: var(--panel);

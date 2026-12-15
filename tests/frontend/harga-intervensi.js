@@ -102,9 +102,20 @@ function mingguan(titik, terkini) {
     ok('tiada lencana lapuk', !/lapuk/i.test(teks.lencana), teks.lencana);
     ok('blok keadaan tersembunyi bila data sedia', teks.keadaan === true);
     ok(
-      'kepala: DB Harga, tiada DATA DUMMY',
-      /DB Harga/.test(teks.kepala) && !/DATA DUMMY/.test(teks.kepala),
+      'kepala: tarikh harga tanpa label sumber atau data dummy',
+      /Data harga terkini/.test(teks.kepala) && !/DB Harga|DATA DUMMY/.test(teks.kepala),
       teks.kepala,
+    );
+    ok(
+      'nota lokasi PO dan rujukan sumber tidak dipaparkan',
+      await ev(() => {
+        const panel = document.getElementById('viewIntervensi');
+        return (
+          !!panel.querySelector('#ivDistChips') &&
+          !!panel.querySelector('#ivUnmapped') &&
+          !/Lokasi PO ialah|SUMBER & HAD DATA|senarai data\.pptx/i.test(panel.innerText)
+        );
+      }),
     );
     ok('IV_PRICE_OVERLAY tiada', teks.overlay === 'undefined', teks.overlay);
     ok('tiada "Senario ujian" pada senarai', !/Senario ujian/.test(teks.senarai), teks.senarai);

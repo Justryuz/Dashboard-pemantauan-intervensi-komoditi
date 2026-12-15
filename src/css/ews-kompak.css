@@ -281,12 +281,25 @@ html[data-theme='cerah'] .ews-segmen {
   font-size: 12px;
   line-height: 1.3;
 }
+#metAlertBody .alert-top > b:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 #ewsPanel .alert-lok {
   margin-top: 2px;
   font-size: 10.5px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+#ewsPanel .alert-item:not(.open) :is(.alert-teks, .alert-meta) {
+  display: none;
+}
+#ewsPanel .alert-item.open .alert-top b {
+  display: block;
+}
+#ewsPanel .alert-item.open .alert-lok {
+  white-space: normal;
 }
 #ewsPanel .alert-item p.alert-teks {
   margin: 3px 0 0;
@@ -301,9 +314,7 @@ html[data-theme='cerah'] .ews-segmen {
   margin: 2px 0 0;
   font-size: 10px;
   line-height: 1.3;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
+  white-space: normal;
 }
 #ewsPanel .alert-status {
   margin: 6px 0 0;

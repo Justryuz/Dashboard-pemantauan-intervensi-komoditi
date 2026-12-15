@@ -1320,8 +1320,7 @@ const amaranItemHTML = (a, i) => {
   const { lok, daerah } = amaranLokTeks(a);
   const tahap = a.tahap;
   const sah = a.sahHingga ? ' · Sah hingga ' + cuacaMasa(a.sahHingga) : '';
-  const panjang = String(a.teks || '').length > 110;
-  return `<div class="alert-item${a.aktif ? '' : ' tamat'}" data-amaran="${i}"><div class="alert-top"><b>${esc(a.tajuk)}</b><span class="alert-tahap t-${esc(tahap.toLowerCase())}">${esc(tahap)}</span><span class="alert-chip ${a.aktif ? 'aktif' : 'tamat'}">${a.aktif ? 'Aktif' : 'Tamat'}</span></div>${lok || daerah ? `<div class="alert-lok">${esc(lok)}${lok && daerah ? ' · ' : ''}${esc(daerah)}</div>` : ''}<p class="alert-teks">${esc(a.teks)}</p>${panjang ? '<button type="button" class="alert-more" data-act="amaran-lagi" aria-expanded="false">Lihat lagi</button>' : ''}<p class="alert-meta">${esc(a.sumber)} · Dikeluarkan ${esc(a.dikeluarkan ? cuacaMasa(a.dikeluarkan) : '-')}${esc(sah)}</p></div>`;
+  return `<div class="alert-item${a.aktif ? '' : ' tamat'}" data-amaran="${i}"><div class="alert-top"><b>${esc(a.tajuk)}</b><span class="alert-tahap t-${esc(tahap.toLowerCase())}">${esc(tahap)}</span><span class="alert-chip ${a.aktif ? 'aktif' : 'tamat'}">${a.aktif ? 'Aktif' : 'Tamat'}</span></div>${lok || daerah ? `<div class="alert-lok">${esc(lok)}${lok && daerah ? ' · ' : ''}${esc(daerah)}</div>` : ''}<p class="alert-teks">${esc(a.teks)}</p><button type="button" class="alert-more" data-act="amaran-lagi" aria-expanded="false">Lihat lagi</button><p class="alert-meta">${esc(a.sumber)} · Dikeluarkan ${esc(a.dikeluarkan ? cuacaMasa(a.dikeluarkan) : '-')}${esc(sah)}</p></div>`;
 };
 const renderMetAlerts = () => {
   const body = $('metAlertBody');

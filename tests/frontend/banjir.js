@@ -73,6 +73,11 @@ function amaranCampur() {
     await sleep(2000);
     return { page, masalah };
   }
+  const paparButiran = (page, buka) =>
+    page.$$eval(
+      '#metAlertBody .alert-more[aria-expanded="' + !buka + '"]',
+      (buttons) => buttons.forEach((b) => b.click()),
+    );
   const teks = (page, sel) => page.$eval(sel, (e) => e.innerText);
   const kad = (page) =>
     page.$$eval('#amsList .ams-card', (e) =>
@@ -170,6 +175,7 @@ function amaranCampur() {
       bj.amaranSejarah = jps.slice().reverse();
       bj.amaran = jps.filter((a) => a.aktif);
       const { page, masalah } = await buka({ cuaca, banjir: bj });
+      await paparButiran(page, true);
       const item = await page.$$eval('#metAlertBody .alert-item', (e) =>
         e.map((x) => ({
           teks: x.innerText,
@@ -209,12 +215,13 @@ function amaranCampur() {
           (await page.$eval('#ewsTabAmaran', (e) => e.getAttribute('aria-label'))) ===
             'Amaran Met Malaysia',
       );
+      await paparButiran(page, false);
       // teks penuh boleh dikembangkan
       const sebelum = await page.$eval(
-        '#metAlertBody .alert-item .alert-teks',
-        (e) => e.scrollHeight > e.clientHeight,
+        '#metAlertBody .alert-item',
+        (e) => ['.alert-teks', '.alert-meta'].every((q) => !e.querySelector(q).getClientRects().length),
       );
-      ok('(iii) teks panjang terpotong dahulu', sebelum);
+      ok('(iii) huraian dan sumber tersembunyi dahulu', sebelum);
       await page.click('#metAlertBody .alert-item [data-act="amaran-lagi"]');
       const sesudah = await page.$eval('#metAlertBody .alert-item', (e) => ({
         buka: e.classList.contains('open'),
@@ -279,6 +286,7 @@ function amaranCampur() {
       ];
       bj.amaran = bj.amaranSejarah;
       const { page, masalah } = await buka({ cuaca, banjir: bj });
+      await paparButiran(page, true);
       const item = await page.$$eval('#metAlertBody .alert-item', (e) =>
         e.map((x) => ({
           teks: x.innerText,
@@ -332,6 +340,7 @@ function amaranCampur() {
         cuaca: buatFixture(),
         banjir: buatFixtureBanjir({ amaranRasmi: true }),
       });
+      await paparButiran(page, true);
       const a = await teks(page, '#metAlertBody');
       ok(
         '(iii-c) amaran JPS bersama MET',

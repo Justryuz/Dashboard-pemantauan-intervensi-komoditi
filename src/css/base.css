@@ -260,6 +260,9 @@ select option {
   font-size: 12.5px;
   text-overflow: ellipsis;
 }
+.filterbar .ctrl select:enabled:hover {
+  border-color: var(--cyan);
+}
 .filterbar .ctrl select:disabled {
   opacity: 0.6;
   cursor: not-allowed;
