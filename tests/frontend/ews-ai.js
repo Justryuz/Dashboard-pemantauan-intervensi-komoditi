@@ -113,6 +113,16 @@ function amaranCampur() {
         (await page.$eval('#ewsTabAmaran', (e) => e.textContent.trim())) === 'Amaran Met Malaysia',
       );
       ok('(1) tablist wujud', !!(await page.$('#ewsTabs[role=tablist]')));
+      for (const nama of Object.keys(TAB)) {
+        const selector = '[data-ews-suis="' + nama + '"]';
+        const baca = () => page.$eval(selector, (s) => s.getAttribute('aria-checked'));
+        const asal = await baca();
+        ok('Suis ' + nama + ' aktif secara lalai', asal === 'true');
+        await page.click(selector);
+        ok('Suis ' + nama + ' bertukar', (await baca()) === String(asal !== 'true'));
+        await page.click(selector);
+        ok('Suis ' + nama + ' kembali asal', (await baca()) === asal);
+      }
       const st = await tabState(page);
       ok(
         '(1) lalai Amaran Rasmi terpilih',

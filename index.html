@@ -320,47 +320,59 @@
                 <span class="ews-sub" id="ewsSubtitle" aria-live="polite"></span>
               </div>
               <div class="ews-tabs" id="ewsTabs" role="tablist" aria-label="Kandungan EWS (AI)">
-                <button
-                  type="button"
-                  class="ews-tab"
-                  role="tab"
-                  id="ewsTabAmaran"
-                  data-ews-tab="amaran"
-                  aria-controls="ewsViewAmaran"
-                  aria-selected="true"
-                  aria-label="Amaran Met Malaysia"
-                  title="Amaran Met Malaysia"
-                >
-                  <span class="ews-tab-full">Amaran Met Malaysia</span>
-                </button>
-                <button
-                  type="button"
-                  class="ews-tab"
-                  role="tab"
-                  id="ewsTabBanjir"
-                  data-ews-tab="banjir"
-                  aria-controls="ewsViewBanjir"
-                  aria-selected="false"
-                  tabindex="-1"
-                  aria-label="Risiko Banjir (JPS)"
-                  title="Risiko Banjir (JPS)"
-                >
-                  <span class="ews-tab-full">Banjir</span>
-                </button>
-                <button
-                  type="button"
-                  class="ews-tab"
-                  role="tab"
-                  id="ewsTabSentimen"
-                  data-ews-tab="sentimen"
-                  aria-controls="ewsViewSentimen"
-                  aria-selected="false"
-                  tabindex="-1"
-                  aria-label="Risiko Sentimen (Muse AI)"
-                  title="Risiko Sentimen (Muse AI)"
-                >
-                  <span class="ews-tab-full">Sentimen</span>
-                </button>
+                <div class="ews-segmen" role="presentation">
+                  <button
+                    type="button"
+                    class="ews-tab"
+                    role="tab"
+                    id="ewsTabAmaran"
+                    data-ews-tab="amaran"
+                    aria-controls="ewsViewAmaran"
+                    aria-selected="true"
+                    aria-label="Amaran Met Malaysia"
+                    title="Amaran Met Malaysia"
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 15H6a4 4 0 0 1 0-8 6 6 0 0 1 11 2 3 3 0 1 1 1 6h-4 M14 5a4 4 0 0 1 6 5 M17 1v1 M22 4l-1 1 M7 18l-1 2 M12 18l-2 4 M17 18l-1 2"/></svg>
+                    <span class="ews-tab-full">Amaran Met Malaysia</span>
+                  </button>
+                  <button type="button" class="ews-suis" role="switch" data-ews-suis="amaran" aria-checked="true" aria-label="Lapisan peta Amaran Met Malaysia" title="Papar atau sembunyikan lapisan Amaran Met Malaysia"></button>
+                </div>
+                <div class="ews-segmen" role="presentation">
+                  <button
+                    type="button"
+                    class="ews-tab"
+                    role="tab"
+                    id="ewsTabBanjir"
+                    data-ews-tab="banjir"
+                    aria-controls="ewsViewBanjir"
+                    aria-selected="false"
+                    tabindex="-1"
+                    aria-label="Risiko Banjir (JPS)"
+                    title="Risiko Banjir (JPS)"
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 11l10-9 10 9 M5 9v6 M19 9v6 M10 15v-4h4v4 M2 17q2.5-2 5 0t5 0 5 0 5 0 M2 21q2.5-2 5 0t5 0 5 0 5 0"/></svg>
+                    <span class="ews-tab-full">Banjir</span>
+                  </button>
+                  <button type="button" class="ews-suis" role="switch" data-ews-suis="banjir" aria-checked="true" aria-label="Lapisan peta Banjir" title="Papar atau sembunyikan lapisan Banjir"></button>
+                </div>
+                <div class="ews-segmen" role="presentation">
+                  <button
+                    type="button"
+                    class="ews-tab"
+                    role="tab"
+                    id="ewsTabSentimen"
+                    data-ews-tab="sentimen"
+                    aria-controls="ewsViewSentimen"
+                    aria-selected="false"
+                    tabindex="-1"
+                    aria-label="Risiko Sentimen (Muse AI)"
+                    title="Risiko Sentimen (Muse AI)"
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 9a7 6 0 1 1-14 0 7 6 0 1 1 14 0 M4 13l-1 4 5-2 M16 9a7 6 0 0 1 4 10l1 3-5-2a7 6 0 0 1-7-5 M7 9h.1 M11 9h.1"/></svg>
+                    <span class="ews-tab-full">Sentimen</span>
+                  </button>
+                  <button type="button" class="ews-suis" role="switch" data-ews-suis="sentimen" aria-checked="true" aria-label="Lapisan peta Sentimen" title="Papar atau sembunyikan lapisan Sentimen"></button>
+                </div>
               </div>
               <div
                 class="ews-view"

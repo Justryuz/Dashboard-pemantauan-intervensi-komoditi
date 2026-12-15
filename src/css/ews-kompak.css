@@ -64,58 +64,140 @@ section.bottom-grid:not(:has(> .panel:not([hidden]))) {
   text-align: right;
 }
 
-/* Sub-tab: kawalan tersegmen */
+/* Tab EWS dan suis lapisan peta */
 #ewsPanel .ews-tabs {
-  flex: 0 0 auto;
-  flex-wrap: nowrap;
+  container-type: inline-size;
+  flex: none;
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1.12fr;
   gap: 0;
-  padding: 6px 10px;
+  margin: 8px;
+  padding: 0;
+  border: 1px solid #44647e;
+  border-radius: 11px;
   overflow: hidden;
+  background: linear-gradient(120deg, #1c3046, #203c54);
+}
+.ews-segmen {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  color: #ecf6ff;
+}
+.ews-segmen + .ews-segmen {
+  border-left: 1px solid #466885;
+}
+html[data-theme='cerah'] .ews-segmen {
+  background: #edf5fa;
+  color: #183953;
+}
+#ewsPanel .ews-segmen:has([aria-selected='true']) {
+  background: linear-gradient(165deg, #76f3fa, #22d4ea 60%, #09accf);
+  color: #062f43;
+  box-shadow: inset 0 1px 2px #ffffff90;
+}
+#ewsPanel .ews-segmen button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
 }
 #ewsPanel .ews-tab {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 26px;
-  padding: 3px 4px;
-  margin-left: -1px;
-  border-radius: 0;
-  font-size: 11.5px;
-  line-height: 1.2;
-  text-align: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  flex: 1;
+  gap: 6px;
+  padding: 7px 0 7px 6px;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: left;
 }
-#ewsPanel .ews-tab:first-child {
-  flex-grow: 1.65;
-  margin-left: 0;
-  border-radius: 8px 0 0 8px;
-  white-space: normal;
+#ewsPanel .ews-tab svg {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-#ewsPanel .ews-tab:last-child {
-  border-radius: 0 8px 8px 0;
+.ews-tab[aria-selected='false'] svg {
+  color: var(--cyan);
 }
-#ewsPanel .ews-tab[aria-selected='true'] {
-  position: relative;
-  z-index: 1;
+#ewsPanel .ews-suis {
+  padding: 0 7px 0 4px;
+  min-height: 50px;
 }
-#ewsPanel .ews-tab[data-map-visible]::after {
+.ews-suis::before {
   content: '';
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-left: 4px;
-  border: 1px solid var(--muted);
-  border-radius: 50%;
-  vertical-align: 1px;
+  width: 27px;
+  height: 15px;
+  box-sizing: border-box;
+  border: 1px solid #7894ac;
+  border-radius: 20px;
+  background: radial-gradient(circle at 7px center, #94aec4 5px, transparent 5.6px) #173248;
 }
-#ewsPanel .ews-tab[data-map-visible='true']::after {
-  border-color: var(--cyan);
-  background: var(--cyan);
+.ews-suis[aria-checked='true']::before {
+  border-color: #007c94;
+  background: radial-gradient(circle at 18px center, #bcffff 5px, transparent 5.6px) #007e98;
+  box-shadow: 0 0 6px #27dbf84d;
 }
-#ewsPanel .ews-tab:focus-visible {
-  z-index: 2;
-  outline-offset: -2px;
+#ewsPanel .ews-segmen button:hover {
+  background: #72deff20;
+}
+#ewsPanel .ews-segmen button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+@container (max-width: 430px) {
+  #ewsPanel .ews-tab {
+    font-size: 11px;
+    gap: 3px;
+    padding: 5px 0 5px 3px;
+  }
+  #ewsPanel .ews-tab svg {
+    width: 16px;
+    height: 16px;
+  }
+  #ewsPanel .ews-suis {
+    padding: 0 3px;
+  }
+}
+@container (max-width: 365px) {
+  #ewsPanel .ews-tab {
+    flex-direction: column;
+    text-align: center;
+  }
+  #ewsPanel .ews-suis {
+    padding: 0 2px;
+  }
+  .ews-suis::before {
+    transform: scale(0.9);
+  }
+}
+@container (max-width: 295px) {
+  .ews-segmen {
+    grid-column: 1 / -1;
+  }
+  #ewsPanel .ews-tab {
+    flex-direction: row;
+    justify-content: flex-start;
+    padding-left: 10px;
+    gap: 7px;
+  }
+  #ewsPanel .ews-suis {
+    min-height: 36px;
+    padding: 0 10px;
+  }
+  .ews-segmen + .ews-segmen {
+    border-left: none;
+    border-top: 1px solid #466885;
+  }
 }
 
 /* Badan skrol dalaman (satu skrol bagi paparan yang kelihatan) */
@@ -288,90 +370,4 @@ section.bottom-grid:not(:has(> .panel:not([hidden]))) {
 .legend-amaran .amaran-leg-takpeta {
   color: var(--muted);
   font-style: italic;
-}
-
-/* Togol pil (rujukan reka bentuk pengguna): satu bingkai bulat berwarna; segmen aktif diisi penuh dengan
-   teks gelap, segmen lain lutsinar dengan teks berwarna; pemisah nipis antara segmen. */
-#ewsPanel .ews-tabs {
-  padding: 8px 10px;
-}
-#ewsPanel .ews-tabs > .ews-tab {
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--togol-warna);
-  font-weight: 800;
-  min-height: 30px;
-  transition:
-    background 0.18s ease,
-    color 0.18s ease;
-}
-#ewsPanel .ews-tabs {
-  --togol-warna: var(--cyan);
-  --togol-teks-aktif: #06202a;
-  gap: 0;
-  border-bottom: 1px solid var(--line);
-}
-#ewsPanel .ews-tabs::before {
-  content: none;
-}
-#ewsPanel .ews-tabs > .ews-tab + .ews-tab {
-  border-left: 1.5px solid var(--togol-warna);
-}
-/* bingkai pil pada bekas dalaman: guna outline elemen pertama/terakhir tidak sesuai; bingkai pada kumpulan */
-#ewsPanel .ews-tabs {
-  position: relative;
-}
-#ewsPanel .ews-tabs > .ews-tab:first-child {
-  border-radius: 999px 0 0 999px;
-  padding-left: 10px;
-}
-#ewsPanel .ews-tabs > .ews-tab:last-child {
-  border-radius: 0 999px 999px 0;
-  padding-right: 10px;
-}
-#ewsPanel .ews-tabs::after {
-  content: '';
-  position: absolute;
-  inset: 8px 10px;
-  border: 2px solid var(--togol-warna);
-  border-radius: 999px;
-  pointer-events: none;
-}
-#ewsPanel .ews-tabs > .ews-tab:hover {
-  background: color-mix(in srgb, var(--togol-warna) 14%, transparent);
-  color: var(--togol-warna);
-}
-#ewsPanel .ews-tabs > .ews-tab[aria-selected='true'] {
-  background: var(--togol-warna);
-  color: var(--togol-teks-aktif);
-}
-/* Titik "dipaparkan di peta" mengikut warna teks segmen */
-#ewsPanel .ews-tabs > .ews-tab[data-map-visible]::after {
-  border-color: currentColor;
-}
-#ewsPanel .ews-tabs > .ews-tab[data-map-visible='true']::after {
-  border-color: currentColor;
-  background: currentColor;
-}
-#ewsPanel .ews-tabs > .ews-tab:focus-visible {
-  outline: 2px solid var(--white);
-  outline-offset: -4px;
-}
-html[data-theme='cerah'] #ewsPanel .ews-tabs {
-  --togol-teks-aktif: #ffffff;
-}
-#ewsPanel .ews-tabs > .ews-tab:first-child {
-  white-space: nowrap;
-}
-#ewsPanel .ews-tabs > .ews-tab {
-  font-size: 11.5px;
-  padding-top: 4px;
-  padding-bottom: 4px;
-}
-/* Segmen pertama cukup lebar untuk "Amaran Met Malaysia" + titik pada satu baris */
-#ewsPanel .ews-tabs > .ews-tab:first-child {
-  flex-grow: 2.1;
-  padding-left: 8px;
 }

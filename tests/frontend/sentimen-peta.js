@@ -3,7 +3,7 @@
 // /api/muse distub dengan 6 item: daerah (Kulai/Johor), hanya negeri (Kelantan), dua lokasi (Kuala Selangor + Muar),
 // dua item di daerah sama (Kulai), tanpa lokasi, nama tidak dapat dipadankan.
 // Diuji: bilangan penanda, kumpulan + lencana, warna ikut band, kandungan pop-up, senarai -> peta (flyTo + pop-up),
-// peta -> senarai (sorot), suis + simpanan, kekal selepas muat semula gaya peta, susunan di bawah penanda PO, legenda, tiada ralat konsol/CSP.
+// peta -> senarai (sorot), suis + keadaan lalai, kekal selepas muat semula gaya peta, susunan di bawah penanda PO, legenda, tiada ralat konsol/CSP.
 // SENT_SHOTS=<folder> menyimpan tangkapan skrin peta (sentimen-peta-<tema>-1440.png).
 // SENT_ASLI=1 menggunakan data Muse sebenar (cache tempatan) dan hanya mencetak kiraan.
 // Jalankan dari root: node --no-warnings tests/frontend/sentimen-peta.js
@@ -491,7 +491,7 @@ const ITEM = [
       (await page.$$eval('#map .sent-marker', (m) => m.filter((e) => !e.hidden).length)) === 4,
     );
 
-    // (9) suis EWS pada tab terpilih: sembunyi, simpan, muat semula
+    // (9) suis EWS pada tab terpilih: sembunyi dan muat semula
     await page.click('#ewsTabSentimen');
     ok(
       '(9) off: penanda tersembunyi',
@@ -506,28 +506,23 @@ const ITEM = [
       '(9) off: lapisan dimatikan',
       await page.evaluate(() => FamaSentimenPeta.tunjuk() === false),
     );
-    ok(
-      '(9) localStorage 0',
-      (await page.evaluate(() => localStorage.getItem('fama_lapisan_sentimen'))) === '0',
-    );
     await page.reload({ waitUntil: 'load' });
     await sedia(page);
     ok(
-      '(9) selepas muat semula kekal off',
-      (await page.evaluate(() => FamaSentimenPeta.tunjuk() === false)) &&
-        (await page.$$eval(
-          '#map .sent-marker',
-          (m) => m.filter((e) => e.getBoundingClientRect().width > 0).length,
-        )) === 0,
+      '(9) selepas muat semula lapisan aktif',
+      (await page.evaluate(() => FamaSentimenPeta.tunjuk())) &&
+        (await page.$$eval('#map .sent-marker', (m) =>
+          m.some((e) => e.getBoundingClientRect().width > 0),
+        )),
     );
+    await page.click('[data-ews-suis="sentimen"]');
     // pin dari senarai menghidupkan semula lapisan
     await page.evaluate(() => setEwsTab('sentimen'));
     await page.click('#ewsMuseBody .ews-sent-pin[data-kid="telur"]');
     await page.waitForSelector('.sent-popup', { timeout: 5000 });
     ok(
       '(9) pin senarai menghidupkan semula lapisan',
-      (await page.evaluate(() => FamaSentimenPeta.tunjuk() === true)) &&
-        (await page.evaluate(() => localStorage.getItem('fama_lapisan_sentimen'))) === '1',
+      await page.evaluate(() => FamaSentimenPeta.tunjuk()),
     );
     ok(
       '(10) tiada ralat konsol / CSP',
@@ -555,9 +550,9 @@ const ITEM = [
       await p2.close();
     }
 
-    // (12) suis tersimpan 0 -> lalai off pada muatan pertama; tangkapan skrin
+    // (12) pilihan lama 0 -> lalai aktif pada muatan pertama; tangkapan skrin
     for (const tema of ['gelap', 'cerah']) {
-      const { page: p3, masalah: m3 } = await buka({ tema, simpan: '1' });
+      const { page: p3, masalah: m3 } = await buka({ tema, simpan: '0' });
       await p3.evaluate(() => map.jumpTo({ center: [102.0, 3.6], zoom: 6.2 }));
       await sleep(900);
       await foto(p3, `sentimen-peta-${tema}-1440`);
