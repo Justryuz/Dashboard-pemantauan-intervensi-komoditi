@@ -1063,7 +1063,7 @@
     if (!p || !window.HARGADB || !HARGADB.sebabMudah) return '';
     const s = HARGADB.sebabMudah({ sebab: p.sebabKongsi, pctMinggu: p.weeklyPct });
     if (!s.length) return '';
-    return `<div class="iv-r-sebab"><span>Sebab amaran</span><ol>${s.map((x) => `<li>${E(x)}</li>`).join('')}</ol></div>`;
+    return `<div class="iv-r-sebab"><span class="iv-r-sebab-i" aria-hidden="true">${IKAD.loceng}</span><span class="iv-r-sebab-d" aria-hidden="true"></span><span class="iv-r-sebab-l">Sebab amaran</span><ol>${s.map((x) => `<li>${E(x)}</li>`).join('')}</ol></div>`;
   }
   function issueLabel(r) {
     const m = r.mode;
@@ -1093,11 +1093,39 @@
   const tagR = '<span class="iv-tag real">Data sedia ada</span>';
   const chip = (t, c = '') => `<span class="iv-chip ${c}">${E(t)}</span>`;
   const tagH = '<span class="iv-tag real">DB Harga</span>';
+  /* Ikon kad keutamaan (SVG sebaris; warna ikut currentColor supaya sesuai tema gelap/cerah) */
+  const IKAD = {
+    amaran:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4 22.3 20.4H1.7z"/><path d="M12 9.3v4.7"/><path d="M12 17.1h.01"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.2c3.9-4.3 6.4-7.6 6.4-10.4a6.4 6.4 0 1 0-12.8 0c0 2.8 2.5 6.1 6.4 10.4z"/><circle cx="12" cy="10.4" r="2.4"/></svg>',
+    po: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 20.6h17.6"/><path d="M5.4 20.6V9.4L12 4.2l6.6 5.2v11.2"/><path d="M9.4 20.6v-5.1h5.2v5.1"/><path d="M9.5 10.7h.01M14.5 10.7h.01"/></svg>',
+    jenis:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 2.9 21.1 12 12 21.1 2.9 12z"/></svg>',
+    loceng:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18.2 15.4V10a6.2 6.2 0 1 0-12.4 0v5.4L3.6 18.6h16.8z"/><path d="M9.9 21.2h4.2"/></svg>',
+    sasaran:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="6.4"/><path d="M12 2.6v2.8M12 18.6v2.8M2.6 12h2.8M18.6 12h2.8"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>',
+    kotak:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 7.6 12 3.2l8.6 4.4v8.8L12 20.8l-8.6-4.4z"/><path d="M3.4 7.6 12 12l8.6-4.4M12 12v8.8"/></svg>',
+    nadi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.6 12.4h3.8L9 7.2l3.1 9.2 2.2-4h7.1"/></svg>',
+    semak:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.4H6.2A1.8 1.8 0 0 0 4.4 6.2v12.4a1.8 1.8 0 0 0 1.8 1.8h11.6a1.8 1.8 0 0 0 1.8-1.8V6.2a1.8 1.8 0 0 0-1.8-1.8H15"/><rect x="8.6" y="2.6" width="6.8" height="3.6" rx="1.2"/><path d="M8.6 13.4l2.3 2.3 4.5-4.6"/></svg>',
+    kilat:
+      '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.2 2.4 4.8 13.5h5.6l-1.6 8.1 8.4-11.1h-5.6z"/></svg>',
+  };
+  const ikad = (k) => `<span class="iv-r-ikon" aria-hidden="true">${IKAD[k] || ''}</span>`;
+  // Cip cadangan intervensi pada kad keutamaan: ikon + teks, nada biru (mobilisasi), kuning
+  // (pemantauan), kelabu (semakan lapangan).
+  const kadCip = (ikon, teks, nada = '') =>
+    `<span class="iv-r-cip${nada ? ' ' + nada : ''}">${ikon ? ikad(ikon) : ''}<span>${E(teks)}</span></span>`;
   const statusKongsiChips = (r) =>
     r.price.statusKongsi
-      ? chip(
+      ? kadCip(
+          'nadi',
           'Pemantauan: ' + labels[r.price.statusKongsi],
-          r.price.statusKongsi === 'hijau' || r.price.statusKongsi === 'kelabu' ? 'grey' : 'warn',
+          r.price.statusKongsi === 'hijau' || r.price.statusKongsi === 'kelabu'
+            ? 'kelabu'
+            : 'kuning',
         )
       : '';
   const pctTxt = (x) => (fin(x) ? sgn(x, 1) + '%' : '—');
@@ -2291,7 +2319,9 @@
         window.FamaPOT && FamaPOT.bil()
           ? lgK(
               'Lain-lain',
-              lgI('<i class="tbh-leg" aria-hidden="true"></i>Petak = PO tambahan · Bulatan = PO utama'),
+              lgI(
+                '<i class="tbh-leg" aria-hidden="true"></i>Petak = PO tambahan · Bulatan = PO utama',
+              ),
             )
           : ''
       }</div>`;
@@ -2534,7 +2564,7 @@
       bilikSejuk: sum(G, (g) => g.l.bilikSejuk),
       simpanan: sum(G, (g) => g.l.kapasitiSimpananMT),
     };
-    return { withData, noData, groups: G, shared: G.filter((g) => g.pos.length > 1), tot };
+    return { withData, noData, groups: G, tot };
   }
   function ivRenderLogTotal(body, ch, nt) {
     const s = ivState,
@@ -2556,8 +2586,6 @@
     let h = `<div id="ivLogTotal"><div class="iv-chips"><b>${E(scope)}</b></div>
  <div class="iv-note">Dikira daripada ${T.withData.length} daripada ${pos.length} PO${T.noData.length ? `; ${T.noData.length} PO belum mempunyai data logistik (dikecualikan, tiada nilai direka)` : ''}. Pilih PO pada peta untuk melihat butiran PO.</div>
  <div class="iv-sec">JUMLAH KAPASITI MAKSIMUM STATIK</div><div class="iv-stats" id="ivLogTotStats">${tile(ICON_TRUCK, T.tot.kenderaan, 'Bilangan Kenderaan')}${tile(ICON_TRUCK, f2(T.tot.muatan), 'Kapasiti Muatan (MT)')}${tile(ICON_SNOW, T.tot.bilikSejuk, 'Bilangan Bilik Sejuk')}${tile(ICON_WH, f2(T.tot.simpanan), 'Kapasiti Simpanan (MT)')}</div>`;
-    if (T.shared.length)
-      h += `<div class="iv-banner info" id="ivLogTotGrp">Rekod logistik dikongsi: ${E(T.shared.map((g) => g.pos.map((x) => x.name).join(' dan ')).join('; '))}. Kapasiti kumpulan dikira sekali sahaja, tidak digandakan.</div>`;
     const IV_SHOW_PO_BREAKDOWN = false; // ubah kepada true untuk papar semula "Pecahan mengikut PO"
     if (IV_SHOW_PO_BREAKDOWN)
       h += `<details class="iv-brk" id="ivLogBrk" open><summary>Pecahan mengikut PO (${pos.length})</summary><div class="iv-brk-list">${pos
@@ -2652,10 +2680,32 @@
       ? `<div class="iv-ganti" id="ivPriGanti"><b>Tiada harga ladang (${items.length})</b><ul>${items.slice(0, 8).join('')}</ul>${items.length > 8 ? `<div>…dan ${items.length - 8} lagi</div>` : ''}</div>`
       : '';
   }
+  // "Lihat ambang" dibuka di dalam senarai yang boleh diskrol: skrol senarai (bukan halaman)
+  // supaya jadual ambang yang dibuka kelihatan.
+  let ivNotaSkrol = false;
+  function ivPasangNotaSkrol(list) {
+    if (ivNotaSkrol || !list) return;
+    ivNotaSkrol = true;
+    list.addEventListener(
+      'toggle',
+      (ev) => {
+        const d = ev.target;
+        if (!d || !d.classList || !d.classList.contains('na-butiran') || !d.open) return;
+        requestAnimationFrame(() => {
+          const lebih =
+            d.getBoundingClientRect().bottom -
+            (list.getBoundingClientRect().top + list.clientHeight);
+          if (lebih > -12) list.scrollTop += lebih + 12;
+        });
+      },
+      true,
+    );
+  }
   function ivRenderPri() {
     const s = ivState,
       rows = priRows();
     const list = $i('ivPriList');
+    ivPasangNotaSkrol(list);
     const shown = s.ui.showAll ? rows : rows.slice(0, 12);
     $i('ivPriChips').innerHTML =
       chip('Mod: ' + modeLbl(s.selectedMode), 'info') +
@@ -2685,14 +2735,22 @@
             lv === 'kritikal' || lv === 'waspada'
               ? HARGADB.arahHTML(
                   { arah: arr, status: 'kuning', pctMinggu: r.price.weeklyPct },
-                  { pct: true },
+                  { pct: true, ringkas: true },
                 )
               : '';
           const ak = ah ? ' iv-rec arah-' + arr : '';
-          return `<div class="iv-row${ak}" role="button" tabindex="0" aria-pressed="${s.selectedInterventionId === r.id}" data-iv-act="selRow" data-iv-arg="${E(r.id)}">
-   <div class="iv-r1"><span class="iv-lv ${lv}">${LV_LABEL[lv]}</span><b class="iv-r-com">${E(r.commodity)}</b>${ah}${hargaKanan(r.price)}<span class="iv-r-score" title="Skor = jurang harga merugikan (${(r.comp.P * 100).toFixed(0)}%)">Skor ${r.score}</span></div>
-   <div class="iv-r2"><span class="iv-r-loc">${E(r.district)}, ${E(r.negeri)}</span> · ${E(r.poName)} · <b>Jenis isu:</b> ${E(issueLabel(r))}</div>${sebabAmaranHTML(r.price)}${NotaAmbang.butiranHTML(rekodAmbang(r.price), { attr: ' data-iv-act="nota"' })}
-   <div class="iv-r4"><div class="iv-r-int"><span><b>Intervensi:</b> ${E(intervType(r))}</span>${r.cls.flag ? chip(r.cls.flag, 'warn') : ''}${statusKongsiChips(r)}</div><button type="button" class="button tiny iv-act" data-iv-act="tindakan" data-iv-arg="${E(r.id)}">Tindakan</button></div></div>`;
+          // Peratus mingguan hanya jika searah amaran (sama dengan HARGADB.arahHTML)
+          const pctArah =
+            fin(r.price.weeklyPct) &&
+            (arr === 'naik' ? r.price.weeklyPct > 0 : r.price.weeklyPct < 0)
+              ? pctTxt(Math.abs(r.price.weeklyPct))
+              : '';
+          return `<div class="iv-row iv-kad iv-kad-${lv}${ak}" role="button" tabindex="0" aria-pressed="${s.selectedInterventionId === r.id}" data-iv-act="selRow" data-iv-arg="${E(r.id)}">
+   <div class="iv-r1"><span class="iv-r-kiri"><span class="iv-lv ${lv}">${ikad('amaran')}${LV_LABEL[lv]}</span><b class="iv-r-com">${E(r.commodity)}</b>${ah ? `<span class="iv-r-ar arah-${arr}">${ah}${pctArah ? `<small>${pctArah}</small>` : ''}</span>` : ''}<span class="iv-r-isu">${ikad('jenis')}<span>${E(issueLabel(r))}</span></span></span><span class="iv-r-kanan">${hargaKanan(r.price)}<i class="iv-r-sep" aria-hidden="true"></i><span class="iv-r-score" title="Skor = jurang harga merugikan (${(r.comp.P * 100).toFixed(0)}%)">Skor ${r.score}</span></span></div>
+   <div class="iv-r2"><span class="iv-r-meta">${ikad('pin')}<b>Lokasi:</b> ${E(r.district)}, ${E(r.negeri)}</span><span class="iv-r-meta">${ikad('po')}<b>PO Penyelia:</b> ${E(r.poName)}</span></div>
+   ${sebabAmaranHTML(r.price)}
+   <div class="iv-r3"><span class="iv-r-cad-h">${ikad('sasaran')}<b>Cadangan Intervensi:</b></span><span class="iv-r-cips">${kadCip('kotak', intervType(r), 'biru')}${r.cls.flag ? kadCip('', r.cls.flag, 'kuning') : ''}${statusKongsiChips(r)}${lv === 'kritikal' ? kadCip('semak', 'Semakan lapangan', 'kelabu') : ''}</span></div>
+   <div class="iv-r4">${NotaAmbang.butiranHTML(rekodAmbang(r.price), { attr: ' data-iv-act="nota"' })}<i class="iv-r-sep" aria-hidden="true"></i><button type="button" class="button tiny iv-act" data-iv-act="tindakan" data-iv-arg="${E(r.id)}">${ikad('kilat')}<span>Tindakan</span></button></div></div>`;
         })
         .join('');
     let foot = '';

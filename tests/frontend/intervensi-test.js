@@ -64,7 +64,7 @@ async function panelShots(pg,n){
  ok('3 tab baharu dibuka',await ev(()=>!document.getElementById('viewIntervensi').hidden&&document.getElementById('viewMonitor').hidden&&!!document.querySelector('#ivMap canvas')&&document.querySelectorAll('#ivMap .po-marker').length===15&&document.getElementById('ivModePengeluar').getAttribute('aria-selected')==='true'));
  ok('3 tajuk dan subtajuk',await ev(()=>{const t=document.getElementById('viewIntervensi').innerText;return t.includes('Dashboard Intervensi Komoditi')&&t.includes('Pemantauan Harga, Bekalan dan Cadangan Intervensi Pasaran')}));
  ok('3c hook terlarang tiada',await ev(()=>document.querySelectorAll('#viewIntervensi [data-district],#viewIntervensi [data-risk],#viewIntervensi [data-open-action],#viewIntervensi [data-record],#viewIntervensi .map-panel,#viewIntervensi .price-row,#viewIntervensi .risk-item').length===0));
- ok('badge data pada setiap paparan',await ev(()=>['ivMapPanel','ivLogPanel','ivPriPanel','ivMobPanel','ivMarPanel','ivMusePanel'].every(id=>document.querySelector('#'+id+' .iv-tag, #'+id+' .iv-chip')||document.getElementById('viewIntervensi').querySelector('.iv-badge-row'))));
+ ok('nota sumber data tidak dipaparkan',await ev(()=>!document.querySelector('#viewIntervensi .iv-badge-row')));
  await shot('1440-intervensi-default');
   // 3d regresi koordinat PO: lat/lng dijangka, kedudukan piksel sebenar elemen penanda sepadan dengan map.project, dalam bekas peta
   {
@@ -148,7 +148,7 @@ async function panelShots(pg,n){
  ok('P2 jumlah: keadaan awal',await ev(()=>!!document.getElementById('ivLogTotal')&&!IV_TEST.state().selectedPOId&&document.getElementById('ivLogBody').innerText.includes('Jumlah Keseluruhan (15 PO)')&&document.getElementById('ivLogNote').innerText.includes('Jumlah Keseluruhan')));
  const t0=await totTxt();ok('P2 jumlah 4 penunjuk = jumlah data (dedupe kumpulan)',JSON.stringify(t0)===JSON.stringify(eAll.txt),[t0,eAll.txt]);
  ok('P2 jumlah: liputan 15 daripada 15 PO',await ev(()=>/Dikira daripada 15 daripada 15 PO/.test(document.getElementById('ivLogBody').innerText)));
- ok('P2 jumlah: nota kumpulan tidak digandakan',await ev(()=>{const t=document.getElementById('ivLogTotGrp');return !!t&&/tidak digandakan/i.test(t.innerText)}));
+ ok('P2 jumlah: nota perkongsian kapasiti tidak dipaparkan',await ev(()=>!document.getElementById('ivLogTotGrp')&&!/Rekod logistik dikongsi|Kapasiti kumpulan dikira/i.test(document.getElementById('ivLogBody').innerText)));
  ok('P2 jumlah: tidak dikira berganda (< jumlah mentah)',await ev(()=>{const raw=DATA.po.reduce((a,p)=>a+p.logistik.kenderaan,0);return +document.querySelector('#ivLogTotStats .iv-stat b').textContent<raw}));
  ok('P2 jumlah: Ketersediaan Semasa disembunyikan',await ev(()=>{const t=document.getElementById('ivLogBody').innerText;return !/KETERSEDIAAN SEMASA/i.test(t)&&!/Hanya \d+ daripada \d+ kumpulan/.test(t)}));
  ok('P2 jumlah: petunjuk pilih PO + kesiapsiagaan koheren',await ev(()=>document.getElementById('ivLogBody').innerText.includes('Pilih PO pada peta untuk melihat butiran PO')&&/Sedia|Terhad|Kritikal|tidak dapat dinilai/.test(document.getElementById('ivLogChips').innerText)));
