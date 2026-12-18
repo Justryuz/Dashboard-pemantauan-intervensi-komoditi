@@ -167,6 +167,7 @@ function renderEwsLapisan(nama) {
   const tunjuk = lapisan.tunjuk();
   if (!tab || tunjuk === undefined) return;
   tab.dataset.mapVisible = String(tunjuk);
+  tab.nextElementSibling?.setAttribute('aria-checked', String(tunjuk));
   tab.setAttribute(
     'aria-description',
     tunjuk ? 'Lapisan peta dipaparkan' : 'Lapisan peta disembunyikan',
@@ -220,6 +221,14 @@ function initEws() {
   const bar = $('ewsTabs');
   if (!bar) return Promise.resolve();
   bar.addEventListener('click', (ev) => {
+    const suis = ev.target.closest('[data-ews-suis]');
+    if (suis) {
+      const nama = suis.dataset.ewsSuis;
+      const lapisan = EWS_TABS[nama];
+      lapisan.tetap(!lapisan.tunjuk());
+      renderEwsLapisan(nama);
+      return;
+    }
     const b = ev.target.closest('[data-ews-tab]');
     if (!b) return;
     const nama = b.dataset.ewsTab;

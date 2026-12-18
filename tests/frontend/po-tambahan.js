@@ -142,19 +142,24 @@ const ok = (nama, cond, info) => {
         kump,
       );
 
-      // KPI: kekal 15, nota +N
+      // KPI merangkumi kedua-dua kumpulan PO apabila tiada pilihan khusus.
       const kpi = await ev(() => {
         const k = [...document.querySelectorAll('#kpis .kpi')].find((x) =>
-          /PO Dalam Tapisan/.test(x.innerText),
+          /Dalam Tapisan/.test(x.innerText),
         );
         return {
           nilai: k.querySelector('.kpi-value').textContent.trim(),
-          foot: k.querySelector('.kpi-foot').innerText,
+          foot: document.querySelectorAll('#kpis .kpi-foot').length,
+          utama: k.dataset.utama,
+          tambahan: k.dataset.tambahan,
         };
       });
       ok(
-        T + "KPI 'PO Dalam Tapisan' = 15 dengan nota '+23 PO tambahan'",
-        kpi.nilai === '15' && /\+23 PO tambahan/.test(kpi.foot),
+        T + "KPI 'Dalam Tapisan' = 38 (15 utama + 23 tambahan, dicampur; tiada teks pecahan)",
+        kpi.nilai === '38' &&
+          kpi.utama === '15' &&
+          kpi.tambahan === '23' &&
+          kpi.foot === 0,
         kpi,
       );
 
@@ -185,13 +190,22 @@ const ok = (nama, cond, info) => {
           !d1.pilihan.includes('Tangkak'),
         d1,
       );
-      const k2 = await ev(() =>
-        [...document.querySelectorAll('#kpis .kpi')]
-          .find((x) => /PO Dalam Tapisan/.test(x.innerText))
-          .querySelector('.kpi-value')
-          .textContent.trim(),
+      const k2 = await ev(() => {
+        const k = [...document.querySelectorAll('#kpis .kpi')].find((x) =>
+          /Dalam Tapisan/.test(x.innerText),
+        );
+        return {
+          nilai: k.querySelector('.kpi-value').textContent.trim(),
+          utama: k.dataset.utama,
+          tambahan: k.dataset.tambahan,
+          tbh: [...document.querySelectorAll('#filterState optgroup option')].length,
+        };
+      });
+      ok(
+        T + 'KPI Selangor = 2 PO utama + PO tambahan Selangor (dicampur)',
+        +k2.nilai === 2 + k2.tbh && k2.utama === '2' && +k2.tambahan === k2.tbh,
+        k2,
       );
-      ok(T + 'KPI kekal kiraan PO utama (2 di Selangor)', k2 === '2', k2);
       await page.select('#filterNegeri', 'all');
       await sedia(page);
       await sleep(400);
@@ -247,7 +261,7 @@ const ok = (nama, cond, info) => {
       );
       ok(
         T + 'pop-up hover (gaya PO utama): nama, nama FIS · negeri · status, daerah, amaran/sebab',
-        /Puchong \(PO tambahan\)/.test(pop.teks) &&
+        /PO Puchong \(tambahan\)/.test(pop.teks) &&
           /Pusat Operasi Puchong · Selangor · ● /.test(pop.teks) &&
           /Daerah seliaan: Klang, Petaling/.test(pop.teks) &&
           // dengan amaran: senarai 'Amaran harga' (▲ naik / ▼ turun); tanpa amaran: nota sebab
@@ -375,10 +389,10 @@ const ok = (nama, cond, info) => {
         { zum0, ...dr },
       );
       ok(
-        T + 'drill-down: poligon Klang dan Petaling berwarna status, penanda daerah dipaparkan',
+        T + 'drill-down: poligon Klang dan Petaling berwarna status, titik daerah disembunyikan',
         'Klang' in dr.sorot &&
           'Petaling' in dr.sorot &&
-          dr.daerahMarker.length === 2 &&
+          dr.daerahMarker.length === 0 &&
           dr.daerahVis === 'visible',
         dr,
       );
@@ -412,7 +426,7 @@ const ok = (nama, cond, info) => {
         simpan: localStorage.getItem('fama_po_tambahan'),
         grup: !!document.querySelector('#filterState optgroup'),
         foot: [...document.querySelectorAll('#kpis .kpi')].find((x) =>
-          /PO Dalam Tapisan/.test(x.innerText),
+          /Dalam Tapisan/.test(x.innerText),
         ).innerText,
       }));
       ok(
@@ -449,10 +463,22 @@ const ok = (nama, cond, info) => {
       }));
       ok(T + 'suis ON semula: 23 petak dan disimpan', on2.petak === 23 && on2.simpan === '1', on2);
 
+      await page.select('#filterState', 'kelantan');
+      const kotaBharu = await ev(() => {
+        const kad = document.querySelector('#kpis .kpi');
+        return [state.po, kad.querySelector('.kpi-value').textContent.trim(), kad.dataset.tambahan];
+      });
+      ok(T + 'Kota Bharu sahaja tanpa Machang', kotaBharu.join() === 'kelantan,1,0', kotaBharu);
+      await page.select('#filterState', 'all');
+      const kelantan = await ev(() => document.querySelector('#kpis .kpi-value').textContent.trim());
+      ok(T + 'Semua PO Kelantan termasuk Machang', kelantan === '2', kelantan);
+
       // OFF ketika PO tambahan dipilih -> pilihan dilepaskan
       await ev(() => selectPO('tbh-tangkak'));
       await sedia(page);
       await sleep(600);
+      const jumlah = await ev(() => document.querySelector('#kpis .kpi-value').textContent.trim());
+      ok(T + 'Hanya PO tambahan Tangkak dikira', jumlah === '1', jumlah);
       await page.click('[data-po-tbh-btn]');
       await sleep(700);
       const lepas = await ev(() => ({

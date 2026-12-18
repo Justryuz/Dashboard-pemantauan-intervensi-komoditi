@@ -52,7 +52,7 @@ const ScenarioService = {
     } else banjir.status = b.reason && b.reason.kind === 'file' ? 'file' : 'error';
     return { status: 'sebenar', data, fetchedAt: j.fetchedAt, banjir };
   },
-  // Sehingga 3 komoditi DB Harga paling kerap berstatus merah/kuning (kunci LADANG pengeluar dan RUNCIT, aras PO)
+  // Sehingga 3 komoditi Power BI Master (AMI) paling kerap berstatus merah/kuning (kunci LADANG pengeluar dan RUNCIT, aras PO)
   // di PO terlibat. Jika harga tidak dapat dimuatkan, senarai kosong dan senario tidak gagal.
   async commoditiesFor(s) {
     let rows;
@@ -154,7 +154,7 @@ function poName(id) {
 function scenarioById(id) {
   return SCEN_LIST.find((s) => s.scenarioId === id) || null;
 }
-// Baris harga sebenar (DB Harga) aras PO bagi kunci LADANG (pengeluar) dan RUNCIT.
+// Baris harga sebenar (Power BI Master (AMI)) aras PO bagi kunci LADANG (pengeluar) dan RUNCIT.
 // Cache dikongsi dengan Pemantauan (URL sama). barisHargaPO ialah hasil yang sudah diterima (segerak).
 const PARAM_HARGA_PO = [
   { mod: 'pengeluar', aras: 'po' },

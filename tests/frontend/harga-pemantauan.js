@@ -62,10 +62,15 @@ const ok = (nama, cond, info) => {
     const kpi = () =>
       ev(() =>
         Object.fromEntries(
-          [...document.querySelectorAll('#kpis .kpi')].map((k) => [
-            k.querySelector('.kpi-label').textContent.trim(),
-            +k.querySelector('.kpi-value').textContent.trim(),
-          ]),
+          // Angka kad = PO utama + PO tambahan; semakan di sini guna kiraan PO utama (data-utama pada kad)
+          [...document.querySelectorAll('#kpis .kpi')].map((k) => {
+            return [
+              k.querySelector('.kpi-label').textContent.trim(),
+              k.dataset.utama != null
+                ? +k.dataset.utama
+                : +k.querySelector('.kpi-value').textContent.trim().replace(/,/g, ''),
+            ];
+          }),
         ),
       );
     const statusPO = () =>
@@ -126,7 +131,7 @@ const ok = (nama, cond, info) => {
         .map((o) => o[1])
         .join() === 'Semua PO,PO Dengkil,PO Selayang', // diikuti optgroup 'PO tambahan' (suis ON)
     );
-    ok('KPI PO Dalam Tapisan = 2', (await kpi())['PO Dalam Tapisan'] === 2);
+    ok('KPI Dalam Tapisan = 2', (await kpi())['Bilangan PO Dalam Tapisan'] === 2);
     await pilih('filterNegeri', 'all');
     ok(
       'Indikator ada Kelabu',
@@ -147,13 +152,17 @@ const ok = (nama, cond, info) => {
       jangka[id] = ['merah', 'kuning', 'hijau'].find((s) => st.includes(s)) || 'kelabu';
     }
     const k1 = await kpi();
+    const isuPO = [...lad, ...run, ...bor].filter((r) =>
+      ['merah', 'kuning'].includes(r.amaranPo ? r.amaranPo.status : r.status),
+    ).length;
+    ok('Isu Komoditi ikut amaran PO termasuk daerah', k1['Isu Komoditi'] === isuPO, { k1, isuPO });
     const bil = (s) => Object.values(jangka).filter((x) => x === s).length;
     ok(
       'KPI ikut status PO',
-      k1['PO Kritikal'] === bil('merah') &&
-        k1['PO Perlu Perhatian'] === bil('kuning') &&
-        k1['PO Stabil'] === bil('hijau') &&
-        k1['PO Tiada Ambang'] === bil('kelabu'),
+      k1['Bilangan PO Kritikal'] === bil('merah') &&
+        k1['Bilangan PO Perlu Perhatian'] === bil('kuning') &&
+        k1['Bilangan PO Stabil'] === bil('hijau') &&
+        k1['Tiada Ambang'] === bil('kelabu'),
       { k1, jangka },
     );
     ok(
@@ -202,7 +211,7 @@ const ok = (nama, cond, info) => {
     const kb = await kpi();
     ok(
       'BAYAM: semua PO kelabu',
-      kb['PO Tiada Ambang'] === 15 && kb['PO Stabil'] === 0 && kb['PO Kritikal'] === 0,
+      kb['Tiada Ambang'] === 15 && kb['Bilangan PO Stabil'] === 0 && kb['Bilangan PO Kritikal'] === 0,
       kb,
     );
     ok(

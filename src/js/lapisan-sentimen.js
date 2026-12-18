@@ -6,23 +6,15 @@
    Penanda ialah elemen DOM (di bawah penanda PO melalui z-index) jadi kekal selepas tukar peta asas.
    Dimuat selepas lapisan-daerah.js dan ews.js. Tiada skrip sebaris (CSP). */
 (function () {
-  const KUNCI = 'fama_lapisan_sentimen';
   const ADA_MAP = () => typeof map !== 'undefined' && !!map;
   const kurangGerak = () =>
     !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const PERINGKAT = { Merah: 2, Kuning: 1, Hijau: 0 };
   const CLS = { Merah: 'merah', Kuning: 'kuning', Hijau: 'hijau' };
 
-  function bacaPilihan() {
-    try {
-      return localStorage.getItem(KUNCI) !== '0';
-    } catch (_) {
-      return true;
-    }
-  }
   const ST = {
     // Butang Sentimen dibuang daripada kawalan peta; lapisan masih ditogol melalui tab EWS > Sentimen
-    tunjuk: bacaPilihan(),
+    tunjuk: true,
     kumpulan: [], // [{kunci, lng, lat, jenis:'daerah'|'negeri', nama, negeri, item:[r]}]
     markers: [],
     bilDipeta: 0,
@@ -399,9 +391,6 @@
   }
   function tetapTunjuk(v) {
     ST.tunjuk = !!v;
-    try {
-      localStorage.setItem(KUNCI, ST.tunjuk ? '1' : '0');
-    } catch (_) {}
     if (!ST.tunjuk) tutupPopup();
     terapTunjuk();
     kemasButang();
@@ -427,10 +416,8 @@
     i.setAttribute('aria-hidden', 'true');
     i.append(glif());
     s.append(i, document.createTextNode('Sentimen berlokasi (AI Muse): Hijau / Kuning / Merah'));
-    const akhir = [...lg.children].find((c) =>
-      /margin-left:\s*auto/.test(c.getAttribute('style') || ''),
-    );
-    lg.insertBefore(s, akhir || null);
+    // Kumpulan "Lain-lain" dalam legenda berkumpulan; sandaran: hujung legenda
+    (document.getElementById('legendLain') || lg).append(s);
     s.hidden = !ST.tunjuk;
   }
 

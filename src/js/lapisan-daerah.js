@@ -351,19 +351,40 @@
     n.append(kaki);
     return n;
   }
-  function bukaPopup(f, lngLat) {
+  // opsi.hover: pop-up dibuka oleh hover kawasan daerah (tanpa butang tutup; ditutup bila kursor keluar
+  // daripada kawasan dan pop-up). Klik membuka pop-up kekal (dengan butang tutup).
+  function bukaPopup(f, lngLat, opsi = {}) {
+    clearTimeout(ST.pemasaHover);
     if (ST.popup) ST.popup.remove();
     ST.popup = new maplibregl.Popup({
-      closeButton: true,
+      closeButton: !opsi.hover,
+      closeOnClick: !opsi.hover,
+      focusAfterOpen: !opsi.hover,
       maxWidth: '300px',
-      className: 'daerah-popup-gelap',
+      className: 'daerah-popup-gelap' + (opsi.hover ? ' daerah-popup-hover' : ''),
     })
       .setLngLat(lngLat)
       .setDOMContent(popupNode(f, lngLat))
       .addTo(map);
+    ST.popup._daerah = f.properties.name;
+    ST.popup._hover = !!opsi.hover;
+    if (opsi.hover) {
+      const el = ST.popup.getElement();
+      el.addEventListener('mouseenter', () => clearTimeout(ST.pemasaHover));
+      el.addEventListener('mouseleave', jadualTutupHover);
+    }
     if (typeof hadTinggiPopup === 'function') hadTinggiPopup(ST.popup, lngLat);
     ST.popup.setLngLat(lngLat); // kira semula kedudukan selepas had tinggi
     return ST.popup;
+  }
+  function jadualTutupHover() {
+    clearTimeout(ST.pemasaHover);
+    ST.pemasaHover = setTimeout(() => {
+      if (ST.popup && ST.popup._hover) {
+        ST.popup.remove();
+        ST.popup = null;
+      }
+    }, 250);
   }
 
   /* ---------- Lapisan peta ---------- */
@@ -436,15 +457,34 @@
         ST.pengendali = true;
         map.on('mousemove', ISI, (e) => {
           const ft = e.features && e.features[0];
-          if (!ft || ft.id === ST.hover) return;
-          kosongHover();
-          ST.hover = ft.id;
-          map.setFeatureState({ source: SUMBER, id: ST.hover }, { hover: true });
-          map.getCanvas().style.cursor = 'pointer';
+          if (!ft) return;
+          // Kursor di atas penanda PO / pop-up lain: jangan buka pop-up daerah
+          const oe = e.originalEvent;
+          const atasPenanda =
+            oe && oe.target && oe.target.closest && oe.target.closest('.maplibregl-marker, .maplibregl-popup');
+          // Stesen banjir dan amaran cuaca diutamakan
+          const atas = LAPISAN_ATAS.filter((i) => i !== 'amaran-daerah-isi' && map.getLayer(i));
+          const atasLapisan =
+            atas.length && map.queryRenderedFeatures(e.point, { layers: atas }).length;
+          if (ft.id !== ST.hover) {
+            kosongHover();
+            ST.hover = ft.id;
+            map.setFeatureState({ source: SUMBER, id: ST.hover }, { hover: true });
+            map.getCanvas().style.cursor = 'pointer';
+          }
+          if (atasPenanda || atasLapisan) return;
+          clearTimeout(ST.pemasaHover);
+          // Pop-up maklumat harga terus muncul bila hover ke daerah (tidak ganti pop-up klik yang kekal)
+          const f = indeks.get(norm(ft.properties.name));
+          if (!f) return;
+          if (ST.popup && !ST.popup._hover && ST.popup.isOpen && ST.popup.isOpen()) return;
+          if (ST.popup && ST.popup._hover && ST.popup._daerah === f.properties.name) return;
+          bukaPopup(f, e.lngLat, { hover: true });
         });
         map.on('mouseleave', ISI, () => {
           kosongHover();
           map.getCanvas().style.cursor = '';
+          jadualTutupHover();
         });
         map.on('click', ISI, (e) => {
           // Klik pada penanda PO/daerah (HTML) dikendalikan penanda itu sahaja

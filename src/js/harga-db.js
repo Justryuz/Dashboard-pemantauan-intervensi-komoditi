@@ -1,4 +1,4 @@
-/* Pemuat harga sebenar (DB Harga) yang dikongsi tab Pemantauan dan Intervensi.
+/* Pemuat harga sebenar (Power BI Master (AMI)) yang dikongsi tab Pemantauan dan Intervensi.
    Hanya memanggil /api/harga*, /api/harga/meta same-origin; tiada kunci atau rahsia dalam pelayar.
    Hasil disimpan mengikut rentetan pertanyaan. Peristiwa window 'fama-harga-sedia' dicetus bila satu
    respons berjaya diterima. Tiada skrip sebaris (CSP). */
@@ -125,6 +125,10 @@
     for (const s of senarai) if (s in BOBOT && BOBOT[s] > BOBOT[t]) t = s;
     return t;
   }
+  // Kedua-dua tab menggunakan amaran gabungan daerah jika disediakan oleh pelayan.
+  function statusRekodPo(r) {
+    return r.amaranPo ? r.amaranPo.status : r.status;
+  }
   const RM = (x) => 'RM ' + Number(x).toFixed(2);
   // Arah amaran harga: 'naik' (beban pengguna, runcit) atau 'turun' (beban pengeluar, ladang/borong).
   // Pelayan memberi r.arah; jika tiada (cache lama), diterbitkan daripada peringkat.
@@ -148,7 +152,7 @@
   function arahHTML(r, opsyen = {}) {
     const a = arah(r);
     if (!a) return '';
-    const st = r.amaranPo ? r.amaranPo.status : r.status;
+    const st = statusRekodPo(r);
     if (!opsyen.sentiasa && st !== 'merah' && st !== 'kuning') return '';
     // Peratus hanya jika sama arah dengan amaran (amaran z/lantai/siling boleh berlaku walaupun minggu ini bergerak sebaliknya)
     const ok =
@@ -160,7 +164,32 @@
     return `<span class="arah-harga arah-${a}" title="${escH(ARAH_TEKS[a])}" aria-label="${escH(ARAH_TEKS[a] + p)}"><span aria-hidden="true">${a === 'naik' ? '▲' : '▼'}</span>${opsyen.ringkas ? '' : ' ' + escH(label)}</span>`;
   }
 
+  // Sebab amaran dalam bahasa mudah, daripada `sebab` pelayan (harga-db-kira.nilaiAlarm). Satu item bagi setiap
+  // syarat yang dicetuskan, mengikut turutan: 1. perubahan mingguan, 2. sisihan piawai, 3. lantai/siling.
+  // Pulangkan [] jika tiada syarat dikenal pasti (cth. status hijau/kelabu).
+  function sebabMudah(r) {
+    const s = String((r && (r.amaranPo ? r.amaranPo.sebab : r.sebab)) || '');
+    const out = [];
+    if (/minggu ke minggu/.test(s)) {
+      const m = /(naik|turun) ([\d.]+%|RM ?[\d.]+) minggu ke minggu/.exec(s);
+      const pct = Number.isFinite(r.pctMinggu)
+        ? (r.pctMinggu >= 0 ? '+' : '') + r.pctMinggu.toFixed(1) + '%'
+        : m
+          ? (m[1] === 'naik' ? '+' : '−') + m[2]
+          : '';
+      out.push(`Perubahan harga luar biasa${pct ? ' (' + pct + ')' : ''}`);
+    }
+    const z = /z = [^;]*?σ \(asas (\d{4})\)/.exec(s);
+    if (z) out.push(`Harga luar dari julat kebiasaan tempatan (asas tahun ${z[1]})`);
+    const si = /melepasi siling dasar (RM ?[\d.,]+)/.exec(s);
+    if (si) out.push(`Harga melebihi harga siling ${si[1]}`);
+    const la = /di bawah lantai dasar (RM ?[\d.,]+)/.exec(s);
+    if (la) out.push(`Harga kurang daripada harga lantai ${la[1]}`);
+    return out;
+  }
+
   root.HARGADB = {
+    sebabMudah,
     get keadaan() {
       return H.keadaan;
     },
@@ -196,6 +225,7 @@
     tajuk,
     tiadaData: (v) => TIADA.has(v),
     statusTerburuk,
+    statusRekodPo,
     BOBOT,
     RM,
     arah,

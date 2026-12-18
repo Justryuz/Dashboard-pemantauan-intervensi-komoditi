@@ -203,7 +203,7 @@
   const IV_DISTBY = Object.fromEntries(IV_DISTRICTS.map((d) => [d.districtId, d]));
   let ivWithheld = {};
 
-  /* ===== Harga sebenar (DB Harga) melalui HARGADB =====
+  /* ===== Harga sebenar (Power BI Master (AMI)) melalui HARGADB =====
      Pelayan (/api/harga) ialah satu-satunya pengira status dan sebab; klien hanya membaca baris.
      Lima pertanyaan dikongsi dengan tab Pemantauan (URL sama, cache HARGADB sama): LADANG (mod pengeluar,
      kunci tanpa ladang diganti borong berlabel) dan RUNCIT pada aras PO dan daerah, serta BORONG aras PO. */
@@ -326,7 +326,7 @@
   function ivPickRow(rows) {
     let best = null;
     const key = (r) => [
-      STATUS_W[r.amaranPo ? r.amaranPo.status : r.status] ?? -1,
+      STATUS_W[HARGADB.statusRekodPo(r)] ?? -1,
       fin(r.harga) ? 1 : 0,
       Math.abs(r.z || 0),
     ];
@@ -380,12 +380,15 @@
       priceLevel: STAGE_LABEL[r.peringkat] || r.peringkat,
       grade: null,
       gradeNote: 'gred tidak tersedia dalam data sedia ada',
-      statusKongsi: (r.amaranPo ? r.amaranPo.status : r.status) || null,
+      statusKongsi: HARGADB.statusRekodPo(r) || null,
       sebabKongsi: (r.amaranPo ? r.amaranPo.sebab : r.sebab) || '',
       ganti: r.ganti || null,
       perubahan: r.perubahan || null,
       peringkat: r.peringkat,
       negeri: r.negeri,
+      daerah: r.daerah || null,
+      arasAmbang: r.arasAmbang || null,
+      hadDikecuali: r.hadDikecuali || null,
       // arah amaran (naik/turun) daripada pelayan; null bila hijau/kelabu
       arah: HARGADB.arah(r),
       variety: r.variety,
@@ -463,7 +466,7 @@
     kritikal: labels.merah,
     tiada: labels.kelabu,
   };
-  // Penunjuk harga setiap mod: Bekalan = harga Borong (turun), Pasaran = harga Runcit (naik)
+  // Penunjuk harga setiap mod: Bekalan = harga Borong, Pasaran = harga Runcit (kedua-duanya dua arah)
   const MODE_STAGE = { pengeluar: 'Borong', pengguna: 'Runcit' };
   const _recCache = {};
   function computeRecs(mode) {
@@ -507,7 +510,7 @@
       IV_COMM.forEach((c) => {
         if (adaDaerah.has(po.id + '|' + c.id)) return;
         const rw = ivPoRow(po.id, c.id, stage);
-        const st = rw && (rw.amaranPo ? rw.amaranPo.status : rw.status);
+        const st = rw && HARGADB.statusRekodPo(rw);
         if (st !== 'merah' && st !== 'kuning') return;
         const price = ivPriceFromRow(rw);
         const cls = ivClassify(mode, price);
@@ -606,7 +609,7 @@
       if ((c.tambahan || anchor.tambahan) && [...liputan(c)].some((d) => lipA.has(d)))
         return ex('Liputan daerah sama dengan PO terpilih');
       const pr = ivPrice(c.id, commodityId, 'Borong', inp.days);
-      if (!pr || !fin(pr.actual)) return ex('Tiada harga Borong (DB Harga)');
+      if (!pr || !fin(pr.actual)) return ex('Tiada harga Borong (Power BI Master (AMI))');
       const km = hav(anchor.lat, anchor.lon, c.lat, c.lon) * IV_CONFIG.detour;
       if (km > inp.distLimitKm)
         return ex(`Jarak ${Math.round(km)} km melebihi had ${inp.distLimitKm} km`);
@@ -682,9 +685,9 @@
       trend: Math.abs(slope) < 0.01 ? 'stabil' : slope > 0 ? 'naik' : 'turun',
     };
   }
-  // Sejarah spread (data sebenar DB Harga): untuk setiap minggu ISO lengkap, jual = harga Borong PO dan
+  // Sejarah spread (data sebenar Power BI Master (AMI)): untuk setiap minggu ISO lengkap, jual = harga Borong PO dan
   // beli = harga Ladang PO (purata harian dalam minggu itu, siri /api/harga?siri=1). Harga Borong Beli
-  // sebenar FAMA PO tiada dalam DB Harga, maka spread sejarah ialah Borong tolak Ladang. Kurang
+  // sebenar FAMA PO tiada dalam Power BI Master (AMI), maka spread sejarah ialah Borong tolak Ladang. Kurang
   // minHistory minggu: julat sokongan pasaran tidak dipaparkan (tiada ralat).
   function ivSiriMingguan(stage, poId, cid) {
     const row = ivPoRow(poId, cid, stage);
@@ -996,7 +999,7 @@
       if (!commOk(c.id)) return;
       const rw = ivPoRow(poId, c.id, stage);
       if (!rw) return;
-      const lv = AMARAN_LV[rw.amaranPo ? rw.amaranPo.status : rw.status];
+      const lv = AMARAN_LV[HARGADB.statusRekodPo(rw)];
       if (lv) l = worst(l === 'tiada' ? 'normal' : l, lv);
     });
     return l;
@@ -1051,7 +1054,17 @@
     perubahan: p.perubahan,
     peringkat: p.peringkat,
     negeri: p.negeri,
+    daerah: p.daerah,
+    arasAmbang: p.arasAmbang,
+    hadDikecuali: p.hadDikecuali,
   });
+  // Sebab amaran dalam bahasa mudah (sama dengan pop-up daerah Pemantauan, HARGADB.sebabMudah), senarai bernombor.
+  function sebabAmaranHTML(p) {
+    if (!p || !window.HARGADB || !HARGADB.sebabMudah) return '';
+    const s = HARGADB.sebabMudah({ sebab: p.sebabKongsi, pctMinggu: p.weeklyPct });
+    if (!s.length) return '';
+    return `<div class="iv-r-sebab"><span class="iv-r-sebab-i" aria-hidden="true">${IKAD.loceng}</span><span class="iv-r-sebab-d" aria-hidden="true"></span><span class="iv-r-sebab-l">Sebab amaran</span><ol>${s.map((x) => `<li>${E(x)}</li>`).join('')}</ol></div>`;
+  }
   function issueLabel(r) {
     const m = r.mode;
     const pr = m === 'pengeluar' ? 'borong' : 'runcit';
@@ -1079,23 +1092,53 @@
   }
   const tagR = '<span class="iv-tag real">Data sedia ada</span>';
   const chip = (t, c = '') => `<span class="iv-chip ${c}">${E(t)}</span>`;
-  const tagH = '<span class="iv-tag real">DB Harga</span>';
+  const tagH = '<span class="iv-tag real">Power BI Master (AMI)</span>';
+  /* Ikon kad keutamaan (SVG sebaris; warna ikut currentColor supaya sesuai tema gelap/cerah) */
+  const IKAD = {
+    amaran:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4 22.3 20.4H1.7z"/><path d="M12 9.3v4.7"/><path d="M12 17.1h.01"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.2c3.9-4.3 6.4-7.6 6.4-10.4a6.4 6.4 0 1 0-12.8 0c0 2.8 2.5 6.1 6.4 10.4z"/><circle cx="12" cy="10.4" r="2.4"/></svg>',
+    po: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 20.6h17.6"/><path d="M5.4 20.6V9.4L12 4.2l6.6 5.2v11.2"/><path d="M9.4 20.6v-5.1h5.2v5.1"/><path d="M9.5 10.7h.01M14.5 10.7h.01"/></svg>',
+    jenis:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 2.9 21.1 12 12 21.1 2.9 12z"/></svg>',
+    loceng:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18.2 15.4V10a6.2 6.2 0 1 0-12.4 0v5.4L3.6 18.6h16.8z"/><path d="M9.9 21.2h4.2"/></svg>',
+    sasaran:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="6.4"/><path d="M12 2.6v2.8M12 18.6v2.8M2.6 12h2.8M18.6 12h2.8"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>',
+    kotak:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 7.6 12 3.2l8.6 4.4v8.8L12 20.8l-8.6-4.4z"/><path d="M3.4 7.6 12 12l8.6-4.4M12 12v8.8"/></svg>',
+    nadi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.6 12.4h3.8L9 7.2l3.1 9.2 2.2-4h7.1"/></svg>',
+    semak:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.4H6.2A1.8 1.8 0 0 0 4.4 6.2v12.4a1.8 1.8 0 0 0 1.8 1.8h11.6a1.8 1.8 0 0 0 1.8-1.8V6.2a1.8 1.8 0 0 0-1.8-1.8H15"/><rect x="8.6" y="2.6" width="6.8" height="3.6" rx="1.2"/><path d="M8.6 13.4l2.3 2.3 4.5-4.6"/></svg>',
+    kilat:
+      '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.2 2.4 4.8 13.5h5.6l-1.6 8.1 8.4-11.1h-5.6z"/></svg>',
+  };
+  const ikad = (k) => `<span class="iv-r-ikon" aria-hidden="true">${IKAD[k] || ''}</span>`;
+  // Cip cadangan intervensi pada kad keutamaan: ikon + teks, nada biru (mobilisasi), kuning
+  // (pemantauan), kelabu (semakan lapangan).
+  const kadCip = (ikon, teks, nada = '') =>
+    `<span class="iv-r-cip${nada ? ' ' + nada : ''}">${ikon ? ikad(ikon) : ''}<span>${E(teks)}</span></span>`;
   const statusKongsiChips = (r) =>
     r.price.statusKongsi
-      ? chip(
+      ? kadCip(
+          'nadi',
           'Pemantauan: ' + labels[r.price.statusKongsi],
-          r.price.statusKongsi === 'hijau' || r.price.statusKongsi === 'kelabu' ? 'grey' : 'warn',
+          r.price.statusKongsi === 'hijau' || r.price.statusKongsi === 'kelabu'
+            ? 'kelabu'
+            : 'kuning',
         )
       : '';
   const pctTxt = (x) => (fin(x) ? sgn(x, 1) + '%' : '—');
   // Satu baris harga: harga semasa, minggu sebelum + perubahan, sebab status dan tahun asas.
-  function hargaRingkas(p) {
-    if (!fin(p.actual)) {
-      return p.ganti && fin(p.ganti.harga)
-        ? `Tiada harga ladang · ${E(p.ganti.label)}: ${rmAny(p.ganti.harga)}`
-        : 'Tiada harga ladang';
-    }
-    return `Harga semasa ${rmAny(p.actual)}${fin(p.previous) ? ` (minggu sebelum ${rmAny(p.previous)}, ${pctTxt(p.weeklyPct)})` : ''} · ${E(p.sebabKongsi)}${p.asas ? ` · asas ${p.asas}` : ''}`;
+  // Harga semasa ringkas di sebelah skor (Senarai Keutamaan). data-sebab = sebab teknikal pelayan (untuk ujian
+  // keselarasan dengan Pemantauan); paparan sebab guna sebabAmaranHTML.
+  function hargaKanan(p) {
+    const t = fin(p.actual)
+      ? rmAny(p.actual)
+      : p.ganti && fin(p.ganti.harga)
+        ? `${E(p.ganti.label)}: ${rmAny(p.ganti.harga)}`
+        : 'Tiada harga';
+    return `<span class="iv-r-harga" title="Harga semasa · ${E(p.windowLabel || '')} · sumber Power BI Master (AMI)" data-sebab="${E(p.sebabKongsi || '')}"><small>Harga semasa</small><b>${t}</b></span>`;
   }
 
   /* ===== Dispatch ===== */
@@ -1814,7 +1857,7 @@
         (r.status === 'merah' || r.status === 'kuning') && HARGADB.arah(r)
           ? ' arah-' + HARGADB.arah(r)
           : '';
-      return `<div class="ph-amaran${ak}"><div class="ph-amaran-tajuk"><i class="dot ${kelas[r.status] || 'grey'}"></i>${HARGADB.arahHTML(r, { ringkas: true })}<b>${E(commName(r.cid))}</b> · ${rmPos(r.harga)}${r.unit ? ' / ' + E(r.unit) : ''} · ${E(lbl(r.status))}</div>${r.sebab ? `<div class="ph-amaran-sebab">${E(r.sebab)}</div>` : ''}${butir.length ? `<div class="ph-amaran-daerah">${E(butir.join(' · '))}</div>` : ''}${NotaAmbang.butiranHTML(r)}</div>`;
+      return `<div class="ph-amaran${ak}"><div class="ph-amaran-tajuk"><i class="dot ${kelas[r.status] || 'grey'}"></i>${HARGADB.arahHTML(r, { ringkas: true })}<b>${E(commName(r.cid))}</b> · ${rmPos(r.harga)}${r.unit ? ' / ' + E(r.unit) : ''} · ${E(lbl(r.status))}</div>${r.sebab ? `<div class="ph-amaran-sebab">${E(r.sebab)}</div>` : ''}${butir.length ? `<div class="ph-amaran-daerah">${E(butir.join(' · '))}</div>` : ''}${NotaAmbang.butiranHTML(r, { peta: true })}</div>`;
     });
     const mg = g.rows[0] && g.rows[0].minggu && g.rows[0].minggu.iso;
     const tajuk = !g.rows.length
@@ -1997,7 +2040,7 @@
     IV_COMM.filter((c) => commOk(c.id)).forEach((c) =>
       ivDbPairs(c.id).forEach(([k, v]) => pasang.set(k + '|' + v, c.id)),
     );
-    const st = (r) => (r.amaranPo ? r.amaranPo.status : r.status);
+    const st = HARGADB.statusRekodPo;
     const rr = [...((IVH.idxPO[pr] && IVH.idxPO[pr].values()) || [])].filter(
       (r) => r.po === p.id && pasang.has(r.commodity + '|' + r.variety),
     );
@@ -2019,12 +2062,8 @@
     const baris = isu.map((r) => {
       const s = st(r);
       const a = HARGADB.arah(r);
-      const d = r.amaranPo && r.amaranPo.daerah;
-      const ringkas = d
-        ? `${d.merah} ${labels.merah} · ${d.kuning} ${labels.kuning} · ${d.hijau} ${labels.hijau} · ${d.kelabu} tiada data (daripada ${d.jumlah} daerah)`
-        : '';
       const sebab = (r.amaranPo ? r.amaranPo.sebab : r.sebab) || '';
-      return `<div class="ph-amaran${a ? ' arah-' + a : ''}"><div class="ph-amaran-tajuk"><i class="dot ${kelas[s]}"></i>${HARGADB.arahHTML(r, { ringkas: true })}<b>${E(commName(pasang.get(r.commodity + '|' + r.variety)))}</b> · ${E(STAGE_LABEL[r.peringkat] || r.peringkat)}${fin(r.harga) ? ' · ' + rmAny(r.harga) : ''} · ${E(labels[s])}</div>${sebab ? `<div class="ph-amaran-sebab">${E(sebab)}</div>` : ''}${ringkas ? `<div class="ph-amaran-daerah">${E(ringkas)}</div>` : ''}${NotaAmbang.butiranHTML(r)}</div>`;
+      return `<div class="ph-amaran${a ? ' arah-' + a : ''}"><div class="ph-amaran-tajuk"><i class="dot ${kelas[s]}"></i>${HARGADB.arahHTML(r, { ringkas: true })}<b>${E(commName(pasang.get(r.commodity + '|' + r.variety)))}</b> · ${E(STAGE_LABEL[r.peringkat] || r.peringkat)}${fin(r.harga) ? ' · ' + rmAny(r.harga) : ''} · ${E(labels[s])}</div>${sebab ? `<div class="ph-amaran-sebab">${E(sebab)}</div>` : ''}${NotaAmbang.butiranHTML(r, { peta: true })}</div>`;
     });
     const mg = isu[0].minggu && isu[0].minggu.iso ? ` · minggu ${isu[0].minggu.iso}` : '';
     const tajuk = `Amaran harga (${isu.length} komoditi merah/kuning)${mg}`;
@@ -2105,7 +2144,7 @@
       el.append(mkEl('span', 'halo'), mkEl('span', 'core'));
       if (!s.selectedPOId) {
         const [sauh, lx = 0, ly = 0] = IV_CONFIG.labelShift[p.id] || ['r'];
-        const t = mkEl('span', `map-label po-label sauh-${sauh}`, p.label);
+        const t = mkEl('span', `map-label po-label sauh-${sauh}`, p.name);
         t.style.setProperty('--lx', lx + 'px');
         t.style.setProperty('--ly', ly + 'px');
         el.append(t);
@@ -2205,10 +2244,7 @@
     const s = ivState;
     $i('ivModePengeluar').setAttribute('aria-selected', String(s.selectedMode === 'pengeluar'));
     $i('ivModePengguna').setAttribute('aria-selected', String(s.selectedMode === 'pengguna'));
-    $i('ivMapHint').textContent =
-      s.selectedMode === 'pengeluar'
-        ? 'Penunjuk: Harga Borong · amaran bila harga naik melepasi siling atau turun di bawah lantai'
-        : 'Penunjuk: Harga Runcit · amaran bila harga naik melepasi siling atau turun di bawah lantai';
+    $i('ivMapHint').textContent = s.selectedMode === 'pengeluar' ? 'Harga Borong' : 'Harga Runcit';
     $i('ivMapBack').hidden = !s.selectedPOId;
     const cnt = { normal: 0, waspada: 0, kritikal: 0, tiada: 0 };
     IV_PO.forEach((p) => cnt[poLevel(p.id)]++);
@@ -2239,15 +2275,49 @@
           : `<button type="button" class="iv-chip" aria-pressed="${s.institusiOn}" data-iv-act="outCat" data-iv-arg="institusi"><i class="iv-leg-i iv-inst-leg jenis-${glyphIns}"></i>${E(jenisIns.label)}${ins.sasaran.tambahan ? ' · ' + E(IV_TBHBY[ins.sasaran.id].label) + ' (PO tambahan)' : ''} (${n}${isu ? ' · ' + isu + ' beramaran' : ''})</button>`;
     } else insChip = chip('Pilih PO untuk melihat harga institusi', 'grey');
     $i('ivOutletChips').innerHTML = insChip;
-    $i('ivLegend').innerHTML =
-      `<span><i class="iv-leg-i iv-inst-leg jenis-${glyphIns}"></i>${E(jenisIns.label)} (warna = status harga)</span>` +
-      '<span><span class="arah-harga arah-naik" title="Harga naik" aria-label="Harga naik">▲</span>melepasi siling <span class="arah-harga arah-turun" title="Harga turun" aria-label="Harga turun">▼</span>di bawah lantai (pop-up dan senarai)' +
-      (window.NotaAmbang ? NotaAmbang.legendHTML() : '') +
-      '</span>' +
-      `<span><i class="iv-dot g"></i>Hijau: ${LV_LABEL.normal}</span><span><i class="iv-dot y"></i>Kuning: ${LV_LABEL.waspada}</span><span><i class="iv-dot r"></i>Merah: ${LV_LABEL.kritikal}</span><span><i class="iv-dot n"></i>Kelabu: ${LV_LABEL.tiada}</span>` +
-      (window.FamaPOT && FamaPOT.bil()
-        ? '<span><i class="tbh-leg" aria-hidden="true"></i>Petak = PO tambahan · Bulatan = PO utama</span>'
-        : '');
+    // Legenda berkumpulan, gaya sama dengan legenda peta Pemantauan (index.html .lg-grid): tajuk pil sebaris
+    // dengan petunjuk; kaki = butang ambang amaran harga. Teks petunjuk asal dikekalkan.
+    const lgK = (tajuk, isi) =>
+      `<div class="lg-kumpulan" aria-label="${E(tajuk)}"><span class="lg-tajuk">${E(tajuk)}</span><div class="lg-isi">${isi}</div></div>`;
+    const lgI = (h) => `<span class="legend-item">${h}</span>`;
+    const lv = $i('ivLegend');
+    lv.classList.add('lg-grid');
+    lv.innerHTML =
+      `<div class="lg-baris">${lgK(
+        'Status Harga',
+        lgI(`<i class="iv-dot g"></i>${LV_LABEL.normal}`) +
+          lgI(`<i class="iv-dot y"></i>${LV_LABEL.waspada}`) +
+          lgI(`<i class="iv-dot r"></i>${LV_LABEL.kritikal}`) +
+          lgI(`<i class="iv-dot n"></i>${LV_LABEL.tiada}`),
+      )}${
+        // Butang ambang di penjuru atas kanan, sebaris dengan Status Harga (tiada baris kaki)
+        window.NotaAmbang
+          ? '<button type="button" class="na-btn-teks lg-ambang" data-nota-ambang aria-expanded="false" aria-haspopup="dialog"><span class="na-btn-i" aria-hidden="true">i</span>Ambang amaran harga</button>'
+          : ''
+      }${lgK(
+        'Arah Amaran',
+        lgI(
+          '<span class="arah-harga arah-naik" title="Harga Naik" aria-label="Harga Naik">▲</span>Amaran Harga Naik',
+        ) +
+          lgI(
+            '<span class="arah-harga arah-turun" title="Harga Turun" aria-label="Harga Turun">▼</span>Amaran Harga Turun (Ladang, Borong Dan Runcit)',
+          ),
+      )}</div>` +
+      `<div class="lg-baris">${lgK(
+        'Institusi',
+        lgI(
+          `<i class="iv-leg-i iv-inst-leg jenis-${glyphIns}"></i>${E(jenisIns.label)} (warna = status harga)`,
+        ),
+      )}${
+        window.FamaPOT && FamaPOT.bil()
+          ? lgK(
+              'Lain-lain',
+              lgI(
+                '<i class="tbh-leg" aria-hidden="true"></i>Petak = PO tambahan · Bulatan = PO utama',
+              ),
+            )
+          : ''
+      }</div>`;
     let dc = '';
     const insP = ivInstitusiPO({ semuaDaerah: true });
     const insSemua = insP.senarai.concat(insP.tiadaKoord);
@@ -2299,7 +2369,8 @@
       f('Tempoh', s.selectedDateRange.days !== 30);
       f('Tahap Risiko', s.selectedRisk !== 'all');
     }
-    if (panel === 'mob' || panel === 'mar') {
+    if (panel === 'mar') f('Tahap Risiko', s.selectedRisk !== 'all');
+    if (panel === 'mob') {
       f('Negeri', !!s.selectedStateId);
       f('Daerah', !!s.selectedDistrictId);
       f('Tahap Risiko', s.selectedRisk !== 'all');
@@ -2346,8 +2417,8 @@
       if (t)
         b.push(
           HARGADB.lapuk
-            ? `<span class="harga-lencana lapuk" title="Data terkini lebih lapan hari lalu">⚠ Data lapuk · terkini ${E(t)}</span>`
-            : `<span class="harga-lencana">Data harga terkini: ${E(t)}</span>`,
+            ? `<span class="harga-lencana lapuk" title="Data terkini lebih lapan hari lalu">⚠ AMI · Data lapuk · terkini ${E(t)}</span>`
+            : `<span class="harga-lencana">AMI · Data harga terkini: ${E(t)}</span>`,
         );
       if (HARGADB.mingguSeparaIso)
         b.push(
@@ -2487,17 +2558,13 @@
       bilikSejuk: sum(G, (g) => g.l.bilikSejuk),
       simpanan: sum(G, (g) => g.l.kapasitiSimpananMT),
     };
-    return { withData, noData, groups: G, shared: G.filter((g) => g.pos.length > 1), tot };
+    return { withData, noData, groups: G, tot };
   }
-  function ivRenderLogTotal(body, ch, nt) {
+  function ivRenderLogTotal(body, ch) {
     const s = ivState,
       st = s.selectedStateId ? IV_STATES.find((x) => x.id === s.selectedStateId) : null;
     const pos = IV_PO.filter((p) => !st || p.stateId === st.id),
       T = logTotals(pos);
-    const scope = st
-      ? `Jumlah Negeri ${st.name} (${pos.length} PO)`
-      : `Jumlah Keseluruhan (${pos.length} PO)`;
-    nt.textContent = scope + ' · tiada PO dipilih.';
     const tile = (ico, v, l) =>
       `<div class="iv-stat">${ico}<div><b>${v}</b><span>${l}</span></div></div>`;
     ch.innerHTML = notApplicable('log');
@@ -2506,11 +2573,9 @@
         '<div class="iv-empty" id="ivLogTotal">Tiada PO dalam skop penapis ini</div>';
       return;
     }
-    let h = `<div id="ivLogTotal"><div class="iv-chips"><b>${E(scope)}</b></div>
- <div class="iv-note">Dikira daripada ${T.withData.length} daripada ${pos.length} PO${T.noData.length ? `; ${T.noData.length} PO belum mempunyai data logistik (dikecualikan, tiada nilai direka)` : ''}. Pilih PO pada peta untuk melihat butiran PO.</div>
- <div class="iv-sec">JUMLAH KAPASITI MAKSIMUM STATIK</div><div class="iv-stats" id="ivLogTotStats">${tile(ICON_TRUCK, T.tot.kenderaan, 'Bilangan Kenderaan')}${tile(ICON_TRUCK, f2(T.tot.muatan), 'Kapasiti Muatan (MT)')}${tile(ICON_SNOW, T.tot.bilikSejuk, 'Bilangan Bilik Sejuk')}${tile(ICON_WH, f2(T.tot.simpanan), 'Kapasiti Simpanan (MT)')}</div>`;
-    if (T.shared.length)
-      h += `<div class="iv-banner info" id="ivLogTotGrp">Rekod logistik dikongsi: ${E(T.shared.map((g) => g.pos.map((x) => x.name).join(' dan ')).join('; '))}. Kapasiti kumpulan dikira sekali sahaja, tidak digandakan.</div>`;
+    let h = `<div id="ivLogTotal">
+ ${T.noData.length ? `<div class="iv-note">${T.noData.length} PO tanpa data logistik dikecualikan.</div>` : ''}
+ <div class="iv-stats" id="ivLogTotStats">${tile(ICON_TRUCK, T.tot.kenderaan, 'Bilangan Kenderaan')}${tile(ICON_TRUCK, f2(T.tot.muatan), 'Kapasiti Muatan (MT)')}${tile(ICON_SNOW, T.tot.bilikSejuk, 'Bilangan Bilik Sejuk')}${tile(ICON_WH, f2(T.tot.simpanan), 'Kapasiti Simpanan (MT)')}</div>`;
     const IV_SHOW_PO_BREAKDOWN = false; // ubah kepada true untuk papar semula "Pecahan mengikut PO"
     if (IV_SHOW_PO_BREAKDOWN)
       h += `<details class="iv-brk" id="ivLogBrk" open><summary>Pecahan mengikut PO (${pos.length})</summary><div class="iv-brk-list">${pos
@@ -2530,7 +2595,6 @@
     const id = effPO(),
       body = $i('ivLogBody'),
       ch = $i('ivLogChips');
-    const nt = $i('ivLogNote');
     const s = ivState;
     const tbh =
       s.mob.anchorTbh && IV_TBHBY[s.mob.anchorTbh] && window.FamaPOT && FamaPOT.tunjuk()
@@ -2538,21 +2602,18 @@
         : null;
     if (tbh) {
       // PO tambahan (FIS 2.1): tiada data logistik; semua kapasiti dipaparkan '-'
-      nt.textContent = 'PO tambahan terpilih · tiada data logistik dalam infografik.';
       ch.innerHTML = notApplicable('log');
       const tile = (ico, l) =>
         `<div class="iv-stat iv-stat-kosong">${ico}<div><b>-</b><span>${l}</span></div></div>`;
       body.innerHTML = `<div id="ivLogTbh"><div class="iv-chips"><b>${E(tbh.name)}</b>${chip(tbh.negeri)}</div>
  <div class="iv-sec">KAPASITI MAKSIMUM STATIK</div><div class="iv-stats">${tile(ICON_TRUCK, 'Bilangan Kenderaan')}${tile(ICON_TRUCK, 'Kapasiti Muatan (MT)')}${tile(ICON_SNOW, 'Bilangan Bilik Sejuk')}${tile(ICON_WH, 'Kapasiti Simpanan (MT)')}</div>
- <div class="iv-note">Tiada data logistik bagi PO tambahan ini (bukan sebahagian infografik 15 PO).</div></div>`;
+ <div class="iv-note">Tiada data logistik untuk PO ini.</div></div>`;
       return;
     }
     if (!id) {
-      ivRenderLogTotal(body, ch, nt);
+      ivRenderLogTotal(body, ch);
       return;
     }
-    nt.textContent =
-      'Kapasiti maksimum kenderaan, muatan, bilik sejuk dan simpanan PO terpilih (infografik).';
     const p = IV_POBY[id],
       lg = logisticsOf(id);
     ch.innerHTML = notApplicable('log');
@@ -2605,19 +2666,39 @@
       ? `<div class="iv-ganti" id="ivPriGanti"><b>Tiada harga ladang (${items.length})</b><ul>${items.slice(0, 8).join('')}</ul>${items.length > 8 ? `<div>…dan ${items.length - 8} lagi</div>` : ''}</div>`
       : '';
   }
+  // "Lihat ambang" dibuka di dalam senarai yang boleh diskrol: skrol senarai (bukan halaman)
+  // supaya jadual ambang yang dibuka kelihatan.
+  let ivNotaSkrol = false;
+  function ivPasangNotaSkrol(list) {
+    if (ivNotaSkrol || !list) return;
+    ivNotaSkrol = true;
+    list.addEventListener(
+      'toggle',
+      (ev) => {
+        const d = ev.target;
+        if (!d || !d.classList || !d.classList.contains('na-butiran') || !d.open) return;
+        requestAnimationFrame(() => {
+          const lebih =
+            d.getBoundingClientRect().bottom -
+            (list.getBoundingClientRect().top + list.clientHeight);
+          if (lebih > -12) list.scrollTop += lebih + 12;
+        });
+      },
+      true,
+    );
+  }
   function ivRenderPri() {
     const s = ivState,
       rows = priRows();
     const list = $i('ivPriList');
+    ivPasangNotaSkrol(list);
     const shown = s.ui.showAll ? rows : rows.slice(0, 12);
     $i('ivPriChips').innerHTML =
-      chip('Mod: ' + modeLbl(s.selectedMode), 'info') +
       chip('Harga ' + (s.selectedMode === 'pengeluar' ? 'Borong' : 'Runcit'), 'grey') +
       chip(rows.length + ' isu', rows.length ? 'warn' : 'ok') +
       (IVH.sedia
         ? chip('Tiada ambang ' + recsNow().filter((r) => r.cls.noThreshold).length, 'grey')
-        : '') +
-      tagH;
+        : '');
     const bn = s.ui.priBanner;
     let bh = '';
     if (bn) {
@@ -2638,26 +2719,31 @@
             lv === 'kritikal' || lv === 'waspada'
               ? HARGADB.arahHTML(
                   { arah: arr, status: 'kuning', pctMinggu: r.price.weeklyPct },
-                  { pct: true },
+                  { pct: true, ringkas: true },
                 )
               : '';
           const ak = ah ? ' iv-rec arah-' + arr : '';
-          return `<div class="iv-row${ak}" role="button" tabindex="0" aria-pressed="${s.selectedInterventionId === r.id}" data-iv-act="selRow" data-iv-arg="${E(r.id)}">
-   <div class="iv-r1"><span class="iv-lv ${lv}">${LV_LABEL[lv]}</span><b class="iv-r-com">${E(r.commodity)}</b>${ah}<span class="iv-r-loc">${E(r.district)}, ${E(r.negeri)}</span><span class="iv-r-score" title="Skor = jurang harga merugikan (${(r.comp.P * 100).toFixed(0)}%)">Skor ${r.score}</span></div>
-   <div class="iv-r2">${E(r.poName)} · <b>Jenis isu:</b> ${E(issueLabel(r))}</div>
-   <div class="iv-r3" title="${E(r.price.windowLabel)} · sumber DB Harga (/api/harga), sama dengan Pemantauan">${hargaRingkas(r.price)}</div>${NotaAmbang.butiranHTML(rekodAmbang(r.price), { attr: ' data-iv-act="nota"' })}
-   <div class="iv-r4"><div class="iv-r-int"><span><b>Intervensi:</b> ${E(intervType(r))}</span>${r.cls.flag ? chip(r.cls.flag, 'warn') : ''}${statusKongsiChips(r)}</div><button type="button" class="button tiny iv-act" data-iv-act="tindakan" data-iv-arg="${E(r.id)}">Tindakan</button></div></div>`;
+          // Peratus mingguan hanya jika searah amaran (sama dengan HARGADB.arahHTML)
+          const pctArah =
+            fin(r.price.weeklyPct) &&
+            (arr === 'naik' ? r.price.weeklyPct > 0 : r.price.weeklyPct < 0)
+              ? pctTxt(Math.abs(r.price.weeklyPct))
+              : '';
+          return `<div class="iv-row iv-kad iv-kad-${lv}${ak}" role="button" tabindex="0" aria-pressed="${s.selectedInterventionId === r.id}" data-iv-act="selRow" data-iv-arg="${E(r.id)}">
+   <div class="iv-r1"><span class="iv-r-kiri"><span class="iv-lv ${lv}">${ikad('amaran')}${LV_LABEL[lv]}</span><b class="iv-r-com">${E(r.commodity)}</b>${ah ? `<span class="iv-r-ar arah-${arr}">${ah}${pctArah ? `<small>${pctArah}</small>` : ''}</span>` : ''}<span class="iv-r-isu">${ikad('jenis')}<span>${E(issueLabel(r))}</span></span></span><span class="iv-r-kanan">${hargaKanan(r.price)}<i class="iv-r-sep" aria-hidden="true"></i><span class="iv-r-score" title="Skor = jurang harga merugikan (${(r.comp.P * 100).toFixed(0)}%)">Skor ${r.score}</span></span></div>
+   <div class="iv-r2"><span class="iv-r-meta">${ikad('pin')}Lokasi: <b>${E(r.district)}, ${E(r.negeri)}</b></span><span class="iv-r-meta">${ikad('po')}PO Penyelia: <b>${E(r.poName)}</b></span></div>
+   ${sebabAmaranHTML(r.price)}
+   <div class="iv-r3"><span class="iv-r-cad-h">${ikad('sasaran')}<b>Cadangan Intervensi:</b></span><span class="iv-r-cips">${kadCip('kotak', intervType(r), 'biru')}${r.cls.flag ? kadCip('', r.cls.flag, 'kuning') : ''}${statusKongsiChips(r)}${lv === 'kritikal' ? kadCip('semak', 'Semakan lapangan', 'kelabu') : ''}</span></div>
+   <div class="iv-r4">${NotaAmbang.butiranHTML(rekodAmbang(r.price), { attr: ' data-iv-act="nota"' })}<i class="iv-r-sep" aria-hidden="true"></i><button type="button" class="button tiny iv-act" data-iv-act="tindakan" data-iv-arg="${E(r.id)}">${ikad('kilat')}<span>Tindakan</span></button></div></div>`;
         })
         .join('');
     let foot = '';
     if (rows.length > 12)
       foot += `<button type="button" class="button tiny ghost" data-iv-act="showAll">${s.ui.showAll ? 'Papar 12 teratas' : 'Papar semua (' + rows.length + ')'}</button> `;
-    foot += 'Skor ialah indeks keutamaan berdasarkan jurang harga, bukan kebarangkalian.';
-    foot +=
-      ' Harga sebenar (DB Harga), minggu ISO lengkap terkini, sama dengan Pemantauan; angka logistik ialah kapasiti maksimum daripada infografik.';
     // Ganti borong untuk Pengeluar tanpa harga ladang tidak lagi relevan: mod Bekalan menilai harga borong terus
     if (MODE_STAGE.pengeluar === 'Ladang') foot += ivGantiHTML();
     $i('ivPriFoot').innerHTML = foot;
+    $i('ivPriFoot').hidden = !foot;
   }
 
   /* ===== Paparan 4 ===== */
@@ -2676,7 +2762,7 @@
       : null;
     if (rec && rec.poId === po && rec.commodityId === cid && rec.price.arah) return rec.price.arah;
     const rw = po ? ivPoRow(po, cid, MODE_STAGE[s.selectedMode]) : null;
-    const st = rw ? (rw.amaranPo ? rw.amaranPo.status : rw.status) : null;
+    const st = rw ? HARGADB.statusRekodPo(rw) : null;
     const a = rw && (st === 'merah' || st === 'kuning') ? HARGADB.arah(rw) : null;
     return a || (s.selectedMode === 'pengeluar' ? 'turun' : 'naik');
   }
@@ -3082,12 +3168,13 @@
     const d = new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1 + tambah, 1));
     return BLN_PENDEK[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
   };
-  // Kad harga semasa (harga + unit, cth. RM 8.50 /kg) dengan bulan data.
+  // Kad harga semasa (harga + unit, cth. RM 8.50 /kg) dengan minggu data.
   // Butang maklumat kecil (i) dengan keterangan bila hover/fokus (tooltip CSS; title untuk pembaca skrin/sentuh).
   const KAD_INFO = {
-    'HARGA LADANG SEMASA': 'Harga semasa petani jual kepada pemborong/peraih',
+    'HARGA LADANG SEMASA':
+      'Purata mingguan harga AMI Ladang di PO terpilih (Power BI Master, Disemak atau Disahkan).',
     'HARGA BORONG SEMASA':
-      'Harga semasa pemborong di outlet atau pasar borong jual kepada pelanggan',
+      'Purata mingguan harga AMI Borong di PO terpilih. Purata minggu ini menjadi asas cadangan jualan PO.',
     'Cadangan Harga Belian PO (Ladang)': 'Cadangan Harga Pusat Operasi beli dari ladang',
     'Cadangan Harga Jualan PO (Borong)':
       'Cadangan Harga Pusat Operasi jual kepada pemborong di outlet/pasar borong',
@@ -3095,13 +3182,13 @@
   KAD_INFO['HARGA UNJURAN BULAN DEPAN'] =
     'Unjuran harga SISDA (aras negeri PO) bagi satu bulan selepas bulan data harga semasa';
   // Kad Harga Unjuran Bulan Depan: unjuran SISDA (ladang dan borong; runcit kecil) daripada /api/margin.
-  function unjuranKadHTML(d, unit) {
+  function unjuranKadHTML(d, unit, status) {
     const u = E(String(unit || 'RM/kg').replace(/^RM\//, '/'));
     const lbl = 'HARGA UNJURAN BULAN DEPAN';
     const kepala = `<div class="iv-mr-harga-l">${E(lbl)}${infoHTML(lbl)}</div>`;
     const j = d && d.unjuran;
     if (!d)
-      return `<div class="iv-mr-harga iv-mr-unjuran">${kepala}<div class="iv-mr-cad-n">Memuatkan unjuran…</div></div>`;
+      return `<div class="iv-mr-harga iv-mr-unjuran">${kepala}<div class="iv-mr-cad-n">${status || 'Memuatkan unjuran…'}</div></div>`;
     const bln = j && j.bulan ? blnLabel(j.bulan + '-01') : '';
     const tkh = bln
       ? `<span class="iv-mr-tkh" title="Unjuran SISDA dijana ${E(String(j.dijana || '').slice(0, 10))}">&#8635; ${E(bln)}</span>`
@@ -3118,24 +3205,35 @@
     KAD_INFO[label]
       ? `<button type="button" class="iv-info" aria-label="${E(KAD_INFO[label])}" data-info="${E(KAD_INFO[label])}"><span aria-hidden="true">i</span></button>`
       : '';
-  function hargaKadHTML(label, pr, cid) {
-    const unit = (IV_COMMBY[cid] ? IV_COMMBY[cid].unit : 'RM/kg').replace(/^RM\//, '/');
-    const ada = pr && fin(pr.actual);
-    const tkh = pr && pr.minggu && pr.minggu.akhir;
-    return `<div class="iv-mr-harga"><div class="iv-mr-harga-l">${E(label)}${infoHTML(label)}</div><div class="iv-mr-harga-v">${ada ? `RM ${pr.actual.toFixed(2)} <small>${E(unit)}</small>` : '<span class="iv-mr-kosong">Tiada data</span>'}</div>${tkh ? `<span class="iv-mr-tkh" title="${E(pr.windowLabel || '')}">&#8635; ${E(blnLabel(tkh))}</span>` : ''}</div>`;
+  function labelMingguAmi(minggu) {
+    if (!minggu) return '';
+    const { mula, akhir } = minggu;
+    const dari =
+      +mula.slice(8) + (mula.slice(0, 7) === akhir.slice(0, 7) ? '' : ' ' + blnLabel(mula));
+    return `${dari}–${+akhir.slice(8)} ${blnLabel(akhir)}`;
+  }
+  function hargaKadHTML(label, pr, minggu, ralat) {
+    const unit =
+      pr?.unit === 'KILOGRAM' ? 'kg' : (pr?.unit || '').replace(/^RM\//, '').toLowerCase();
+    const nilai = pr
+      ? `RM ${pr.harga.toFixed(2)} <small>/${E(unit)}</small>`
+      : `<span class="iv-mr-kosong">${ralat ? 'Gagal dimuatkan' : minggu ? 'Tiada data' : 'Memuatkan…'}</span>`;
+    const tempoh = labelMingguAmi(minggu);
+    return `<div class="iv-mr-harga"><div class="iv-mr-harga-l">${E(label)}${infoHTML(label)}</div>
+      <div class="iv-mr-harga-v">${nilai}</div>
+      <div class="iv-mr-cad-n">${E(tempoh)}${pr ? ' · ' + pr.n + ' rekod AMI' : ''}</div></div>`;
   }
   // Harga Cadangan Belian PO (ladang) / Jualan PO (borong) daripada /api/margin (enjin pelayan
   // lib/services/margin-kira.js; julat nisbah daripada fail margin rujukan Google Drive). Klien hanya memaparkan.
   const MRJ = { data: new Map(), memuat: new Set(), ralat: new Map() };
-  function mrjAmbil(po, variety) {
-    const k = po + '|' + variety;
-    if (MRJ.data.has(k) || MRJ.memuat.has(k)) return MRJ.data.get(k) || null;
+  function mrjAmbil(k) {
+    if (MRJ.data.has(k) || MRJ.memuat.has(k) || MRJ.ralat.has(k)) return MRJ.data.get(k) || null;
     MRJ.memuat.add(k);
-    fetch('/api/margin?po=' + encodeURIComponent(po) + '&variety=' + encodeURIComponent(variety))
+    fetch(k)
       .then((r) => {
         if (r.status === 404)
           return Promise.reject(
-            new Error('laluan /api/margin tiada pada pelayan; mulakan semula pelayan (npm start)'),
+            new Error('laluan API tiada pada pelayan; mulakan semula pelayan (npm start)'),
           );
         return r
           .json()
@@ -3147,7 +3245,13 @@
           MRJ.data.set(k, j);
           MRJ.ralat.delete(k);
         },
-        (e) => MRJ.ralat.set(k, String((e && e.message) || e)),
+        (e) =>
+          MRJ.ralat.set(
+            k,
+            e instanceof TypeError
+              ? 'Sambungan ke API gagal. Semak rangkaian dan pastikan pelayan aplikasi berjalan.'
+              : String((e && e.message) || e),
+          ),
       )
       .finally(() => {
         MRJ.memuat.delete(k);
@@ -3157,10 +3261,10 @@
   }
   const rm2 = (x) => (fin(x) ? 'RM ' + x.toFixed(2) : '—');
   const pctTeks = (x) => (fin(x) ? (x >= 0 ? '+' : '') + x.toFixed(1) + '%' : '—');
-  const ARAS_RUJ = { daerah: 'daerah seliaan PO', negeri: 'negeri PO', kebangsaan: 'kebangsaan' };
+  const ARAS_RUJ = { daerah: 'daerah pilihan', negeri: 'negeri pilihan', kebangsaan: 'kebangsaan' };
   const ARAS_AMI = { po: 'PO', negeri: 'negeri PO', kebangsaan: 'kebangsaan' };
   const marginTeks = (m) =>
-    `Margin ${E(m.teks)}: median ${pctTeks(m.median)} (min ${pctTeks(m.min)}, maks ${pctTeks(m.maks)}) · rujukan ${E(ARAS_RUJ[m.aras] || m.aras)}, ${m.tahun}, ${m.bilDaerah} daerah (${E(m.daerah.join(', '))})${m.luarJulat ? ' · <b>median di luar julat Min–Max</b>' : ''}`;
+    `Margin ${E(m.teks)}: median ${pctTeks(m.median)} (min ${pctTeks(m.min)}, maks ${pctTeks(m.maks)}) · rujukan ${E(ARAS_RUJ[m.aras] || m.aras)}, ${E([].concat(m.tahun).join(', '))}, ${m.bilBulanan} nilai bulanan, ${m.bilDaerah} daerah (${E(m.daerah.join(', '))})${m.luarJulat ? ' · <b>median di luar julat Min–Max</b>' : ''}`;
   // Kad Cadangan (versi 2). t = d.belian / d.jualan; jenis = 'belian' | 'jualan'.
   function cadanganKadHTML(id, tajuk, kelas, unit, d, jenis) {
     const u = E(unit);
@@ -3170,12 +3274,8 @@
       return `<div class="iv-mr-cad ${kelas}" id="${id}">${kepala()}<div class="iv-mr-cad-n">Memuatkan cadangan…</div></div>`;
     const t = d[jenis];
     if (!t) {
-      const n = (d.nota || []).filter((x) =>
-        jenis === 'belian'
-          ? /^Belian|^Tiada|mapping|^Data AMI/.test(x)
-          : /^Jualan|^Tiada|mapping|^Data AMI/.test(x),
-      );
-      return `<div class="iv-mr-cad ${kelas}" id="${id}">${kepala('<span class="iv-mr-lencana bad">Tiada data</span>')}<div class="iv-mr-cad-v iv-mr-tiada">Tiada cadangan</div>${n.map((x) => `<div class="iv-mr-cad-n">${E(x)}</div>`).join('')}</div>`;
+      const mesej = jenis === 'jualan' && d.sebabJualan ? d.sebabJualan : 'Data tidak lengkap';
+      return `<div class="iv-mr-cad ${kelas}" id="${id}">${kepala()}<div class="iv-mr-cad-n">${E(mesej)}</div></div>`;
     }
     const lencana =
       jenis === 'jualan'
@@ -3207,41 +3307,62 @@
         '<div class="iv-empty">Pilih Pusat Operasi pada peta atau senarai keutamaan</div>';
       return;
     }
-    box.innerHTML = `<div class="iv-chips"><span>PO:</span><select class="iv-in" style="width:auto" data-iv-sel="marpo" aria-label="PO simulasi margin">${poPilihanHTML(po)}</select>${chip('Komoditi: ' + IV_COMMBY[cm.id].name, 'info')}${cm.def ? chip('lalai (penapis ialah Semua)', 'warn') : ''}</div>`;
-    const ld = ivPrice(po, cm.id, 'Ladang'),
-      br = ivPrice(po, cm.id, 'Borong');
+    const c = IV_COMMBY[cm.id];
+    const semua = !ivState.selectedCommodityId && !!ivState.selectedJenis;
+    const label = semua ? ivState.selectedJenis + ' · Semua varieti' : c.name;
+    box.innerHTML = `<div class="iv-chips"><span>PO:</span><select class="iv-in" style="width:auto" data-iv-sel="marpo" aria-label="PO simulasi margin">${poPilihanHTML(po)}</select>${chip('Komoditi: ' + label, 'info')}${cm.def && !semua ? chip('lalai (penapis ialah Semua)', 'warn') : ''}</div>`;
     const unit = (IV_COMMBY[cm.id] ? IV_COMMBY[cm.id].unit : 'RM/kg').replace(/^RM\//, '/');
-    const variety = IV_COMMBY[cm.id] && IV_COMMBY[cm.id].variety;
-    const k = po + '|' + variety;
-    const d = variety ? mrjAmbil(po, variety) : null;
+    const variety = semua ? 'SEMUA' : c.variety;
+    const params = new URLSearchParams({ po, variety, jenis: ivState.selectedJenis || c.jenis });
+    const negeri = IV_STATES.find((s) => s.id === ivState.selectedStateId)?.name;
+    const daerah = IV_DISTBY[ivState.selectedDistrictId]?.name;
+    if (negeri) params.set('negeri', negeri);
+    if (daerah) params.set('daerah', daerah);
+    if (negeri || daerah)
+      box.firstElementChild.insertAdjacentHTML(
+        'beforeend',
+        chip([daerah, negeri].filter(Boolean).join(', '), 'info'),
+      );
+    const k = '/api/margin?' + params.toString();
+    const kAmi = '/api/ami-mingguan?' + new URLSearchParams({ po, variety });
+    const mingguan = !semua && variety ? mrjAmbil(kAmi) : null;
+    const gagalAmi = !semua && MRJ.ralat.get(kAmi);
+    const ulang = gagalAmi
+      ? `<div class="iv-banner">${E(gagalAmi)} <button type="button" class="button tiny ghost" data-iv-act="marRetry" data-iv-arg="${E(kAmi)}">Cuba lagi</button></div>`
+      : '';
+    const d = variety ? mrjAmbil(k) : null;
     const ralat = MRJ.ralat.get(k);
     let isi;
     if (!variety)
       isi = '<div class="iv-empty">Pilih varieti komoditi untuk melihat cadangan.</div>';
     else if (ralat && !d)
-      isi = `<div class="iv-banner">Cadangan tidak dapat dimuatkan: ${E(ralat)}</div>`;
+      isi = `<div class="iv-banner">Cadangan tidak dapat dimuatkan: ${E(ralat)} <button type="button" class="button tiny ghost" data-iv-act="marRetry" data-iv-arg="${E(k)}">Cuba lagi</button></div>`;
     else {
       // Margin kasar (hanya bila belian guna formula utama)
       const mk = d && d.marginKasar;
       const margin = mk
-        ? `<div class="iv-mr-margin ${mk.amaran ? 'bad' : ''}" id="ivMrMargin"><b>Margin kasar:</b> ${rm2(mk.rm)}${E(unit)} (${fin(mk.pct) ? mk.pct.toFixed(2) : '—'}% atas cadangan belian)${mk.amaran ? (mk.rm < 0 ? ' · <b>Margin negatif</b>' : ' · <b>Kurang daripada 5%</b>') : ''}</div>`
+        ? `<div class="iv-mr-margin ${mk.amaran ? 'bad' : ''}" id="ivMrMargin"><b>Margin kasar:</b> ${rm2(mk.rm)}${E(unit)} (${fin(mk.pct) ? mk.pct.toFixed(2) : '—'}% atas cadangan belian) · <b>Margin minimum julat:</b> ${rm2(mk.minimum)}${E(unit)}</div>`
         : '';
       const ami = d && d.harga && d.harga.amiBorong;
       const sm = d && d.sumber;
       const amaran = d
         ? (d.nota || [])
-            .filter((x) => /^Amaran|^Harga AMI Borong PO ini/.test(x))
+            .filter((x) => /^Amaran|^Harga AMI Borong PO ini|^Margin |^Data margin terhad/.test(x))
             .map((x) => `<div class="iv-mr-amaran">${E(x)}</div>`)
             .join('')
         : '';
+      const tapisanPsi = sm?.margin?.semakanPSI
+        ? '<div class="iv-mr-sumber">Semakan PSI mengecualikan margin yang menggunakan Borong FIS sahaja.</div>'
+        : '';
       const sumber = d
-        ? `<div class="iv-mr-sumber">${ami ? `Harga AMI Borong purata ${E(blnLabel(ami.bulan + '-01'))} (${E(ARAS_AMI[ami.aras] || ami.aras)}, ${ami.n} rekod) ${rm2(ami.harga)}${E(unit)}` : 'Harga AMI Borong: tiada'} · jadual Master, ${E((sm.master && sm.master.dataset) || 'FIS Version 2.1')} (Disemak + Disahkan${sm.master && sm.master.dimuatPada ? ', dimuat ' + E(String(sm.master.dimuatPada).slice(0, 10)) : ''})</div>
+        ? `<div class="iv-mr-sumber">${ami ? `Purata mingguan AMI Borong ${E(labelMingguAmi(ami.minggu))} (${E(ARAS_AMI[ami.aras] || ami.aras)}, ${ami.n} rekod) ${rm2(ami.harga)}${E(unit)}` : 'Harga AMI Borong mingguan: tiada'} · jadual Master, ${E((sm.master && sm.master.dataset) || 'FIS Version 2.1')} (Disemak + Disahkan)</div>
  <div class="iv-mr-sumber">Margin rujukan: ${E((sm.margin.fail || []).map((f) => f.nama).join(' + '))} (Google Drive "${E(sm.margin.folder || '')}", dimuat ${E(String(sm.margin.dimuatPada || '').slice(0, 10))}) · Margin Jenis Komoditi "${E(d.mjk || '—')}" (mapping komoditi AMI-FIS)</div>`
         : '';
-      isi = `<div class="iv-note">Jualan = AMI Borong ÷ (1 + margin AMI Borong → FIS Borong). Belian = cadangan jualan ÷ (1 + margin FIS Borong → FIS Ladang); sandaran AMI Borong ÷ (1 + margin AMI Borong → AMI Ladang). Median memberi harga cadangan, Maks harga bawah, Min harga atas. Margin: daerah seliaan PO, jika tiada negeri PO, jika tiada kebangsaan (tahun terkini, median merentas daerah).</div>
- <div class="iv-mr-dua">${cadanganKadHTML('ivMrBelian', 'Cadangan Harga Belian PO (Ladang)', 'ladang', unit, d, 'belian')}${cadanganKadHTML('ivMrJualan', 'Cadangan Harga Jualan PO (Borong)', 'borong', unit, d, 'jualan')}</div>${margin}${amaran}${sumber}`;
+      isi = `<div class="iv-note">Jualan = AMI Borong mingguan × margin jualan (%) ÷ 100. Belian = cadangan jualan × margin belian (%) ÷ 100. Belian sandaran = AMI Borong mingguan × margin AMI Borong → AMI Ladang (%) ÷ 100. Minimum, median dan maksimum menentukan harga terendah, cadangan dan tertinggi. Semua bulan yang layak merentas semua tahun digabungkan. Margin mengikut negeri dan daerah yang dipilih. Semua nilai margin mesti positif.</div>
+ <div class="iv-mr-dua">${cadanganKadHTML('ivMrBelian', 'Cadangan Harga Belian PO (Ladang)', 'ladang', unit, d, 'belian')}${cadanganKadHTML('ivMrJualan', 'Cadangan Harga Jualan PO (Borong)', 'borong', unit, d, 'jualan')}</div>${margin}${amaran}${tapisanPsi}${sumber}`;
     }
-    res.innerHTML = `<div class="iv-mr-tiga">${hargaKadHTML('HARGA LADANG SEMASA', ld, cm.id)}${hargaKadHTML('HARGA BORONG SEMASA', br, cm.id)}${unjuranKadHTML(d, unit)}</div>
+    const status = !variety ? 'Pilih varieti komoditi.' : ralat ? 'Unjuran gagal dimuatkan.' : '';
+    res.innerHTML = `${semua ? '<div class="iv-note">Harga semasa dan unjuran memerlukan satu varieti. Cadangan di bawah merangkumi semua varieti komoditi ini.</div>' : `<div class="iv-mr-tiga">${hargaKadHTML('HARGA LADANG SEMASA', mingguan?.ladang, mingguan?.minggu, gagalAmi)}${hargaKadHTML('HARGA BORONG SEMASA', mingguan?.borong, mingguan?.minggu, gagalAmi)}${unjuranKadHTML(d, unit, status)}</div>${ulang}`}
  <div class="iv-mr-sek"><h4>Cadangan Margin &amp; Harga PO</h4>${isi}</div>`;
   }
   let _lastGoodMargin = null;
@@ -3310,7 +3431,7 @@
       sell = `<div class="iv-big">—</div><div class="iv-note">Harga minimum untuk margin sasaran: <b id="ivMinSell">${rmPos(r.minS)}</b></div><div class="iv-banner" id="ivSellInf">${INF}</div>`;
     h += `<div class="iv-two" style="margin-top:10px"><div class="iv-res-g" id="ivCardFarm"><h4>Cadangan Harga Belian Ladang</h4>${farm}</div><div class="iv-res-c" id="ivCardSell"><h4>Cadangan Harga Jualan Borong PO</h4>${sell}</div></div>`;
     const hs = r.hs;
-    h += `<div class="iv-card" style="margin-top:10px" id="ivHistBlock"><h4>Analisis Spread Sejarah ${tagH}</h4>${hs ? `<div class="iv-kv"><span>Purata<b id="ivHMean">${f2(hs.mean)}</b></span><span>Median<b id="ivHMed">${f2(hs.median)}</b></span><span>Sisihan piawai<b id="ivHSd">${f2(hs.sd)}</b></span><span>Trend<b id="ivHTrend">${hs.trend}</b></span><span>Bilangan minggu<b>${hs.n}</b></span></div>` : '<div class="iv-note">Tiada data sejarah.</div>'}<div class="iv-note">Jika sejarah kurang daripada ${IV_CONFIG.minHistory} minggu, julat sokongan pasaran tidak dipaparkan. Sejarah ialah data sebenar DB Harga: setiap minggu ISO lengkap ialah harga Borong PO tolak harga Ladang PO (Harga Borong Beli FAMA tiada dalam DB Harga).</div></div>`;
+    h += `<div class="iv-card" style="margin-top:10px" id="ivHistBlock"><h4>Analisis Spread Sejarah ${tagH}</h4>${hs ? `<div class="iv-kv"><span>Purata<b id="ivHMean">${f2(hs.mean)}</b></span><span>Median<b id="ivHMed">${f2(hs.median)}</b></span><span>Sisihan piawai<b id="ivHSd">${f2(hs.sd)}</b></span><span>Trend<b id="ivHTrend">${hs.trend}</b></span><span>Bilangan minggu<b>${hs.n}</b></span></div>` : '<div class="iv-note">Tiada data sejarah.</div>'}<div class="iv-note">Jika sejarah kurang daripada ${IV_CONFIG.minHistory} minggu, julat sokongan pasaran tidak dipaparkan. Sejarah ialah data sebenar Power BI Master (AMI): setiap minggu ISO lengkap ialah harga Borong PO tolak harga Ladang PO (Harga Borong Beli FAMA tiada dalam Power BI Master (AMI)).</div></div>`;
     const open = ivState.ui.marInsight;
     h += `<div style="margin-top:10px"><button type="button" class="button ghost" id="ivInsightBtn" data-iv-act="marInsight" aria-expanded="${open}">${open ? '▾' : '▸'} Pandangan AI Margin</button><div id="ivInsight" ${open ? '' : 'hidden'}></div></div>`;
     host.innerHTML = h;
@@ -3826,6 +3947,7 @@ ${r.harga ? `<div><div class="iv-sec">HARGA</div>${musePrice(r)}</div>` : ''}
       b.tabIndex = on ? 0 : -1;
       $i(k === 'mob' ? 'ivMobPanel' : 'ivMarPanel').hidden = !on;
     });
+    mdCtx();
     $i('ivMdBody').scrollTop = 0;
     if (focus) mdTabEl(t).focus();
   }
@@ -3835,13 +3957,14 @@ ${r.harga ? `<div><div class="iv-sec">HARGA</div>${musePrice(r)}</div>` : ''}
     const po = effPO(),
       cm = effCommodity();
     const tbh = ivState.mob.anchorTbh && IV_TBHBY[ivState.mob.anchorTbh];
+    const semua = MD.tab === 'mar' && !ivState.selectedCommodityId && ivState.selectedJenis;
     host.innerHTML =
       (tbh ? chip('PO terpilih (mobilisasi): ' + tbh.name, 'info') : '') +
       chip(po ? 'PO terpilih: ' + poName(po) : 'PO belum dipilih', po ? 'info' : 'grey') +
-      chip('Komoditi: ' + commName(cm.id), 'info') +
+      chip('Komoditi: ' + (semua ? semua + ' · Semua varieti' : commName(cm.id)), 'info') +
       chip('Mod: ' + modeLbl(ivState.selectedMode), 'grey');
     const ie = $i('ivMdIssue');
-    if (ie) ie.innerHTML = mdIssueHTML(mdIssueRow(po, cm));
+    if (ie) ie.innerHTML = semua ? '' : mdIssueHTML(mdIssueRow(po, cm));
   }
   function mdIssueRow(po, cm) {
     const s = ivState,
@@ -4057,6 +4180,10 @@ ${r.harga ? `<div><div class="iv-sec">HARGA</div>${musePrice(r)}</div>` : ''}
       case 'resetRef':
         $i('ivMobCtl').dataset.sig = '';
         ivDispatch('setMob', ['resetRef']);
+        break;
+      case 'marRetry':
+        MRJ.ralat.delete(arg);
+        ivRender(['mar']);
         break;
       case 'marReset':
         $i('ivMarCtl').dataset.sig = '';

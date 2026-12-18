@@ -216,6 +216,13 @@ const radarStub = () => ({
       map.jumpTo({ center: [101.52, 3.0], zoom: 9 });
     });
     await page.waitForFunction(() => map.loaded() && map.isStyleLoaded(), { timeout: 15000 });
+    // Letak peta di bawah bar penapis melekit (legenda berkumpulan menjadikan halaman lebih tinggi)
+    await page.evaluate(() => {
+      document.getElementById('map').scrollIntoView({ block: 'start', behavior: 'instant' });
+      const fb = document.querySelector('.filterbar');
+      const h = fb && getComputedStyle(fb).position === 'sticky' ? fb.getBoundingClientRect().bottom : 0;
+      if (h > 0) window.scrollBy({ top: -h - 8, behavior: 'instant' });
+    });
     await sleep(500);
     const titik = await page.evaluate(() => {
       const q = FamaDaerah.fitur('Selangor', 'Kuala Langat').properties;
@@ -337,24 +344,49 @@ const radarStub = () => ({
     ok('(x) paparan nasional lalai: isi tersembunyi', (await vis(sp, 'daerah-isi')) === 'none');
     await foto(sp, '1440-gelap-nasional-lalai');
     await sp.evaluate(() => DASHBOARD_TEST.selectPO('kelantan'));
-    await sp.waitForFunction(() => document.querySelectorAll('.district-marker').length === 5, {
-      timeout: 10000,
-    });
-    // Hover penanda daerah: pop-up gaya PO (nama, status, Google Maps, senarai amaran harga)
-    await sp.hover('.district-marker');
-    await sp.waitForSelector('.po-hover-popup .daerah-hover', { timeout: 5000 });
-    const hv = await sp.$eval('.po-hover-popup .daerah-hover', (e) => e.innerText);
+    await sp.waitForFunction(
+      () => map.getLayoutProperty('daerah-isi', 'visibility') === 'visible' && map.loaded(),
+      { timeout: 10000 },
+    );
+    await sleep(800);
     ok(
-      '(x) hover penanda daerah: pop-up nama dan amaran harga, tiada Google Maps',
+      '(x) titik daerah disembunyikan (kawasan sahaja)',
+      await sp.evaluate(() => document.querySelectorAll('.district-marker').length === 0),
+    );
+    // Hover kawasan daerah: pop-up maklumat harga terus muncul (tanpa klik)
+    await sp.evaluate(() => {
+      document.getElementById('map').scrollIntoView({ block: 'start', behavior: 'instant' });
+      const fb = document.querySelector('.filterbar');
+      const h = fb && getComputedStyle(fb).position === 'sticky' ? fb.getBoundingClientRect().bottom : 0;
+      if (h > 0) window.scrollBy({ top: -h - 8, behavior: 'instant' });
+    });
+    await sleep(400);
+    const tPasir = await sp.evaluate(() => {
+      const q = FamaDaerah.fitur('Kelantan', 'Pasir Mas').properties;
+      const p = map.project([q.lon, q.lat]);
+      const r = map.getCanvas().getBoundingClientRect();
+      return { x: r.left + p.x + 6, y: r.top + p.y + 6 };
+    });
+    await sp.mouse.move(tPasir.x - 20, tPasir.y - 20);
+    await sp.mouse.move(tPasir.x, tPasir.y, { steps: 6 });
+    await sp.waitForSelector('.daerah-popup-hover .daerah-popup', { timeout: 5000 });
+    const hv = await sp.$eval('.daerah-popup-hover .daerah-popup', (e) => e.innerText);
+    ok(
+      '(x) hover kawasan daerah: pop-up nama dan amaran harga, tiada butang tutup, tiada Google Maps',
       /^Daerah /.test(hv) &&
         !/Google Maps/.test(hv) &&
-        /Amaran harga|Tiada amaran harga|Tiada data harga/.test(hv),
+        /Amaran harga|Tiada amaran harga|Tiada data harga/.test(hv) &&
+        (await sp.evaluate(() => !document.querySelector('.daerah-popup-hover .maplibregl-popup-close-button'))),
       hv,
     );
     if (process.env.DAERAH_SHOT)
-      await (await sp.$('.po-hover-popup')).screenshot({ path: process.env.DAERAH_SHOT });
+      await (await sp.$('.daerah-popup-hover')).screenshot({ path: process.env.DAERAH_SHOT });
     await sp.mouse.move(5, 5);
     await sleep(600);
+    ok(
+      '(x) kursor keluar: pop-up hover ditutup',
+      await sp.evaluate(() => !document.querySelector('.daerah-popup-hover')),
+    );
     for (const id of ['daerah-isi', 'daerah-garis', 'daerah-label'])
       ok(`(x) drill-down Kota Baharu: ${id} nampak`, (await vis(sp, id)) === 'visible');
     // lapisan baru dipaparkan: tunggu bingkai render menerapkan status (Kuala Krai di luar PO = neutral)
@@ -370,15 +402,13 @@ const radarStub = () => ({
         return o[o.length - 1] === 0 && /0\.45/.test(g);
       }),
     );
+    // Status daerah yang diharapkan (dahulu dibaca daripada titik daerah, kini disembunyikan): poStatus(PO, daerah)
     const markerStatus = () =>
-      sp.evaluate(() =>
-        Object.fromEntries(
-          [...document.querySelectorAll('.district-marker')].map((e) => [
-            e.dataset.daerah,
-            /status-(\w+)/.exec(e.className)[1],
-          ]),
-        ),
-      );
+      sp.evaluate(() => {
+        const T = DASHBOARD_TEST;
+        const p = T.DATA.po.find((x) => x.id === T.state.po);
+        return Object.fromEntries(p.districts.map((d) => [d[0], T.poStatus(p, d[0])]));
+      });
     const stateStatus = () =>
       sp.evaluate(() => {
         const o = {};

@@ -113,6 +113,16 @@ function amaranCampur() {
         (await page.$eval('#ewsTabAmaran', (e) => e.textContent.trim())) === 'Amaran Met Malaysia',
       );
       ok('(1) tablist wujud', !!(await page.$('#ewsTabs[role=tablist]')));
+      for (const nama of Object.keys(TAB)) {
+        const selector = '[data-ews-suis="' + nama + '"]';
+        const baca = () => page.$eval(selector, (s) => s.getAttribute('aria-checked'));
+        const asal = await baca();
+        ok('Suis ' + nama + ' aktif secara lalai', asal === 'true');
+        await page.click(selector);
+        ok('Suis ' + nama + ' bertukar', (await baca()) === String(asal !== 'true'));
+        await page.click(selector);
+        ok('Suis ' + nama + ' kembali asal', (await baca()) === asal);
+      }
       const st = await tabState(page);
       ok(
         '(1) lalai Amaran Rasmi terpilih',
@@ -467,7 +477,7 @@ function amaranCampur() {
               (x) => x.getBoundingClientRect().right <= innerWidth + 1,
             ),
             klampTajuk: tj && tj.webkitLineClamp,
-            klampTeks: tk && tk.webkitLineClamp,
+            paparanTeks: tk && tk.display,
             lokNowrap: lk && lk.whiteSpace,
             induk: document.getElementById('ewsPanel').parentElement.id,
           };
@@ -516,9 +526,9 @@ function amaranCampur() {
             m.kad,
           );
           ok(
-            `(6) tajuk 2 baris, teks 2 baris, lokasi satu baris @${lebar}`,
-            m.klampTajuk === '2' && m.klampTeks === '2' && m.lokNowrap === 'nowrap',
-            [m.klampTajuk, m.klampTeks, m.lokNowrap],
+            `(6) tajuk 2 baris, teks tersembunyi, lokasi satu baris @${lebar}`,
+            m.klampTajuk === '2' && m.paparanTeks === 'none' && m.lokNowrap === 'nowrap',
+            [m.klampTajuk, m.paparanTeks, m.lokNowrap],
           );
         }
       }

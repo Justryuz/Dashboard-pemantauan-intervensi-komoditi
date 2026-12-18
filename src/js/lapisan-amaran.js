@@ -540,13 +540,12 @@
       k = document.createElement('span');
       k.className = 'legend-item legend-amaran';
       k.id = 'legendAmaran';
-      const akhir = l.querySelector('.legend-item[style*="margin-left"]');
-      l.insertBefore(k, akhir || null);
+      // Kumpulan "Amaran Rasmi" dalam legenda berkumpulan; sandaran: hujung legenda
+      (document.getElementById('legendAmaranSlot') || l).append(k);
     }
     const w = warnaTahap();
     if (!k.dataset.siap) {
       k.dataset.siap = '1';
-      k.append(document.createTextNode('Amaran Rasmi: '));
       TAHAP.forEach((t) => {
         const s = document.createElement('span');
         s.className = 'amaran-leg-tahap';
@@ -562,7 +561,7 @@
       k.append(tp);
     }
     k.querySelectorAll('.amaran-leg-tahap').forEach((s) => {
-      s.firstChild.style.background = w[s.dataset.tahap];
+      s.firstChild.style.background = `var(--met-simbol, ${w[s.dataset.tahap]})`;
     });
     const tp = document.getElementById('legendAmaranTakPeta');
     if (tp) {
