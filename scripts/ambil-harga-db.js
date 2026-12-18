@@ -1,5 +1,5 @@
 'use strict';
-// Ambil harga sebenar (DB Harga, Supabase) secara tokokan dan tulis cache. Jalankan: npm run harga:ambil
+// Ambil harga sebenar (Power BI Master, AMI) dan tulis cache. Jalankan: npm run harga:ambil
 // Memuat .env sendiri kerana skrip ini tidak melalui lib/server.js. Kunci dan URL tidak pernah dicetak.
 const path = require('node:path');
 try {
@@ -20,10 +20,10 @@ hargaDb
     }
     const m = r.meta;
     console.log(`Disegarkan: ${m.disegarPada}, status: ${m.status}`);
-    for (const [jadual, p] of hargaDb.JADUAL) {
+    for (const p of hargaDb.kira.PERINGKAT) {
       const k = m.kiraan[p];
       console.log(
-        `${jadual}: ${nombor(k.diambil)} baris diambil, ${nombor(k.entri)} entri harian, ${nombor(k.kunci)} kunci, ${k.hari} hari, terkini ${m.tarikhTerkini[p] || '-'}`,
+        `Master AMI ${p}: ${nombor(k.diambil)} baris diambil, ${nombor(k.entri)} entri harian, ${nombor(k.kunci)} kunci, ${k.hari} hari, terkini ${m.tarikhTerkini[p] || '-'}`,
       );
     }
     const c = hargaDb.bacaCache();

@@ -1,4 +1,4 @@
-/* Pemuat harga sebenar (DB Harga) yang dikongsi tab Pemantauan dan Intervensi.
+/* Pemuat harga sebenar (Power BI Master (AMI)) yang dikongsi tab Pemantauan dan Intervensi.
    Hanya memanggil /api/harga*, /api/harga/meta same-origin; tiada kunci atau rahsia dalam pelayar.
    Hasil disimpan mengikut rentetan pertanyaan. Peristiwa window 'fama-harga-sedia' dicetus bila satu
    respons berjaya diterima. Tiada skrip sebaris (CSP). */

@@ -165,10 +165,10 @@
           ? 'negeri'
           : '';
     const kep = [PR[r.peringkat] || r.peringkat, r.negeri].filter(Boolean).map(esc).join(', ');
-    const notaAras = arasTeks
+    const notaAras = arasTeks && !(opsi.peta && r.arasAmbang === 'negeri')
       ? `<div class="na-kecil">Ambang aras ${esc(arasTeks)}${r.asas ? ' · tahun asas ' + esc(r.asas) : ''}${r.arasAmbang === 'negeri' && r.daerah ? ' (tiada ambang daerah; sandaran negeri)' : ''}</div>`
       : '';
-    const notaPo = r.amaranPo
+    const notaPo = r.amaranPo && !opsi.peta
       ? '<div class="na-kecil">Status PO dikira daripada status daerah dalam liputan PO; nilai di atas ialah ambang negeri bagi harga purata PO.</div>'
       : '';
     const harga = fin(r.harga)

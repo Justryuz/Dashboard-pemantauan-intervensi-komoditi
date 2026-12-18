@@ -164,7 +164,7 @@ const ok = (nama, cond, info) => {
             const h = el.querySelector('.iv-r-harga');
             return h ? `Harga semasa ${h.querySelector('b').innerText.trim()} · ${h.dataset.sebab}` : '';
           })(),
-          chips: [...el.querySelectorAll('.iv-r4 .iv-chip')].map((c) => c.innerText),
+          chips: [...el.querySelectorAll('.iv-r-cips .iv-r-cip > span')].map((c) => c.innerText),
         })),
       );
       ok('baris keutamaan wujud (' + mode + ')', baris.length > 0, baris.length);

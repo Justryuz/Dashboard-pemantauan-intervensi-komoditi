@@ -104,7 +104,7 @@
       return d;
     };
     const n = div('po-tbh-popup');
-    n.append(div('ph-name', p.label + ' (PO tambahan)'));
+    n.append(div('ph-name', 'PO ' + p.label.replace(/^PO\s+/i, '') + ' (tambahan)'));
     const sub = div('ph-sub', `${p.fisNama} · ${p.negeriAsal || p.negeri} · `);
     const st = (info && info.status) || 'kelabu';
     const s = document.createElement('span');
@@ -153,7 +153,7 @@
       const harga = Number.isFinite(r.harga)
         ? ` · RM ${r.harga.toFixed(2)}${r.unit ? ' / ' + e(r.unit) : ''}`
         : '';
-      return `<div class="ph-amaran${a ? ' arah-' + a : ''}"><div class="ph-amaran-tajuk"><i class="dot ${kelas[r.status]}"></i>${window.HARGADB ? HARGADB.arahHTML(r, { ringkas: true }) : ''}<b>${e(nama(r))}</b> · ${e(PR[r.peringkat] || r.peringkat)}${harga} · ${lbl[r.status]}</div>${r.sebab ? `<div class="ph-amaran-sebab">${e(r.sebab)}</div>` : ''}${window.NotaAmbang ? NotaAmbang.butiranHTML(r) : ''}</div>`;
+      return `<div class="ph-amaran${a ? ' arah-' + a : ''}"><div class="ph-amaran-tajuk"><i class="dot ${kelas[r.status]}"></i>${window.HARGADB ? HARGADB.arahHTML(r, { ringkas: true }) : ''}<b>${e(nama(r))}</b> · ${e(PR[r.peringkat] || r.peringkat)}${harga} · ${lbl[r.status]}</div>${r.sebab ? `<div class="ph-amaran-sebab">${e(r.sebab)}</div>` : ''}${window.NotaAmbang ? NotaAmbang.butiranHTML(r, { peta: true }) : ''}</div>`;
     });
     const mg = isu[0].minggu && isu[0].minggu.iso ? ` · minggu ${isu[0].minggu.iso}` : '';
     const tajuk = `Amaran harga (${isu.length} kunci merah/kuning)${mg}`;

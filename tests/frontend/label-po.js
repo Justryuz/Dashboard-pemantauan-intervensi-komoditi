@@ -35,7 +35,7 @@ const NAMA = [
   'Kuantan',
   'Kota Kinabalu',
   'Samarahan',
-].sort();
+].map((nama) => 'PO ' + nama).sort();
 const met = (tajuk, teks, negeri) => ({
   jenis: 'x',
   tajuk,

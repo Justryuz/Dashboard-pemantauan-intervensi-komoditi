@@ -64,6 +64,43 @@ ok('gabungRujukan: Median + Min/Max digabung; tidak lengkap dilaporkan; luar jul
   assert.ok(tidakLengkap.some((x) => x.margin === 'FB_FL' && x.daerah === 'Kuantan'));
   assert.ok(tidakLengkap.some((x) => x.margin === 'AB_AL' && x.daerah === 'Kinta'));
 });
+ok('PSI: tapis dua margin Borong FIS dan kekalkan AMI', () => {
+  const baris = (bulan) => `2026,${bulan},CILI,CILI MERAH,Pahang,Kuantan`;
+  const med = M.parseCsv(
+    ['Tahun,Bulan' + KM.slice(5), baris('MAC') + ',90,80,70', baris('MEI') + ',10,20,30'].join(
+      '\n',
+    ),
+  );
+  const mm = M.parseCsv(
+    [
+      'Tahun,Bulan' + KX.slice(5),
+      baris('MAC') + ',70,100,60,100,50,100',
+      baris('MEI') + ',5,15,15,25,25,35',
+    ].join('\n'),
+  );
+  const psi = M.parseCsv(
+    'Tahun,Bulan,Margin Jenis Komoditi,Jenis Komoditi,Negeri,Daerah,Perlu Semakan Borong FIS\n2026,mac,CILI MERAH,CILI,Pahang,Kuantan,1',
+  );
+  const hasil = () => M.gabungRujukan(med, mm, { psi });
+  assert.deepStrictEqual(hasil().semakanPSI, { ditanda: 1, dipadan: 1 });
+  const r = hasil().rekod.find((x) => x.bulan === 'MEI');
+  assert.deepStrictEqual(r.AB_FB, { median: 10, min: 5, maks: 15, luarJulat: false });
+  assert.strictEqual(r.AB_AL.median, 20);
+  assert.strictEqual(r.FB_FL.median, 30);
+  // Selepas pembetulan, eksport Power BI boleh mengandungi kepala sahaja.
+  const terkini = M.parseCsv(psi.kepala.join(','));
+  const pulih = M.gabungRujukan(med, mm, { psi: terkini });
+  assert.strictEqual(pulih.semakanPSI.ditanda, 0);
+  assert.strictEqual(M.pilihMargin(pulih.rekod, 'AB_FB', { mjk: 'CILI MERAH' }).median, 50);
+  psi.baris[0][6] = '0';
+  assert.strictEqual(M.pilihMargin(hasil().rekod, 'AB_FB', { mjk: 'CILI MERAH' }).median, 50);
+  psi.baris[0][6] = '1';
+  psi.baris.push(['2026', 'MEI', 'CILI MERAH', 'CILI', 'Pahang', 'Kuantan', '1']);
+  assert.ok(hasil().rekod.every((x) => !x.FB_FL && !x.AB_FB && x.AB_AL));
+  assert.strictEqual(hasil().disemak.length, 2);
+  psi.kepala.pop();
+  assert.throws(hasil, /Perlu Semakan/);
+});
 ok('gabungRujukan: lajur tiada -> ralat jelas', () => {
   assert.throws(
     () => M.gabungRujukan(M.parseCsv('Tahun,Daerah\n2026,X'), M.parseCsv(KX)),
@@ -81,11 +118,7 @@ ok('fixture CSV sebenar (sampel folder Drive): digabung, nilai dalam peratus', (
   assert.ok(bayam && bayam.AB_FB && bayam.AB_FB.median > 50, 'BAYAM SPT 2026 AB_FB (peratus)');
 });
 
-const PAS = [
-  { negeri: 'PAHANG', daerah: 'KUANTAN' },
-  { negeri: 'PAHANG', daerah: 'PEKAN' },
-];
-ok('pilihMargin: daerah PO > negeri > kebangsaan; tahun terkini; median merentas daerah', () => {
+ok('pilihMargin: hormati jenis, negeri dan daerah tanpa meluaskan penapis', () => {
   const { rekod } = gabung(
     [
       '2026,CILI,CILI MERAH,Kedah,Kota Setar,10,,',
@@ -102,22 +135,40 @@ ok('pilihMargin: daerah PO > negeri > kebangsaan; tahun terkini; median merentas
       '2025,CILI,CILI MERAH,Pahang,Pekan,80,100,,,,',
     ],
   );
-  const o = { mjk: 'CILI MERAH', pasangan: PAS, negeriPO: ['PAHANG'] };
+  const o = { jenis: 'CILI', mjk: 'CILI MERAH', negeri: 'PAHANG', daerah: 'PEKAN' };
   let m = M.pilihMargin(rekod, 'AB_FB', o);
   assert.strictEqual(m.aras, 'daerah');
-  assert.strictEqual(m.tahun, 2025); // Pekan 2025 lebih baharu daripada Kuantan 2024
-  assert.strictEqual(m.median, 90);
-  m = M.pilihMargin(rekod, 'AB_FB', { ...o, pasangan: [] });
+  assert.deepStrictEqual([m.median, m.min, m.maks], [90, 80, 100]);
+  assert.strictEqual(M.pilihMargin(rekod, 'AB_FB', { ...o, negeri: 'JOHOR' }), null);
+  assert.strictEqual(M.pilihMargin(rekod, 'AB_FB', { ...o, jenis: 'BAYAM' }), null);
+  m = M.pilihMargin(rekod, 'AB_FB', { ...o, daerah: '' });
   assert.strictEqual(m.aras, 'negeri');
-  assert.strictEqual(m.tahun, 2025);
-  assert.strictEqual(m.median, 70); // median(50, 90)
-  assert.strictEqual(m.bilDaerah, 2);
-  m = M.pilihMargin(rekod, 'AB_FB', { ...o, pasangan: [], negeriPO: ['JOHOR'] });
+  assert.deepStrictEqual(m.tahun, [2024, 2025]);
+  assert.strictEqual(m.median, 70); // median(50, 70, 90)
+  assert.strictEqual(m.bilDaerah, 3);
+  m = M.pilihMargin(rekod, 'AB_FB', { mjk: o.mjk });
   assert.strictEqual(m.aras, 'kebangsaan');
-  assert.strictEqual(m.tahun, 2026);
-  assert.deepStrictEqual([m.median, m.min, m.maks], [20, 10, 30]);
+  assert.deepStrictEqual(m.tahun, [2024, 2025, 2026]);
+  assert.deepStrictEqual([m.median, m.min, m.maks], [50, 0, 100]);
   assert.strictEqual(M.pilihMargin(rekod, 'FB_FL', o), null);
   assert.strictEqual(M.pilihMargin(rekod, 'AB_FB', { ...o, mjk: 'TIADA' }), null);
+});
+
+ok('Semua bulan dikumpul terus tanpa median tahunan dan tanpa mengira daerah dua kali', () => {
+  const rekod = [5, 10, 15, 90].map((v, i) => ({
+    tahun: i === 3 ? 2026 : 2024,
+    bulan: i + 1,
+    mjk: 'CILI',
+    negeri: 'PAHANG',
+    daerah: 'PEKAN',
+    daerahAsal: 'Pekan',
+    AB_FB: { median: v, min: v - 10, maks: v + 20 },
+  }));
+  const m = M.pilihMargin(rekod, 'AB_FB', { mjk: 'CILI' });
+  assert.deepStrictEqual([m.min, m.median, m.maks, m.bilDaerah], [-5, 12.5, 110, 1]);
+  const r = M.kiraCadanganMaster({ ami: 4, margin: { AB_FB: m } });
+  assert.strictEqual(r.jualan, null);
+  assert.strictEqual(r.sebabJualan, 'Data tidak lengkap');
 });
 
 const mg = (median, min, maks, k = 'AB_FB') => ({
@@ -134,80 +185,69 @@ const mg = (median, min, maks, k = 'AB_FB') => ({
   luarJulat: median < min || median > maks,
 });
 ok(
-  'kiraCadanganMaster: contoh kerja AMI 3.50, Median 20, Maks 40, Min 5 -> 2.92 / 2.50 / 3.33',
+  'kiraCadanganMaster: contoh kerja AMI 3.50, Median 20, Maks 40, Min 5 -> 0.70 / 0.18 / 1.40',
   () => {
     const r = M.kiraCadanganMaster({ ami: 3.5, margin: { AB_FB: mg(20, 5, 40) } });
-    assert.deepStrictEqual([r.jualan.cadangan, r.jualan.bawah, r.jualan.atas], [2.92, 2.5, 3.33]);
+    assert.deepStrictEqual([r.jualan.cadangan, r.jualan.bawah, r.jualan.atas], [0.7, 0.18, 1.4]);
     assert.strictEqual(r.jualan.asas, 3.5);
   },
 );
-ok('kiraCadanganMaster: belian utama guna Base = cadangan jualan dibundarkan; margin kasar', () => {
+ok('kiraCadanganMaster: belian utama guna cadangan jualan; margin kasar', () => {
   const r = M.kiraCadanganMaster({
     ami: 3.5,
     margin: { AB_FB: mg(20, 5, 40), FB_FL: mg(10, 5, 20, 'FB_FL'), AB_AL: mg(50, 40, 60, 'AB_AL') },
   });
   assert.strictEqual(r.belian.formulaJenis, 'utama');
-  assert.strictEqual(r.belian.asas, 2.92);
-  // 2.92/1.10 = 2.6545 -> 2.65; 2.92/1.20 = 2.4333 -> 2.43; 2.92/1.05 = 2.7809 -> 2.78
-  assert.deepStrictEqual([r.belian.cadangan, r.belian.bawah, r.belian.atas], [2.65, 2.43, 2.78]);
-  assert.deepStrictEqual(r.marginKasar, { rm: 0.27, pct: 10.19, amaran: false });
+  assert.strictEqual(r.belian.asas, 0.7);
+  assert.deepStrictEqual([r.belian.cadangan, r.belian.bawah, r.belian.atas], [0.07, 0.04, 0.14]);
+  assert.deepStrictEqual(r.marginKasar, { rm: 0.63, pct: 900, minimum: 0.04, amaran: false });
 });
-ok(
-  'kiraCadanganMaster: tiga syarat sandaran (FIS tiada, jualan tiada, median FB_FL negatif)',
-  () => {
-    const AB_AL = mg(50, 40, 60, 'AB_AL');
-    // (a) margin FIS tiada
-    let r = M.kiraCadanganMaster({ ami: 3, margin: { AB_FB: mg(20, 5, 40), AB_AL } });
-    assert.strictEqual(r.belian.formulaJenis, 'sandaran');
-    assert.deepStrictEqual([r.belian.cadangan, r.belian.bawah, r.belian.atas], [2, 1.88, 2.14]);
-    assert.strictEqual(r.belian.asas, 3);
-    assert.strictEqual(r.marginKasar, null);
-    // (b) jualan tiada
-    r = M.kiraCadanganMaster({ ami: 3, margin: { FB_FL: mg(10, 5, 20, 'FB_FL'), AB_AL } });
-    assert.strictEqual(r.jualan, null);
-    assert.strictEqual(r.belian.formulaJenis, 'sandaran');
-    assert.match(r.belian.sebabSandaran, /jualan tiada/);
-    // (c) median FB_FL negatif -> utama ditolak dengan amaran
-    r = M.kiraCadanganMaster({
-      ami: 3,
-      margin: { AB_FB: mg(20, 5, 40), FB_FL: mg(-5, -10, 5, 'FB_FL'), AB_AL },
-    });
-    assert.strictEqual(r.belian.formulaJenis, 'sandaran');
-    assert.ok(r.nota.some((n) => /formula utama belian ditolak.*negatif/.test(n)));
-    // sandaran tiada margin AB_AL -> tiada belian
-    r = M.kiraCadanganMaster({ ami: 3, margin: { AB_FB: mg(20, 5, 40) } });
-    assert.strictEqual(r.belian, null);
-    assert.ok(r.nota.some((n) => /Belian: tiada cadangan/.test(n)));
-  },
-);
+ok('kiraCadanganMaster: sandaran jika FIS tiada atau median FB_FL negatif', () => {
+  const AB_AL = mg(50, 40, 60, 'AB_AL');
+  // (a) margin FIS tiada
+  let r = M.kiraCadanganMaster({ ami: 3, margin: { AB_FB: mg(20, 5, 40), AB_AL } });
+  assert.strictEqual(r.belian.formulaJenis, 'sandaran');
+  assert.deepStrictEqual([r.belian.cadangan, r.belian.bawah, r.belian.atas], [1.5, 1.2, 1.8]);
+  assert.strictEqual(r.belian.asas, 3);
+  assert.strictEqual(r.marginKasar, null);
+  // (b) jualan tiada
+  r = M.kiraCadanganMaster({ ami: 3, margin: { FB_FL: mg(10, 5, 20, 'FB_FL'), AB_AL } });
+  assert.strictEqual(r.jualan, null);
+  assert.strictEqual(r.belian.formulaJenis, 'sandaran');
+  assert.strictEqual(r.belian.cadangan, 1.5);
+  assert.strictEqual(r.marginKasar, null);
+  // (c) median FB_FL negatif -> utama ditolak dengan amaran
+  r = M.kiraCadanganMaster({
+    ami: 3,
+    margin: { AB_FB: mg(20, 5, 40), FB_FL: mg(-5, -10, 5, 'FB_FL'), AB_AL },
+  });
+  assert.strictEqual(r.belian.formulaJenis, 'sandaran');
+  assert.ok(r.nota.some((n) => /Margin negatif: jualan borong FIS di bawah harga belian/.test(n)));
+  // sandaran tiada margin AB_AL -> tiada belian
+  r = M.kiraCadanganMaster({ ami: 3, margin: { AB_FB: mg(20, 5, 40) } });
+  assert.strictEqual(r.belian, null);
+  assert.ok(r.nota.some((n) => /Belian: Data tidak lengkap/.test(n)));
+});
 ok(
   'kiraCadanganMaster: amaran margin kasar pada 4.9%, tiada pada 5.0%, amaran jika negatif',
   () => {
     const kes = (fb) =>
       M.kiraCadanganMaster({
-        ami: 12,
-        margin: { AB_FB: mg(20, 20, 20), FB_FL: mg(fb, fb, fb, 'FB_FL') },
+        ami: 21,
+        margin: { AB_FB: mg(50, 50, 50), FB_FL: mg(fb, fb, fb, 'FB_FL') },
       });
-    // jualan 10.00; FB_FL 5.0 -> belian 9.52, RM 0.48, 5.04% (tiada amaran)
-    let r = kes(5);
-    assert.strictEqual(r.jualan.cadangan, 10);
-    assert.deepStrictEqual(r.marginKasar, { rm: 0.48, pct: 5.04, amaran: false });
-    // FB_FL 4.9 -> belian 9.53, RM 0.47, 4.93% (amaran)
-    r = kes(4.9);
-    assert.strictEqual(r.marginKasar.amaran, true);
-    assert.ok(r.nota.some((n) => /kurang daripada 5%/.test(n)));
-    // belian tepat 5.0%: jualan 10.50, FB_FL 5 -> belian 10.00, RM 0.50, 5.00% (tiada amaran)
-    r = M.kiraCadanganMaster({
-      ami: 12.6,
-      margin: { AB_FB: mg(20, 20, 20), FB_FL: mg(5, 5, 5, 'FB_FL') },
+    assert.deepStrictEqual(kes(95.24).marginKasar, {
+      rm: 0.5,
+      pct: 5,
+      minimum: 0.5,
+      amaran: false,
     });
-    assert.deepStrictEqual(r.marginKasar, { rm: 0.5, pct: 5, amaran: false });
-    // FB_FL 0 -> margin 0% (amaran); negatif tidak sampai ke sini (sandaran) - uji melalui fungsi RM negatif
-    r = kes(0);
+    assert.strictEqual(kes(95.34).marginKasar.amaran, true);
+    const r = kes(101);
     assert.strictEqual(r.marginKasar.amaran, true);
   },
 );
-ok('kiraCadanganMaster: AMI tiada -> tiada cadangan; margin <= -100% ditolak', () => {
+ok('kiraCadanganMaster: AMI tiada -> tiada cadangan; min melebihi maks ditolak', () => {
   let r = M.kiraCadanganMaster({ ami: null, margin: { AB_FB: mg(20, 5, 40) } });
   assert.strictEqual(r.jualan, null);
   assert.strictEqual(r.belian, null);
@@ -216,6 +256,53 @@ ok('kiraCadanganMaster: AMI tiada -> tiada cadangan; margin <= -100% ditolak', (
   assert.strictEqual(r.jualan, null);
   assert.ok(r.nota.some((n) => /tidak sah/.test(n)));
 });
+
+ok('Sifar atau negatif dalam mana-mana statistik membatalkan harga. Sandaran kekal sah', () => {
+  for (const k of ['median', 'min', 'maks']) {
+    for (const v of [0, -1, null]) {
+      const buruk = { ...mg(20, 10, 30), [k]: v };
+      assert.strictEqual(M.tigaHarga(10, buruk), null);
+      const r = M.kiraCadanganMaster({
+        ami: 10,
+        margin: {
+          AB_FB: mg(50, 30, 70),
+          FB_FL: buruk,
+          AB_AL: mg(20, 10, 30, 'AB_AL'),
+        },
+      });
+      assert.strictEqual(r.belian.cadangan, 2);
+      assert.strictEqual(r.marginKasar, null);
+      assert.ok(r.nota.includes('Margin kasar tidak dikira kerana belian guna sandaran AMI'));
+    }
+  }
+});
+ok('PSI dan data terhad: sebab serta amaran ditunjukkan', () => {
+  const r = M.kiraCadanganMaster({
+    ami: 5,
+    psi: true,
+    margin: {
+      AB_AL: { ...mg(10, 5, 15, 'AB_AL'), bilBulanan: 2 },
+    },
+  });
+  assert.strictEqual(r.sebabJualan, 'data Borong FIS sedang disemak PSI');
+  assert.strictEqual(r.belian.sebabSandaran, '(' + r.sebabJualan + ')');
+  assert.ok(r.nota.some((n) => n.startsWith('Data margin terhad')));
+});
+ok(
+  'Harga AMI tepat sehingga harga cadangan dibundarkan, asas belian sama bagi ketiga-tiga nilai',
+  () => {
+    const r = M.kiraCadanganMaster({
+      ami: 3.456,
+      margin: {
+        AB_FB: mg(200, 10, 220),
+        FB_FL: mg(50, 25, 75, 'FB_FL'),
+      },
+    });
+    assert.strictEqual(r.jualan.cadangan, 6.91);
+    assert.deepStrictEqual([r.belian.bawah, r.belian.cadangan, r.belian.atas], [1.73, 3.46, 5.18]);
+    assert.strictEqual(r.marginKasar.minimum, -4.83);
+  },
+);
 
 // ---- master-ami ----
 const D = (po, negeri, v, unit, t, b, j, n) => ({
@@ -290,8 +377,114 @@ process.env.MARGIN_RUJUKAN_FILE = path.join(FX, 'margin-rujukan.json');
 process.env.SISDA_FILE = path.join(FX, 'tiada-sisda.json');
 const R = require('../../lib/services/margin-rujukan.js');
 const C = R.bacaCache();
+const mingguan = {
+  minggu: { mula: '2026-12-07', akhir: '2026-12-13' },
+  baris: [
+    ['PUSAT OPERASI PERAI', 'BAYAM', 61, 6],
+    ['KBS PUSAT OPERASI SELAYANG', 'SAWI HIJAU (TANAH RENDAH)', 10, 2],
+    ['PUSAT OPERASI ALOR SETAR', 'PISANG BERANGAN', 3, 1],
+    ['PUSAT OPERASI ALOR SETAR', 'PISANG MAS', 15, 3],
+  ].map(([po, variety, jumlah, n]) => ({
+    po,
+    variety,
+    jumlah,
+    n,
+    peringkat: 'BORONG',
+    unit: 'KILOGRAM',
+  })),
+};
+process.env.AMI_MINGGUAN_FILE = path.join(FX, 'ami-mingguan.json');
+ok('AMI mingguan: minggu lengkap Malaysia merentas tahun dan had tarikh sumber', () => {
+  const { mingguLengkap } = require('../../scripts/ambil-ami-mingguan');
+  const kini = new Date('2027-01-03T16:00:00Z');
+  assert.deepStrictEqual(mingguLengkap('2027-01-04', kini), {
+    mula: '2026-12-28',
+    akhir: '2027-01-03',
+  });
+  assert.strictEqual(mingguLengkap('2027-01-04', new Date(+kini - 1)).akhir, '2026-12-27');
+  assert.strictEqual(mingguLengkap('2027-01-02', kini).akhir, '2026-12-27');
+});
+ok('AMI mingguan: PO dan varieti tepat, purata berwajaran mengikut unit tanpa sandaran', () => {
+  const f = require('../fixtures/ami-mingguan.json');
+  const a = f.baris[0];
+  const cache = {
+    ...f,
+    baris: [a, { ...a, jumlah: 1.5, n: 3 }, { ...a, unit: 'BIJI', jumlah: 100 }],
+  };
+  const q = { po: 'simpangrenggam', variety: a.variety };
+  const d = R.hargaMingguan(q, cache);
+  assert.deepStrictEqual(d.ladang, { harga: 5, n: 9, bilPo: 1, unit: 'KILOGRAM' });
+  assert.strictEqual(d.borong, null);
+  assert.strictEqual(R.hargaMingguan({ ...q, po: 'kedah' }, cache).ladang, null);
+  assert.strictEqual(R.hargaMingguan({ ...q, variety: 'CILI HIJAU' }, cache).ladang, null);
+});
+ok('Semua varieti: AMI Borong minggu terkini berwajaran, semua MJK, padanan tepat dan PSI', () => {
+  const baris = (v, b, j, n) =>
+    D('Pusat Operasi Alor Setar', 'Kedah', v, 'KILOGRAM', 2026, b, j, n);
+  const mst = MA.bangunCache(
+    [
+      baris('PISANG BERANGAN', 10, 100, 1),
+      baris('PISANG BERANGAN', 11, 3, 1),
+      baris('PISANG MAS', 11, 300, 3),
+      baris('TOMATO', 12, 400, 1),
+    ],
+    [],
+  );
+  mst.mapping['PISANG MAS'] = 'PISANG MAS';
+  const row = (mjk, v) => ({
+    mjk,
+    jenis: 'PISANG',
+    negeri: 'KEDAH',
+    daerah: 'KOTA SETAR',
+    daerahAsal: 'Kota Setar',
+    tahun: 2025,
+    AB_FB: mg(v, v, v),
+    FB_FL: mg(50, 50, 50, 'FB_FL'),
+  });
+  const data = {
+    rekod: [
+      row('PISANG BERANGAN', 60),
+      row('PISANG MAS', 80),
+      { ...row('PISANG MAS', 1), negeri: 'JOHOR' },
+      { ...row('PISANG MAS', 1), jenis: 'CILI' },
+    ],
+    disemak: [{ ...row('PISANG MAS', 20), daerah: 'KUBANG PASU' }],
+  };
+  const input = R.sahkanParam(
+    new URLSearchParams({
+      po: 'kedah',
+      variety: 'Semua',
+      jenis: 'Pisang',
+      negeri: 'Kedah',
+      daerah: 'Kota Setar',
+    }),
+  ).nilai;
+  const d = R.jawab(data, input, { mst, mingguan });
+  assert.strictEqual(d.harga.amiBorong.harga, 4.5);
+  assert.strictEqual(d.jualan.margin.median, 70);
+  assert.strictEqual(d.jualan.cadangan, 3.15);
+  const satu = R.jawab(data, { ...input, variety: 'PISANG MAS' }, { mst, mingguan });
+  assert.strictEqual(satu.jualan.cadangan, 4);
+  const psi = R.jawab(data, { ...input, daerah: 'Kubang Pasu' }, { mst, mingguan });
+  assert.strictEqual(psi.sebabJualan, 'data Borong FIS sedang disemak PSI');
+  const lain = R.jawab(data, { ...input, daerah: 'Baling' }, { mst, mingguan });
+  assert.strictEqual(lain.sebabJualan, 'Data tidak lengkap');
+  assert.strictEqual(lain.belian, null);
+});
 ok('jawab: PO dengan data (Perai, Bayam) -> versi 2, AMI aras PO, jualan + belian', () => {
-  const j = R.jawab(C, { po: 'penang', variety: 'BAYAM' });
+  const j = R.jawab(
+    C,
+    {
+      po: 'penang',
+      variety: 'BAYAM',
+      negeri: 'Pulau Pinang',
+      daerah: 'Seberang Perai Tengah',
+    },
+    { mingguan },
+  );
+  assert.strictEqual(j.jualan.asas, 10.17);
+  assert.deepStrictEqual(j.harga.amiBorong.minggu, mingguan.minggu);
+  assert.strictEqual(j.belian.asas, 10.17);
   assert.strictEqual(j.versi, 2);
   assert.strictEqual(j.mjk, 'BAYAM');
   assert.strictEqual(j.harga.amiBorong.aras, 'po');
@@ -301,10 +494,10 @@ ok('jawab: PO dengan data (Perai, Bayam) -> versi 2, AMI aras PO, jualan + belia
   assert.ok(j.sumber.margin.fail.some((f) => f.nama === 'Median Margin 2024-2026.csv'));
 });
 ok('jawab: PO tanpa data Master (Dengkil) -> sandaran negeri dengan nota', () => {
-  const j = R.jawab(C, { po: 'selangor', variety: 'SAWI HIJAU (TANAH RENDAH)' });
+  const j = R.jawab(C, { po: 'selangor', variety: 'SAWI HIJAU (TANAH RENDAH)' }, { mingguan });
   assert.strictEqual(j.mjk, 'SAWI HIJAU');
   assert.strictEqual(j.harga.amiBorong.aras, 'negeri');
-  assert.ok(j.nota.some((n) => /purata negeri PO digunakan/.test(n)));
+  assert.ok(j.nota.some((n) => /purata negeri PO digunakan/i.test(n)));
 });
 ok('jawab: varieti tiada mapping / tiada margin -> tiada cadangan dengan sebab', () => {
   let j = R.jawab(C, { po: 'penang', variety: 'TIMUN SUSU' });
@@ -317,16 +510,17 @@ ok('jawab: varieti tiada mapping / tiada margin -> tiada cadangan dengan sebab',
   assert.ok(j.nota.some((n) => /Tiada margin rujukan bagi "DAGING LEMBU"/.test(n)));
 });
 ok('jawab: harga AMI kebangsaan bila negeri PO tiada data', () => {
-  const MAc = JSON.parse(fs.readFileSync(process.env.MASTER_AMI_FILE, 'utf8'));
-  const j = R.jawab(
-    C,
-    { po: 'penang', variety: 'BAYAM' },
-    { mst: { ...MAc, negeri: MAc.negeri.map(() => 'LAIN'), po: MAc.po.map(() => 'LAIN') } },
-  );
+  const j = R.jawab(C, { po: 'perlis', variety: 'BAYAM' }, { mingguan });
   assert.strictEqual(j.harga.amiBorong.aras, 'kebangsaan');
-  assert.ok(j.nota.some((n) => /purata kebangsaan digunakan/.test(n)));
+  assert.ok(j.nota.some((n) => /purata kebangsaan digunakan/i.test(n)));
 });
 
+ok('Tiada AMI mingguan: data bulanan tidak digunakan', () => {
+  const j = R.jawab(C, { po: 'penang', variety: 'BAYAM' }, { mingguan: null });
+  assert.strictEqual(j.harga.amiBorong, null);
+  assert.strictEqual(j.jualan, null);
+  assert.strictEqual(j.belian, null);
+});
 let gagal = 0;
 for (const [n, f] of senarai) {
   try {

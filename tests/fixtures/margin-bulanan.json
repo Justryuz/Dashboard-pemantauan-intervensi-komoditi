@@ -1,0 +1,37 @@
+{
+  "versi": 2,
+  "disemak": [],
+  "sumber": {
+    "kekerapan": "bulanan",
+    "semakanPSI": {
+      "ditanda": 0,
+      "dipadan": 0
+    },
+    "fail": [
+      {
+        "nama": "Simulasi ujian Cili Merah Kulai"
+      }
+    ]
+  },
+  "rekod": [
+    {
+      "tahun": 2025,
+      "bulan": "MAC",
+      "jenis": "CILI",
+      "mjk": "CILI MERAH KULAI",
+      "negeri": "JOHOR",
+      "daerah": "KLUANG",
+      "daerahAsal": "Kluang",
+      "AB_FB": {
+        "median": 80,
+        "min": 75,
+        "maks": 90
+      },
+      "FB_FL": {
+        "median": 60,
+        "min": 55,
+        "maks": 65
+      }
+    }
+  ]
+}

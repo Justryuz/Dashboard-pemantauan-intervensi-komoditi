@@ -55,20 +55,24 @@ async function muatTurun(id) {
 async function utama() {
   const folderId = process.env.MARGIN_RUJUKAN_FOLDER_ID || FOLDER_LALAI;
   const fail = await senaraiFolder(folderId);
-  const hilang = [M.FAIL_MEDIAN, M.FAIL_MINMAKS].filter((n) => !fail[n]);
+  const namaPsi = 'Semakan PSI.csv';
+  const hilang = [M.FAIL_MEDIAN, M.FAIL_MINMAKS, namaPsi].filter((n) => !fail[n]);
   if (hilang.length)
     throw new Error(
       `Fail tiada dalam folder: ${hilang.join(', ')} (ada: ${Object.keys(fail).join(', ')})`,
     );
-  const [tMed, tMm] = await Promise.all([
+  const [tMed, tMm, tPsi] = await Promise.all([
     muatTurun(fail[M.FAIL_MEDIAN]),
     muatTurun(fail[M.FAIL_MINMAKS]),
+    muatTurun(fail[namaPsi]),
   ]);
   const pem = pemetaanPo.muat();
   const aliasDb = (pem.konfig.alias && pem.konfig.alias.daerahDb) || {};
   const med = M.parseCsv(tMed),
     mm = M.parseCsv(tMm);
-  const { rekod, tidakLengkap } = M.gabungRujukan(med, mm, {
+  const psi = M.parseCsv(tPsi);
+  const { rekod, tidakLengkap, semakanPSI, disemak } = M.gabungRujukan(med, mm, {
+    psi,
     normDaerah: (d) => pemetaanPo.normDaerahDb(d, aliasDb),
   });
   const bil = Object.fromEntries(
@@ -77,11 +81,14 @@ async function utama() {
   const data = {
     versi: 2,
     sumber: {
+      kekerapan: 'bulanan',
+      semakanPSI,
       folder: 'Jadual Rujukan Margin',
       folderId,
       fail: [
         { nama: M.FAIL_MEDIAN, id: fail[M.FAIL_MEDIAN], baris: med.baris.length },
         { nama: M.FAIL_MINMAKS, id: fail[M.FAIL_MINMAKS], baris: mm.baris.length },
+        { nama: namaPsi, id: fail[namaPsi], baris: psi.baris.length },
       ],
       dimuatPada: new Date().toISOString(),
       unit: 'peratus (%)',
@@ -89,8 +96,10 @@ async function utama() {
     bilangan: { rekod: rekod.length, ...bil, tidakLengkap: tidakLengkap.length },
     tahun: [...new Set(rekod.map((r) => r.tahun))].sort(),
     tidakLengkap,
+    disemak,
     rekod,
   };
+  console.log('Semakan PSI', semakanPSI);
   fs.mkdirSync(path.dirname(FAIL), { recursive: true });
   fs.writeFileSync(FAIL, JSON.stringify(data));
   console.log(

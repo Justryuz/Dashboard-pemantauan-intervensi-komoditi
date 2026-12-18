@@ -1,0 +1,24 @@
+{
+  "minggu": {
+    "mula": "2026-12-07",
+    "akhir": "2026-12-13"
+  },
+  "baris": [
+    {
+      "po": "PUSAT OPERASI SIMPANG RENGGAM",
+      "variety": "CILI MERAH KULAI / KULAI HIBRID",
+      "peringkat": "LADANG",
+      "unit": "KILOGRAM",
+      "jumlah": 43.5,
+      "n": 6
+    },
+    {
+      "po": "PUSAT OPERASI SIMPANG RENGGAM",
+      "variety": "CILI MERAH KULAI / KULAI HIBRID",
+      "peringkat": "BORONG",
+      "unit": "KILOGRAM",
+      "jumlah": 61,
+      "n": 6
+    }
+  ]
+}

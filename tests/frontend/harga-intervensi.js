@@ -11,6 +11,8 @@ const server = require('../../lib/server.js');
 const { pasangSemuaCache, pasangCacheHarga } = require('../helpers/banjir-fixture.js');
 const { stubApi } = require('../helpers/api-stub.js');
 pasangSemuaCache();
+process.env.AMI_MINGGUAN_FILE = path.resolve(__dirname, '../fixtures/ami-mingguan.json');
+process.env.MARGIN_RUJUKAN_FILE = path.resolve(__dirname, '../fixtures/margin-bulanan.json');
 const puppeteer = require(
   path.resolve(__dirname, '../../.agents/tasks/bt/node_modules/puppeteer-core'),
 );
@@ -139,8 +141,8 @@ function mingguan(titik, terkini) {
     const TAHAP = { merah: 'kritikal', kuning: 'waspada' };
     ok(
       'Bekalan: senarai isu = Borong merah/kuning, label harga borong',
-      P1.every((x) =>
-        TAHAP[x.st] === x.level && /^Harga borong (jatuh|perlu perhatian)$/.test(x.label),
+      P1.every(
+        (x) => TAHAP[x.st] === x.level && /^Harga borong (jatuh|perlu perhatian)$/.test(x.label),
       ),
       P1.slice(0, 5),
     );
@@ -181,9 +183,22 @@ function mingguan(titik, terkini) {
     );
     ok(
       'penunjuk peta: Harga Borong',
-      await ev(() =>
-        /Penunjuk: Harga Borong · amaran bila harga naik melepasi siling atau turun di bawah lantai/.test(document.body.innerText),
-      ),
+      await ev(() => document.getElementById('ivMapHint').textContent === 'Harga Borong'),
+    );
+
+    await ev(() => IV_TEST.dispatch('resetFilters'));
+    ok(
+      'Paparan PO ringkas dan jumlah kapasiti dikekalkan',
+      await ev(() => {
+        const t = document.getElementById('viewIntervensi').innerText;
+        return (
+          !/Pemantauan Harga, Bekalan|Klik PO untuk zum|tiada PO dipilih|Dikira daripada|Isu harga mengikut lokasi/.test(
+            t,
+          ) &&
+          t.includes('Kapasiti maksimum · 15 PO') &&
+          document.querySelectorAll('#ivLogTotStats .iv-stat').length === 4
+        );
+      }),
     );
 
     // 3. Pengguna
@@ -217,7 +232,11 @@ function mingguan(titik, terkini) {
         !/minggu sebelum/.test(rujukan),
       rujukan.slice(0, 400),
     );
-    ok('tiada ramalan/prototaip pada baris', !/Ramalan|prototaip/.test(rujukan), rujukan.slice(0, 400));
+    ok(
+      'tiada ramalan/prototaip pada baris',
+      !/Ramalan|prototaip/.test(rujukan),
+      rujukan.slice(0, 400),
+    );
     ok('tiada sisihan/forecast', !/forecast RM|sisihan [+-]/.test(rujukan));
 
     // 4. Mod Bekalan menilai harga Borong (dua arah): tiada senarai ganti ladang; status = API BORONG arah=dua
@@ -292,8 +311,9 @@ function mingguan(titik, terkini) {
     ok(
       // kad Harga Borong PO dibuang; sumber harga rujukan dinyatakan pada petunjuk 'lalai: harga Borong PO'
       'label sumber harga rujukan (harga Borong PO)',
-      await ev(() =>
-        /Harga rujukan pasaran/.test(document.getElementById('ivMobCtl').textContent) &&
+      await ev(
+        () =>
+          /Harga rujukan pasaran/.test(document.getElementById('ivMobCtl').textContent) &&
           document.getElementById('ivMobHead').textContent === '',
       ),
     );
@@ -351,19 +371,37 @@ function mingguan(titik, terkini) {
     ok(
       'margin ringkas: harga ladang dan borong semasa = API, kad cadangan margin rujukan dipaparkan',
       /HARGA LADANG SEMASA/i.test(mr) &&
-        mr.includes('RM ' + ld.harga.toFixed(2)) &&
+        mr.includes('RM 7.25') &&
+        (mr.match(/7–13 Dis 2026 · 6 rekod AMI/g) || []).length === 2 &&
         /HARGA BORONG SEMASA/i.test(mr) &&
-        mr.includes('RM ' + bj.harga.toFixed(2)) &&
+        mr.includes('RM 10.17') &&
+        mr.includes('Asas: AMI Borong RM 10.17') &&
+        mr.includes('Purata mingguan AMI Borong 7–13 Dis 2026') &&
         /Cadangan Harga Belian PO \(Ladang\)/.test(mr) &&
         /Cadangan Harga Jualan PO \(Borong\)/.test(mr) &&
-        // kad cadangan margin rujukan: julat RM (Utama/Sandaran) atau Tiada julat; bukan PSI lama
-        /Utama|Sandaran|Tiada julat|Memuatkan cadangan|Cadangan tidak dapat dimuatkan/.test(mr) &&
+        /Margin minimum julat/.test(mr) &&
+        /Data margin terhad/.test(mr) &&
+        /Utama|Sandaran/.test(mr) &&
+        /Formula: AMI Borong × margin/.test(mr) &&
+        /Formula: Cadangan Jualan PO × margin/.test(mr) &&
         !/Nisbah_2_Bulan/.test(mr) &&
         /HARGA UNJURAN BULAN DEPAN/.test(mr) &&
         !/Menunggu formula/.test(mr) &&
         !/NaN|Infinity|Analisis Spread/.test(mr),
       mr.slice(0, 600),
     );
+
+    await ev(() => IV_TEST.dispatch('setFilter', ['varieti', 'all']));
+    await sleep(450);
+    const semua = await ev(() => document.getElementById('ivMarRes').innerText);
+    ok(
+      'Semua varieti tidak menggunakan varieti lalai',
+      /semua varieti/i.test(semua) &&
+        /Semua \(CILI\)/.test(semua) &&
+        /Margin minimum julat/.test(semua),
+      semua.slice(-600),
+    );
+    await ev(() => IV_TEST.dispatch('setFilter', ['varieti', 'cili-merah-kulai-kulai-hibrid']));
 
     // 8. Skrin dikliping (pilihan)
     if (SHOTS) {

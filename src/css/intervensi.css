@@ -57,11 +57,6 @@ body[data-iv-tab='intervensi'] #downloadLogistik {
   font-size: 24px;
   font-weight: 800;
 }
-.iv-head .iv-sub {
-  color: var(--muted);
-  font-size: 13px;
-  margin-top: 2px;
-}
 .iv-tag {
   display: inline-flex;
   align-items: center;
@@ -1069,8 +1064,7 @@ html[data-theme='cerah'] .iv-filters .ctrl select {
   padding: 14px 16px 10px;
   gap: 8px 10px;
   flex-wrap: wrap;
-  align-items: flex-start;
-  min-height: 62px;
+  align-items: center;
   box-sizing: border-box;
 }
 .iv-grid-top .iv-ptitle > div:first-child {
@@ -1190,8 +1184,8 @@ html[data-theme='cerah'] .iv-filters .ctrl select {
 #ivLogPanel {
   flex: 0 0 auto;
 }
-#ivLogBody {
-  min-height: 236px;
+#ivLogBody .iv-chips + .iv-stats {
+  margin-top: 8px;
 }
 #ivLogBody .iv-sec {
   margin: 10px 0 6px;

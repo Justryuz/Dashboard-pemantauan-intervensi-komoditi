@@ -318,7 +318,6 @@ select option {
   border-radius: 13px;
   background: linear-gradient(135deg, var(--b11284c), var(--b0c1b37));
   border: 1px solid var(--b23476e);
-  min-height: 92px;
 }
 .kpi:before {
   content: '';
@@ -354,11 +353,6 @@ select option {
   font-size: 30px;
   font-weight: 800;
   line-height: 1.1;
-  margin-top: 5px;
-}
-.kpi-foot {
-  font-size: 11px;
-  color: var(--t728eaa);
   margin-top: 5px;
 }
 .main-grid {
@@ -671,6 +665,45 @@ select option {
 }
 .dot.yellow {
   background: var(--yellow);
+}
+:root {
+  --status-perhatian: #ffda32;
+  --status-kritikal: #ff4358;
+}
+.status-text.status-legenda {
+  display: inline-block;
+  white-space: nowrap;
+}
+.status-legenda.legenda-kuning {
+  color: var(--status-perhatian);
+}
+.status-legenda.legenda-merah {
+  color: var(--status-kritikal);
+}
+.lg-kumpulan[aria-label="Status Harga"] :is(.dot, .iv-dot) {
+  box-shadow: inset 0 0 0 1px rgb(0 25 55 / 24%);
+}
+.lg-kumpulan[aria-label="Status Harga"] :is(.dot.green, .iv-dot.g) {
+  background: #20d995;
+}
+.lg-kumpulan[aria-label="Status Harga"] :is(.dot.yellow, .iv-dot.y) {
+  background: var(--status-perhatian);
+}
+.lg-kumpulan[aria-label="Status Harga"] :is(.dot.red, .iv-dot.r) {
+  background: var(--status-kritikal);
+}
+.lg-kumpulan[aria-label="Status Harga"] :is(.dot.grey, .iv-dot.n) {
+  background: #a0aec0;
+}
+.lg-grid .arah-harga.arah-naik {
+  color: #ff791a;
+  background: rgb(255 144 40 / 12%);
+  border-color: #ff9b45;
+}
+.lg-grid .arah-harga.arah-turun {
+  color: #448aff;
+  background: rgb(68 138 255 / 12%);
+  border-color: #70a5ff;
 }
 .dot.green {
   background: var(--green);

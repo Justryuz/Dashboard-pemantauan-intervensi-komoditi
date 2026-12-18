@@ -145,21 +145,21 @@ const ok = (nama, cond, info) => {
       // KPI: kekal 15, nota +N
       const kpi = await ev(() => {
         const k = [...document.querySelectorAll('#kpis .kpi')].find((x) =>
-          /PO Dalam Tapisan/.test(x.innerText),
+          /Dalam Tapisan/.test(x.innerText),
         );
         return {
           nilai: k.querySelector('.kpi-value').textContent.trim(),
-          foot: k.querySelector('.kpi-foot').innerText,
+          foot: document.querySelectorAll('#kpis .kpi-foot').length,
           utama: k.dataset.utama,
           tambahan: k.dataset.tambahan,
         };
       });
       ok(
-        T + "KPI 'PO Dalam Tapisan' = 38 (15 utama + 23 tambahan, dicampur; tiada teks pecahan)",
+        T + "KPI 'Dalam Tapisan' = 38 (15 utama + 23 tambahan, dicampur; tiada teks pecahan)",
         kpi.nilai === '38' &&
           kpi.utama === '15' &&
           kpi.tambahan === '23' &&
-          !/PO utama \+/.test(kpi.foot),
+          kpi.foot === 0,
         kpi,
       );
 
@@ -192,7 +192,7 @@ const ok = (nama, cond, info) => {
       );
       const k2 = await ev(() => {
         const k = [...document.querySelectorAll('#kpis .kpi')].find((x) =>
-          /PO Dalam Tapisan/.test(x.innerText),
+          /Dalam Tapisan/.test(x.innerText),
         );
         return {
           nilai: k.querySelector('.kpi-value').textContent.trim(),
@@ -261,7 +261,7 @@ const ok = (nama, cond, info) => {
       );
       ok(
         T + 'pop-up hover (gaya PO utama): nama, nama FIS · negeri · status, daerah, amaran/sebab',
-        /Puchong \(PO tambahan\)/.test(pop.teks) &&
+        /PO Puchong \(tambahan\)/.test(pop.teks) &&
           /Pusat Operasi Puchong · Selangor · ● /.test(pop.teks) &&
           /Daerah seliaan: Klang, Petaling/.test(pop.teks) &&
           // dengan amaran: senarai 'Amaran harga' (▲ naik / ▼ turun); tanpa amaran: nota sebab
@@ -426,7 +426,7 @@ const ok = (nama, cond, info) => {
         simpan: localStorage.getItem('fama_po_tambahan'),
         grup: !!document.querySelector('#filterState optgroup'),
         foot: [...document.querySelectorAll('#kpis .kpi')].find((x) =>
-          /PO Dalam Tapisan/.test(x.innerText),
+          /Dalam Tapisan/.test(x.innerText),
         ).innerText,
       }));
       ok(

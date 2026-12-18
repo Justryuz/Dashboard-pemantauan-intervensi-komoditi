@@ -1,5 +1,5 @@
 /* Pembantu format harga dan label status kongsi untuk Pemantauan Komoditi dan Dashboard Intervensi Komoditi.
-   Harga sebenar datang daripada DB Harga (harga-db.js, /api/harga); modul ini hanya memformat nombor
+   Harga sebenar datang daripada Power BI Master (AMI) (harga-db.js, /api/harga); modul ini hanya memformat nombor
    dan memberi label status. Fungsi tulen, tiada DOM. */
 (function (root) {
   'use strict';

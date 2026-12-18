@@ -131,7 +131,7 @@ const ok = (nama, cond, info) => {
         .map((o) => o[1])
         .join() === 'Semua PO,PO Dengkil,PO Selayang', // diikuti optgroup 'PO tambahan' (suis ON)
     );
-    ok('KPI PO Dalam Tapisan = 2', (await kpi())['PO Dalam Tapisan'] === 2);
+    ok('KPI Dalam Tapisan = 2', (await kpi())['Dalam Tapisan'] === 2);
     await pilih('filterNegeri', 'all');
     ok(
       'Indikator ada Kelabu',
@@ -155,10 +155,10 @@ const ok = (nama, cond, info) => {
     const bil = (s) => Object.values(jangka).filter((x) => x === s).length;
     ok(
       'KPI ikut status PO',
-      k1['PO Kritikal'] === bil('merah') &&
-        k1['PO Perlu Perhatian'] === bil('kuning') &&
-        k1['PO Stabil'] === bil('hijau') &&
-        k1['PO Tiada Ambang'] === bil('kelabu'),
+      k1['Kritikal'] === bil('merah') &&
+        k1['Perlu Perhatian'] === bil('kuning') &&
+        k1['Stabil'] === bil('hijau') &&
+        k1['Tiada Ambang'] === bil('kelabu'),
       { k1, jangka },
     );
     ok(
@@ -207,7 +207,7 @@ const ok = (nama, cond, info) => {
     const kb = await kpi();
     ok(
       'BAYAM: semua PO kelabu',
-      kb['PO Tiada Ambang'] === 15 && kb['PO Stabil'] === 0 && kb['PO Kritikal'] === 0,
+      kb['Tiada Ambang'] === 15 && kb['Stabil'] === 0 && kb['Kritikal'] === 0,
       kb,
     );
     ok(

@@ -225,9 +225,11 @@ function fixtureDG() {
     const { p, u } = await sahPanel(page, 'gelap');
     ok('tiada lapisan lama (tahap warna kedua) dalam app.js', !(await page.evaluate(() => typeof AMARAN_WARNA !== 'undefined' || typeof NEGERI_PUSAT !== 'undefined')));
 
-    // legenda: warna sama dengan cip
-    const leg = await page.$$eval('#legendAmaran .amaran-leg-tahap', (e) => e.map((s) => [s.dataset.tahap, s.firstChild.style.background]));
-    ok('legenda: 4 tahap, warna ikut cip', leg.length === 4 && leg.every(([, w]) => !!w), leg);
+    const leg = await page.$$eval('#legendAmaran .amaran-leg-tahap', (items) =>
+      items.map((s) => getComputedStyle(s.firstChild).backgroundColor));
+    ok('MetMalaysia: empat warna berbeza', new Set(leg).size === 4 && leg.length === 4, leg);
+    const tajuk = await page.$eval('#legendAmaranSlot', (s) => s.parentElement.textContent);
+    ok('MetMalaysia: tajuk tunggal', tajuk.includes('MetMalaysia') && !tajuk.includes('Amaran Rasmi'), tajuk);
     ok('legenda: tiada pilihan amaran tamat, tiada item tidak dipetakan', !(await page.$('#petaAmaranTamat')) && (await page.$eval('#legendAmaranTakPeta', (e) => e.textContent)) === '');
 
     // panel -> peta (item peringkat daerah, 3 titik: fitBounds + pop-up)

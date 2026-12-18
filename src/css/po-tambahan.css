@@ -88,12 +88,6 @@
   box-sizing: content-box;
   vertical-align: -2px;
 }
-.kpi-foot .kpi-tambahan {
-  display: block;
-  margin-top: 2px;
-  font-size: 11px;
-  opacity: 0.85;
-}
 /* Butang PO Tambahan (peta Intervensi): atas kanan, di sebelah kiri kawalan zum MapLibre */
 .iv-po-tbh-ctl {
   position: absolute;

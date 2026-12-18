@@ -48,7 +48,7 @@ jobs:
           node-version: '22'
 
       # Setiap sumber diambil berasingan: satu kegagalan tidak menghalang deploy (cache sumber lain kekal).
-      - name: Harga (DB Harga, Supabase)
+      - name: Harga AMI (Power BI Master) dan ambang (Supabase)
         run: npm run harga:ambil
         continue-on-error: true
       - name: AMI Borong jadual Master (Power BI FIS Version 2.1) untuk Harga Cadangan Belian/Jualan PO

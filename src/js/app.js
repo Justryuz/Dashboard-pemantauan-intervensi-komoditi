@@ -32,7 +32,7 @@ try {
 // PO tambahan (pemetaan FIS 2.1) ada dalam poById supaya pilihan PO memacu panel seperti PO utama.
 const TBH = DATA.poTambahan || [];
 const poById = Object.fromEntries([...DATA.po, ...TBH].map((p) => [p.id, p]));
-/* ===== Harga sebenar (DB Harga) =====
+/* ===== Harga sebenar (Power BI Master (AMI)) =====
    Semua nombor harga datang daripada /api/harga* melalui HARGADB (pelayan menjadi satu-satunya pengira status,
    sebab dan ambang). Senarai Bulan, Komoditi dan Varieti datang daripada /api/harga/meta. Rekod harga ialah
    baris ringkasan {peringkat, po, daerah, commodity, variety, harga, status, sebab, ...}. */
@@ -121,7 +121,7 @@ TBH.forEach((p) =>
 const tbhRekod = (r) =>
   TBH_KUNCI.get(String(r.negeri || '').toUpperCase() + '|' + normD(r.daerah)) || [];
 const namaKom = HARGADB.tajuk;
-// Padankan nama komoditi (cth. "Cili") kepada komoditi DB Harga (cth. "CILI"); null jika tiada.
+// Padankan nama komoditi (cth. "Cili") kepada komoditi Power BI Master (AMI) (cth. "CILI"); null jika tiada.
 function komoditiHarga(nama) {
   const senarai = HARGA_META ? HARGA_META.penapis.komoditi : [];
   const n = String(nama || '').toUpperCase();
@@ -178,7 +178,10 @@ const money = HARGA.rm;
 const fmt = (x) => Number(x).toLocaleString('ms-MY');
 // Status rekod harga + lencana arah (▲ naik / ▼ turun) bagi amaran merah/kuning.
 const statusRekodHTML = (r) => statusHTML(r.status) + HARGADB.arahHTML(r);
-function statusHTML(s) {
+function statusHTML(s, gunaLegenda = false) {
+  if (gunaLegenda && (s === 'kuning' || s === 'merah')) {
+    return `<span class="status-text status-legenda legenda-${s}">${labels[s]}</span>`;
+  }
   return `<span class="status-text status-${s}">● ${labels[s]}</span>`;
 }
 // Rekod aras daerah mengikut penapis. "Bermasalah sahaja" = merah/kuning (semua peringkat dinilai dua arah).
@@ -409,8 +412,8 @@ function renderHargaKeadaan() {
     if (t) {
       b.push(
         HARGADB.lapuk
-          ? `<span class="harga-lencana lapuk" title="Data terkini lebih lapan hari lalu">⚠ Data lapuk · terkini ${esc(t)}</span>`
-          : `<span class="harga-lencana">Data harga terkini: ${esc(t)}</span>`,
+          ? `<span class="harga-lencana lapuk" title="Data terkini lebih lapan hari lalu">⚠ AMI · Data lapuk · terkini ${esc(t)}</span>`
+          : `<span class="harga-lencana">AMI · Data harga terkini: ${esc(t)}</span>`,
       );
     }
     if (HARGADB.mingguSeparaIso)
@@ -695,7 +698,7 @@ function renderPODirectory() {
       )
       .join('');
   $('poDirectory').innerHTML =
-    `<div class="po-areas"><div><div class="directory-title">Semenanjung Malaysia · 13 PO</div><div class="po-directory-grid">${mk('barat')}</div></div><div><div class="directory-title">Malaysia Timur · 2 PO</div><div class="po-directory-grid east">${mk('timur')}</div></div></div><div class="outlet-note" style="margin-top:9px">Pilih nama PO untuk zum lokasi dan lihat maklumat logistik. Warna status PO ialah harga sebenar (DB Harga).</div>`;
+    `<div class="po-areas"><div><div class="directory-title">Semenanjung Malaysia · 13 PO</div><div class="po-directory-grid">${mk('barat')}</div></div><div><div class="directory-title">Malaysia Timur · 2 PO</div><div class="po-directory-grid east">${mk('timur')}</div></div></div><div class="outlet-note" style="margin-top:9px">Pilih nama PO untuk zum lokasi dan lihat maklumat logistik. Warna status PO ialah harga sebenar (Power BI Master (AMI)).</div>`;
   $('poDirectory')
     .querySelectorAll('[data-po]')
     .forEach((b) => (b.onclick = () => selectPO(b.dataset.po)));
@@ -736,33 +739,26 @@ function renderKpis() {
     : 0;
   // Angka kad = PO utama + PO tambahan (dicampur). Pecahan tidak dipaparkan; disimpan dalam data-utama /
   // data-tambahan pada kad (untuk ujian dan tooltip).
-  const kad = (label, s, foot, cl) => {
+  const kad = (label, s, cl) => {
     const u = HD.sedia ? bil(s) : null;
     const t = bilTbh(s);
-    return [label, u == null ? null : u + t, foot, cl, u, t];
+    return [label, u == null ? null : u + t, cl, u, t];
   };
   const items = [
-    [
-      'PO Dalam Tapisan',
-      pos.length + tbh.length,
-      tbh.length ? 'PO utama dan PO tambahan dalam tapisan' : 'Daripada 15 PO yang dipetakan',
-      'cyan',
-      pos.length,
-      tbh.length,
-    ],
-    kad(`PO ${labels.merah}`, 'merah', 'Merah · 1 daerah merah atau lebih', 'red'),
-    kad(`PO ${labels.kuning}`, 'kuning', 'Kuning · 30% daerah kuning atau purata PO kuning', 'yellow'),
-    kad(`PO ${labels.hijau}`, 'hijau', 'Hijau · tiada daerah merah, data cukup', 'green'),
-    kad('PO Tiada Ambang', 'kelabu', 'Kelabu · data daerah tidak cukup', 'grey'),
-    ['Isu Komoditi', isu == null ? null : isu + isuTbh, 'Kunci harga merah atau kuning', 'red', isu, isuTbh],
+    ['Dalam Tapisan', pos.length + tbh.length, 'cyan', pos.length, tbh.length],
+    kad(labels.merah, 'merah', 'red'),
+    kad(labels.kuning, 'kuning', 'yellow'),
+    kad(labels.hijau, 'hijau', 'green'),
+    kad('Tiada Ambang', 'kelabu', 'grey'),
+    ['Isu Komoditi', isu == null ? null : isu + isuTbh, 'red', isu, isuTbh],
   ];
   $('kpis').innerHTML = items
-    .map(([label, value, foot, cl, u, t]) => {
+    .map(([label, value, cl, u, t]) => {
       const dat =
         u == null ? '' : ` data-utama="${u}" data-tambahan="${tbh.length ? t : 0}"`;
       const tip =
         u != null && tbh.length ? ` title="${fmt(u)} PO utama + ${fmt(t)} PO tambahan"` : '';
-      return `<article class="kpi ${cl}"${dat}${tip}><div class="kpi-label">${label}</div><div class="kpi-value">${value == null ? '…' : fmt(value)}</div><div class="kpi-foot">${foot}</div></article>`;
+      return `<article class="kpi ${cl}"${dat}${tip}><div class="kpi-label">${label}</div><div class="kpi-value">${value == null ? '…' : fmt(value)}</div></article>`;
     })
     .join('');
   if ($('actionCount')) $('actionCount').textContent = actions.length;
@@ -969,7 +965,7 @@ function renderMap() {
       el.append(mapChild('span', 'halo'), mapChild('span', 'core'));
       if (!state.po) {
         const [sauh, lx = 0, ly = 0] = labelShift[p.id] || ['r'];
-        const t = mapChild('span', `map-label po-label sauh-${sauh}`, p.label);
+        const t = mapChild('span', `map-label po-label sauh-${sauh}`, p.name);
         t.style.setProperty('--lx', lx + 'px');
         t.style.setProperty('--ly', ly + 'px');
         el.append(t);
@@ -2112,9 +2108,7 @@ function amaranPoSenaraiHTML(p) {
   const kelas = { merah: 'red', kuning: 'yellow', hijau: 'green', kelabu: 'grey' };
   const baris = tunjuk.map((r) => {
     const a = r.amaranPo;
-    const d = a.daerah;
-    const ringkas = `${d.merah} ${labels.merah} · ${d.kuning} ${labels.kuning} · ${d.hijau} ${labels.hijau} · ${d.kelabu} tiada data (daripada ${d.jumlah} daerah)`;
-    return `<div class="ph-amaran${arahKelas(r, a.status)}"><div class="ph-amaran-tajuk"><i class="dot ${kelas[a.status]}"></i>${HARGADB.arahHTML(r, { ringkas: true })}<b>${esc(namaRekod(r))}</b> · ${esc(PERINGKAT_NAMA[r.peringkat])}${r.harga == null ? '' : ` · ${money(r.harga)}`} · ${labels[a.status]}</div><div class="ph-amaran-sebab">${esc(a.sebab)}</div><div class="ph-amaran-daerah">${esc(ringkas)}</div>${NotaAmbang.butiranHTML(r)}</div>`;
+    return `<div class="ph-amaran${arahKelas(r, a.status)}"><div class="ph-amaran-tajuk"><i class="dot ${kelas[a.status]}"></i>${HARGADB.arahHTML(r, { ringkas: true })}<b>${esc(namaRekod(r))}</b> · ${esc(PERINGKAT_NAMA[r.peringkat])}${r.harga == null ? '' : ` · ${money(r.harga)}`} · ${labels[a.status]}</div><div class="ph-amaran-sebab">${esc(a.sebab)}</div>${NotaAmbang.butiranHTML(r, { peta: true })}</div>`;
   });
   const mg = rr[0].minggu && rr[0].minggu.iso ? ` · minggu ${rr[0].minggu.iso}` : '';
   const tajuk = isu.length
@@ -2155,7 +2149,7 @@ function amaranDaerahSenaraiHTML(pos, district) {
       ? `<ol class="ph-sebab-senarai">${sebab.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>`
       : `<span>${esc(r.sebab || '—')}</span>`;
     const kv = (k, v) => `<div class="ph-kv"><span>${k}</span><b>${v}</b></div>`;
-    return `<div class="ph-amaran ph-amaran-butir${arahKelas(r, st)}"><div class="ph-amaran-tajuk"><i class="dot ${kelas[st] || 'grey'}"></i>${HARGADB.arahHTML(r, { ringkas: true })}<b>${esc(kom)}</b></div>${kv('Varieti', esc(vr))}${kv('Peringkat', esc(PERINGKAT_NAMA[r.peringkat] || r.peringkat))}${kv('Harga semasa', r.harga == null ? '—' : `${money(r.harga)}${r.unit ? ' / ' + esc(r.unit) : ''}`)}${kv('Status', `<span class="status-text status-${st}">${esc(labels[st] || labels.kelabu)}</span>`)}<div class="ph-kv ph-kv-sebab"><span>Sebab amaran</span>${sebabHTML}</div>${gantiHTML(r)}${NotaAmbang.butiranHTML(r)}</div>`;
+    return `<div class="ph-amaran ph-amaran-butir${arahKelas(r, st)}"><div class="ph-amaran-tajuk"><i class="dot ${kelas[st] || 'grey'}"></i>${HARGADB.arahHTML(r, { ringkas: true })}<b>${esc(kom)}</b></div>${kv('Varieti', esc(vr))}${kv('Peringkat', esc(PERINGKAT_NAMA[r.peringkat] || r.peringkat))}${kv('Harga semasa', r.harga == null ? '—' : `${money(r.harga)}${r.unit ? ' / ' + esc(r.unit) : ''}`)}${kv('Status', `<span class="status-text status-${st}">${esc(labels[st] || labels.kelabu)}</span>`)}<div class="ph-kv ph-kv-sebab"><span>Sebab amaran</span>${sebabHTML}</div>${gantiHTML(r)}${NotaAmbang.butiranHTML(r, { peta: true })}</div>`;
   });
   const mg = rr[0].minggu && rr[0].minggu.iso ? ` · minggu ${rr[0].minggu.iso}` : '';
   const tajuk = isu.length
@@ -2315,7 +2309,7 @@ function renderOutlets() {
     `${logistikStatsHTML(l)}${share}<div class="outlet-note">Sumber: infografik kesiapsiagaan logistik PO. Kadar penggunaan / baki semasa <b>tidak dinyatakan</b> dalam infografik.</div>`;
 }
 
-/* ===== Panel harga (harga sebenar DB Harga) ===== */
+/* ===== Panel harga (harga sebenar Power BI Master (AMI)) ===== */
 const lokasiRekod = (r) => `${namaKom(r.daerah || r.negeri)}, ${negeriRekod(r)}`;
 const namaRekod = (r) =>
   namaKom(r.commodity) + (r.variety && r.variety !== r.commodity ? ' · ' + namaKom(r.variety) : '');
@@ -2358,7 +2352,7 @@ function renderLists() {
       ? rows
           .map(
             (r) =>
-              `<div class="price-row" data-record="${esc(kunciRekod(r))}"><div><div class="price-name">${esc(namaRekod(r))}</div><div class="price-loc">${esc(lokasiRekod(r))} · ${esc(r.unit || '')} ${statusHTML(r.status)}${HARGADB.arahHTML(r, { ringkas: true })}</div>${sebabHadHTML(r)}${gantiHTML(r)}</div><div class="price-value value-${dir}">${r.harga == null ? '<span class="price-kosong">Tiada harga ladang</span>' : money(r.harga)}</div></div>`,
+              `<div class="price-row" data-record="${esc(kunciRekod(r))}"><div><div class="price-name">${esc(namaRekod(r))}</div><div class="price-loc">${esc(lokasiRekod(r))} · ${esc(r.unit || '')} ${statusHTML(r.status, true)}${HARGADB.arahHTML(r, { ringkas: true })}</div>${sebabHadHTML(r)}${gantiHTML(r)}</div><div class="price-value value-${dir}">${r.harga == null ? '<span class="price-kosong">Tiada harga ladang</span>' : money(r.harga)}</div></div>`,
           )
           .join('')
       : '<div class="empty">Tiada rekod mengikut penapis. Tukar “Mod senarai” kepada semua komoditi.</div>';
@@ -2421,13 +2415,13 @@ function renderCompare() {
     if (nota)
       nota.textContent = `Minggu ${julat(m.mula, m.akhir)} ${m.akhir.slice(0, 4)}${m.separa ? ' (separa)' : ''} berbanding ${julat(sMula, sAkhir)}`;
     if (thS)
-      thS.innerHTML = `SEBELUM<br><span class="th-tarikh">${esc(julat(sMula, sAkhir))}</span>`;
+      thS.innerHTML = `Sebelum<br><span class="th-tarikh">${esc(julat(sMula, sAkhir))}</span>`;
     if (thT)
-      thT.innerHTML = `TERKINI<br><span class="th-tarikh">${esc(julat(m.mula, m.akhir))}</span>`;
+      thT.innerHTML = `Terkini<br><span class="th-tarikh">${esc(julat(m.mula, m.akhir))}</span>`;
   } else {
     if (nota) nota.textContent = 'Harga mingguan sebenar';
-    if (thS) thS.innerHTML = 'MINGGU<br>SEBELUM';
-    if (thT) thT.innerHTML = 'MINGGU<br>TERKINI';
+    if (thS) thS.innerHTML = 'Minggu<br>Sebelum';
+    if (thT) thT.innerHTML = 'Minggu<br>Terkini';
   }
   // Warna trend ikut status amaran komoditi itu (merah/kuning/hijau/kelabu), bukan tanda +/-
   const warnaTrend = { merah: 'trend-merah', kuning: 'trend-kuning', hijau: 'trend-hijau' };
@@ -2663,9 +2657,10 @@ function renderAll() {
   renderQueue();
   renderScenarioPanel();
   const selected = state.po ? poById[state.po] : null;
+  $('analyticsScope').hidden = !selected;
   $('analyticsScope').textContent = selected
     ? `Tertapis: ${selected.name} · ${selected.negeri} / ${state.daerah || 'Semua daerah'} · ${state.issues ? 'komoditi bermasalah' : 'semua komoditi'}`
-    : `Paparan lalai: ${state.issues ? 'komoditi bermasalah' : 'semua komoditi'} ${state.negeri === 'all' ? 'seluruh kawasan pilihan' : 'negeri ' + state.negeri}`;
+    : '';
   $('scopeChip').textContent = selected
     ? `◉ ${selected.name} · ${selected.negeri} ${state.daerah ? '· ' + state.daerah : ''}`
     : state.negeri === 'all'
@@ -2698,7 +2693,7 @@ function openActionModal(recordId, opts) {
     ? `<div class="modal-grid"><div class="modal-card"><b>Logistik PO (berdasarkan infografik)</b><div style="margin-top:10px">Kenderaan: ${p.logistik.kenderaan} buah · Muatan: ${p.logistik.muatanMT} MT</div><div>Bilik sejuk: ${p.logistik.bilikSejuk} unit</div><div>Kapasiti simpanan: ${p.logistik.kapasitiSimpananMT} MT</div><div class="note">${p.logistik.shared ? 'Angka gabungan: ' + p.logistik.pemilikBersama.join(' + ') : 'Angka PO daripada infografik'}. Baki sebenar tidak tersedia.</div></div></div>`
     : '<div class="modal-card"><b>Tiada PO ditugaskan</b><div class="note">Daerah ini belum dipetakan kepada mana-mana PO.</div></div>';
   $('modalMount').innerHTML =
-    `<div class="modal-back" id="modalBack"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><div><div class="eyebrow">REKOD INTERVENSI · HARGA SEBENAR (DB Harga)</div><h2 id="modalTitle">${esc(r.komoditi)} · ${esc(r.daerah)}</h2></div><button class="close-x" id="modalClose" aria-label="Tutup">×</button></div><div class="modal-body"><div class="modal-card"><div style="display:flex;justify-content:space-between;gap:10px"><b>${esc(p ? p.name : 'Tiada PO')} / ${esc(r.negeri)}</b>${statusRekodHTML(r)}</div><div class="note" style="margin-top:6px">${esc(r.info)}</div></div>${kadPO}<div class="modal-grid"><label>Jenis intervensi<select id="actionType"><option>Semakan pergerakan harga</option><option>Pengalihan bekalan</option><option>Penyelarasan jualan di outlet</option><option>Pemantauan bersama PO</option></select></label><label>Status tindakan<select id="actionStatus"><option>Dalam tindakan</option><option>Untuk semakan</option><option>Selesai</option></select></label></div><label style="display:block;margin-top:12px">Catatan tindakan<textarea id="actionNote" placeholder="Contoh: Semakan trend harga dan koordinasi dengan PO."></textarea></label><div class="note" style="margin-top:7px">Tindakan ini hanya direkodkan dalam pelayar tempatan. Tiada penghantaran kepada FAMA.</div></div><div class="modal-actions"><button class="button ghost" id="actionCancel">Batal</button><button class="button" id="saveAction">✓ Rekod Tindakan</button></div></section></div>`;
+    `<div class="modal-back" id="modalBack"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><div><div class="eyebrow">REKOD INTERVENSI · HARGA SEBENAR (Power BI Master (AMI))</div><h2 id="modalTitle">${esc(r.komoditi)} · ${esc(r.daerah)}</h2></div><button class="close-x" id="modalClose" aria-label="Tutup">×</button></div><div class="modal-body"><div class="modal-card"><div style="display:flex;justify-content:space-between;gap:10px"><b>${esc(p ? p.name : 'Tiada PO')} / ${esc(r.negeri)}</b>${statusRekodHTML(r)}</div><div class="note" style="margin-top:6px">${esc(r.info)}</div></div>${kadPO}<div class="modal-grid"><label>Jenis intervensi<select id="actionType"><option>Semakan pergerakan harga</option><option>Pengalihan bekalan</option><option>Penyelarasan jualan di outlet</option><option>Pemantauan bersama PO</option></select></label><label>Status tindakan<select id="actionStatus"><option>Dalam tindakan</option><option>Untuk semakan</option><option>Selesai</option></select></label></div><label style="display:block;margin-top:12px">Catatan tindakan<textarea id="actionNote" placeholder="Contoh: Semakan trend harga dan koordinasi dengan PO."></textarea></label><div class="note" style="margin-top:7px">Tindakan ini hanya direkodkan dalam pelayar tempatan. Tiada penghantaran kepada FAMA.</div></div><div class="modal-actions"><button class="button ghost" id="actionCancel">Batal</button><button class="button" id="saveAction">✓ Rekod Tindakan</button></div></section></div>`;
   if (opts && opts.note) $('actionNote').value = opts.note;
   const close = () => {
     $('modalMount').innerHTML = '';

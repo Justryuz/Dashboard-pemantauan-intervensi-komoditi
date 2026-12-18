@@ -207,19 +207,19 @@
                   <div class="lg-kumpulan" aria-label="Status Harga">
                     <span class="lg-tajuk">Status Harga</span>
                     <div class="lg-isi">
-                      <span class="legend-item"><i class="dot green"></i>Hijau: Stabil</span
-                      ><span class="legend-item"><i class="dot yellow"></i>Kuning: Perlu Perhatian</span
-                      ><span class="legend-item"><i class="dot red"></i>Merah: Kritikal</span
-                      ><span class="legend-item"><i class="dot grey"></i>Kelabu: Tiada ambang</span>
+                      <span class="legend-item"><i class="dot green"></i>Stabil</span
+                      ><span class="legend-item"><i class="dot yellow"></i>Perlu Perhatian</span
+                      ><span class="legend-item"><i class="dot red"></i>Kritikal</span
+                      ><span class="legend-item"><i class="dot grey"></i>Tiada ambang</span>
                     </div>
                   </div>
                   <div class="lg-kumpulan" aria-label="Arah Amaran">
                     <span class="lg-tajuk">Arah Amaran</span>
                     <div class="lg-isi legend-arah" title="Arah amaran harga">
                       <span class="legend-item"
-                        ><span class="arah-harga arah-naik" title="Harga naik" aria-label="Harga naik">▲</span>Amaran harga naik</span
+                        ><span class="arah-harga arah-naik" title="Harga Naik" aria-label="Harga Naik">▲</span>Amaran Harga Naik</span
                       ><span class="legend-item"
-                        ><span class="arah-harga arah-turun" title="Harga turun" aria-label="Harga turun">▼</span>Amaran harga turun (ladang, borong dan runcit)</span>
+                        ><span class="arah-harga arah-turun" title="Harga Turun" aria-label="Harga Turun">▼</span>Amaran Harga Turun (Ladang, Borong Dan Runcit)</span>
                     </div>
                   </div>
                 </div>
@@ -284,8 +284,8 @@
                     </div>
                   </div>
                   <!-- Diisi oleh lapisan-amaran.js bila lapisan Amaran Rasmi aktif; tersembunyi jika kosong -->
-                  <div class="lg-kumpulan" aria-label="Amaran Rasmi">
-                    <span class="lg-tajuk">Amaran Rasmi</span>
+                  <div class="lg-kumpulan" aria-label="MetMalaysia">
+                    <span class="lg-tajuk">MetMalaysia</span>
                     <div class="lg-isi" id="legendAmaranSlot"></div>
                   </div>
                 </div>
@@ -433,9 +433,7 @@
           <div class="analytics-header">
             <div>
               <h2>Analisis Harga &amp; Perbandingan</h2>
-              <div class="note" id="analyticsScope">
-                Paparan lalai: komoditi bermasalah seluruh negara
-              </div>
+              <div class="note" id="analyticsScope" hidden></div>
               <div class="harga-lencana-baris" id="hargaLencana" role="status"></div>
             </div>
             <span class="tag" id="scopeChip">◉ Seluruh Malaysia</span>
@@ -519,10 +517,10 @@
                 <table class="table">
                   <thead>
                     <tr>
-                      <th>LOKASI<br />KOMODITI · PERINGKAT</th>
-                      <th class="number" id="compareThSebelum">MINGGU<br />SEBELUM</th>
-                      <th class="number" id="compareThTerkini">MINGGU<br />TERKINI</th>
-                      <th class="number">TREND<br />(%)</th>
+                      <th>Lokasi<br />Komoditi · Peringkat</th>
+                      <th class="number" id="compareThSebelum">Minggu<br />Sebelum</th>
+                      <th class="number" id="compareThTerkini">Minggu<br />Terkini</th>
+                      <th class="number">Trend<br />(%)</th>
                     </tr>
                   </thead>
                   <tbody id="compareBody"></tbody>
@@ -648,7 +646,6 @@
       <div id="viewIntervensi" class="iv-view" role="tabpanel" aria-labelledby="ivTabIv" hidden>
         <section class="iv-head" aria-label="Tajuk halaman">
           <h2>Dashboard Intervensi Komoditi</h2>
-          <div class="iv-sub">Pemantauan Harga, Bekalan dan Cadangan Intervensi Pasaran</div>
           <div class="iv-harga-lencana" id="ivHargaLencana"></div>
         </section>
         <div class="harga-keadaan" id="ivHargaKeadaan" hidden></div>
@@ -737,7 +734,7 @@
           <div class="iv-note">
             Ambang Perlu Perhatian antara 1 hingga 50. Ambang Kritikal mesti lebih besar daripada
             ambang Perlu Perhatian dan tidak melebihi 90. Ambang ini ialah tetapan pengguna dan
-            tidak menentukan status harga, yang diambil daripada DB Harga.
+            tidak menentukan status harga, yang diambil daripada Power BI Master (AMI).
           </div>
         </details>
         <div class="iv-grid-top">
@@ -745,13 +742,6 @@
             <div class="iv-ptitle">
               <div>
                 <h3 id="ivMapT">Peta Geospasial Malaysia</h3>
-                <div
-                  class="note"
-                  title="Semenanjung, Sabah dan Sarawak. Klik PO untuk zum, kawasan daerah dan institusi harga."
-                >
-                  Semenanjung, Sabah dan Sarawak. Klik PO untuk zum, kawasan daerah dan institusi
-                  harga.
-                </div>
               </div>
               <div class="iv-chips" id="ivMapChips"></div>
             </div>
@@ -783,7 +773,7 @@
                   PASARAN
                 </button>
               </div>
-              <div class="iv-mhint" id="ivMapHint"></div>
+              <div class="iv-mhint" id="ivMapHint" title="Amaran apabila harga melepasi siling atau turun di bawah lantai"></div>
             </div>
             <div class="iv-map-frame">
               <div
@@ -828,10 +818,6 @@
             <div class="iv-ptitle">
               <div>
                 <h3 id="ivLogT">Kapasiti Logistik Pusat Operasi</h3>
-                <div class="note" id="ivLogNote">
-                  Kapasiti maksimum kenderaan, muatan, bilik sejuk dan simpanan PO terpilih
-                  (infografik).
-                </div>
               </div>
               <div class="iv-chips" id="ivLogChips"></div>
             </div>
@@ -841,12 +827,6 @@
             <div class="iv-ptitle">
               <div>
                 <h3 id="ivPriT">Senarai Keutamaan Intervensi</h3>
-                <div
-                  class="note"
-                  title="Isu harga mengikut lokasi serta komoditi, disusun mengikut skor keutamaan."
-                >
-                  Isu harga mengikut lokasi serta komoditi, disusun mengikut skor keutamaan.
-                </div>
               </div>
               <div class="iv-chips" id="ivPriChips"></div>
             </div>
@@ -967,8 +947,8 @@
                 <h3 class="iv-sr" id="ivMarT">Simulasi Margin &amp; Harga AI</h3>
                 <div class="iv-md-sub">
                   <div class="note">
-                    Harga semasa PO (DB Harga) dan cadangan harga belian ladang serta jualan borong
-                    PO.
+                    Harga semasa PO menggunakan purata mingguan AMI (Power BI Master, Isnin–Ahad).
+                    Cadangan harga PO menggunakan purata mingguan AMI Borong.
                   </div>
                   <div class="iv-chips" id="ivMarChips"></div>
                 </div>
