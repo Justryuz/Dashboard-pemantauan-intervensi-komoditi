@@ -214,7 +214,11 @@ function poStatus(p, district = null) {
   });
   return HARGADB.statusTerburuk(st);
 }
-const statusRekodPo = (r) => (r.amaranPo ? r.amaranPo.status : r.status);
+const statusRekodPo = HARGADB.statusRekodPo;
+function isuRekodPo(r) {
+  const status = statusRekodPo(r);
+  return status === 'merah' || status === 'kuning';
+}
 // Arah amaran PO (ikut penapis): Set {'naik','turun'} daripada kunci merah/kuning semua peringkat.
 function poArah(p) {
   const s = new Set();
@@ -282,7 +286,7 @@ function statePOs() {
 /* Muat data harga bagi penapis semasa. Tiga peringkat x dua aras (PO dan daerah). LADANG dengan mod pengeluar
    (kunci tanpa ladang diganti harga borong berlabel), RUNCIT dan BORONG; semua dengan arah=dua (naik melepasi siling, turun di bawah lantai). */
 function pertanyaanHarga() {
-  // arah=dua: setiap peringkat dinilai dua arah (Intervensi kekal satu arah melalui pertanyaannya sendiri)
+  // arah=dua: setiap peringkat dinilai dua arah
   const asas = { arah: 'dua' };
   if (state.komoditi !== 'all') asas.commodity = state.komoditi;
   if (state.varieti !== 'all') asas.variety = state.varieti;
@@ -704,39 +708,25 @@ function renderPODirectory() {
     .forEach((b) => (b.onclick = () => selectPO(b.dataset.po)));
 }
 function renderKpis() {
-  const pos = statePOs();
+  const padanPO = (p) => !state.po || p.id === state.po;
+  const pos = statePOs().filter(padanPO);
   const bil = (s) => pos.filter((p) => poStatus(p) === s).length;
-  // Isu komoditi = kunci harga (peringkat x PO x komoditi x varieti) berstatus merah atau kuning dalam PO tertapis.
-  const idPO = new Set(pos.map((p) => p.id));
-  const isu = HD.sedia
-    ? PERINGKAT_AMARAN.reduce(
-        (n, pr) =>
-          n +
-          (HD.po[pr] || []).filter(
-            (r) =>
-              idPO.has(r.po) && padanRekod(r) && (r.status === 'merah' || r.status === 'kuning'),
-          ).length,
-        0,
-      )
-    : null;
-  // PO tambahan (bila suis PO Tambahan ON): dikira berasingan sebagai "+N PO tambahan" bagi setiap kad
-  const tbh = statePOTambahan();
+  const tbh = statePOTambahan().filter(padanPO);
   const bilTbh = (s) => tbh.filter((p) => poStatus(p) === s).length;
-  const isuTbh = HD.sedia
-    ? tbh.reduce(
-        (n, p) =>
-          n +
-          PERINGKAT_AMARAN.reduce(
-            (m, pr) =>
-              m +
-              ((HD.idxPO[pr] && HD.idxPO[pr].get(p.id)) || []).filter(
-                (r) => padanRekod(r) && (r.status === 'merah' || r.status === 'kuning'),
-              ).length,
-            0,
-          ),
-        0,
-      )
-    : 0;
+  // Satu isu bagi setiap PO, peringkat, komoditi dan varieti, tanpa menggandakan daerah.
+  function kiraIsu(senarai) {
+    let jumlah = 0;
+    for (const p of senarai) {
+      for (const pr of PERINGKAT_AMARAN) {
+        for (const r of HD.idxPO[pr]?.get(p.id) || []) {
+          if (padanRekod(r) && isuRekodPo(r)) jumlah++;
+        }
+      }
+    }
+    return jumlah;
+  }
+  const isu = HD.sedia ? kiraIsu(pos) : null;
+  const isuTbh = HD.sedia ? kiraIsu(tbh) : 0;
   // Angka kad = PO utama + PO tambahan (dicampur). Pecahan tidak dipaparkan; disimpan dalam data-utama /
   // data-tambahan pada kad (untuk ujian dan tooltip).
   const kad = (label, s, cl) => {
@@ -745,10 +735,10 @@ function renderKpis() {
     return [label, u == null ? null : u + t, cl, u, t];
   };
   const items = [
-    ['Dalam Tapisan', pos.length + tbh.length, 'cyan', pos.length, tbh.length],
-    kad(labels.merah, 'merah', 'red'),
-    kad(labels.kuning, 'kuning', 'yellow'),
-    kad(labels.hijau, 'hijau', 'green'),
+    ['Bilangan PO Dalam Tapisan', pos.length + tbh.length, 'cyan', pos.length, tbh.length],
+    kad('Bilangan PO ' + labels.merah, 'merah', 'red'),
+    kad('Bilangan PO ' + labels.kuning, 'kuning', 'yellow'),
+    kad('Bilangan PO ' + labels.hijau, 'hijau', 'green'),
     kad('Tiada Ambang', 'kelabu', 'grey'),
     ['Isu Komoditi', isu == null ? null : isu + isuTbh, 'red', isu, isuTbh],
   ];
@@ -2103,7 +2093,7 @@ function amaranPoSenaraiHTML(p) {
       b.amaranPo.daerah.merah - a.amaranPo.daerah.merah ||
       b.amaranPo.daerah.kuning - a.amaranPo.daerah.kuning,
   );
-  const isu = rr.filter((r) => ['merah', 'kuning'].includes(statusRekodPo(r)));
+  const isu = rr.filter(isuRekodPo);
   const tunjuk = isu.length ? isu : rr;
   const kelas = { merah: 'red', kuning: 'yellow', hijau: 'green', kelabu: 'grey' };
   const baris = tunjuk.map((r) => {

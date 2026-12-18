@@ -326,7 +326,7 @@
   function ivPickRow(rows) {
     let best = null;
     const key = (r) => [
-      STATUS_W[r.amaranPo ? r.amaranPo.status : r.status] ?? -1,
+      STATUS_W[HARGADB.statusRekodPo(r)] ?? -1,
       fin(r.harga) ? 1 : 0,
       Math.abs(r.z || 0),
     ];
@@ -380,7 +380,7 @@
       priceLevel: STAGE_LABEL[r.peringkat] || r.peringkat,
       grade: null,
       gradeNote: 'gred tidak tersedia dalam data sedia ada',
-      statusKongsi: (r.amaranPo ? r.amaranPo.status : r.status) || null,
+      statusKongsi: HARGADB.statusRekodPo(r) || null,
       sebabKongsi: (r.amaranPo ? r.amaranPo.sebab : r.sebab) || '',
       ganti: r.ganti || null,
       perubahan: r.perubahan || null,
@@ -466,7 +466,7 @@
     kritikal: labels.merah,
     tiada: labels.kelabu,
   };
-  // Penunjuk harga setiap mod: Bekalan = harga Borong (turun), Pasaran = harga Runcit (naik)
+  // Penunjuk harga setiap mod: Bekalan = harga Borong, Pasaran = harga Runcit (kedua-duanya dua arah)
   const MODE_STAGE = { pengeluar: 'Borong', pengguna: 'Runcit' };
   const _recCache = {};
   function computeRecs(mode) {
@@ -510,7 +510,7 @@
       IV_COMM.forEach((c) => {
         if (adaDaerah.has(po.id + '|' + c.id)) return;
         const rw = ivPoRow(po.id, c.id, stage);
-        const st = rw && (rw.amaranPo ? rw.amaranPo.status : rw.status);
+        const st = rw && HARGADB.statusRekodPo(rw);
         if (st !== 'merah' && st !== 'kuning') return;
         const price = ivPriceFromRow(rw);
         const cls = ivClassify(mode, price);
@@ -999,7 +999,7 @@
       if (!commOk(c.id)) return;
       const rw = ivPoRow(poId, c.id, stage);
       if (!rw) return;
-      const lv = AMARAN_LV[rw.amaranPo ? rw.amaranPo.status : rw.status];
+      const lv = AMARAN_LV[HARGADB.statusRekodPo(rw)];
       if (lv) l = worst(l === 'tiada' ? 'normal' : l, lv);
     });
     return l;
@@ -2040,7 +2040,7 @@
     IV_COMM.filter((c) => commOk(c.id)).forEach((c) =>
       ivDbPairs(c.id).forEach(([k, v]) => pasang.set(k + '|' + v, c.id)),
     );
-    const st = (r) => (r.amaranPo ? r.amaranPo.status : r.status);
+    const st = HARGADB.statusRekodPo;
     const rr = [...((IVH.idxPO[pr] && IVH.idxPO[pr].values()) || [])].filter(
       (r) => r.po === p.id && pasang.has(r.commodity + '|' + r.variety),
     );
@@ -2762,7 +2762,7 @@
       : null;
     if (rec && rec.poId === po && rec.commodityId === cid && rec.price.arah) return rec.price.arah;
     const rw = po ? ivPoRow(po, cid, MODE_STAGE[s.selectedMode]) : null;
-    const st = rw ? (rw.amaranPo ? rw.amaranPo.status : rw.status) : null;
+    const st = rw ? HARGADB.statusRekodPo(rw) : null;
     const a = rw && (st === 'merah' || st === 'kuning') ? HARGADB.arah(rw) : null;
     return a || (s.selectedMode === 'pengeluar' ? 'turun' : 'naik');
   }

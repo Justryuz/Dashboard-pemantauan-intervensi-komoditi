@@ -142,7 +142,7 @@ const ok = (nama, cond, info) => {
         kump,
       );
 
-      // KPI: kekal 15, nota +N
+      // KPI merangkumi kedua-dua kumpulan PO apabila tiada pilihan khusus.
       const kpi = await ev(() => {
         const k = [...document.querySelectorAll('#kpis .kpi')].find((x) =>
           /Dalam Tapisan/.test(x.innerText),
@@ -463,10 +463,22 @@ const ok = (nama, cond, info) => {
       }));
       ok(T + 'suis ON semula: 23 petak dan disimpan', on2.petak === 23 && on2.simpan === '1', on2);
 
+      await page.select('#filterState', 'kelantan');
+      const kotaBharu = await ev(() => {
+        const kad = document.querySelector('#kpis .kpi');
+        return [state.po, kad.querySelector('.kpi-value').textContent.trim(), kad.dataset.tambahan];
+      });
+      ok(T + 'Kota Bharu sahaja tanpa Machang', kotaBharu.join() === 'kelantan,1,0', kotaBharu);
+      await page.select('#filterState', 'all');
+      const kelantan = await ev(() => document.querySelector('#kpis .kpi-value').textContent.trim());
+      ok(T + 'Semua PO Kelantan termasuk Machang', kelantan === '2', kelantan);
+
       // OFF ketika PO tambahan dipilih -> pilihan dilepaskan
       await ev(() => selectPO('tbh-tangkak'));
       await sedia(page);
       await sleep(600);
+      const jumlah = await ev(() => document.querySelector('#kpis .kpi-value').textContent.trim());
+      ok(T + 'Hanya PO tambahan Tangkak dikira', jumlah === '1', jumlah);
       await page.click('[data-po-tbh-btn]');
       await sleep(700);
       const lepas = await ev(() => ({

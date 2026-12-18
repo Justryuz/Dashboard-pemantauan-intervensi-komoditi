@@ -125,6 +125,10 @@
     for (const s of senarai) if (s in BOBOT && BOBOT[s] > BOBOT[t]) t = s;
     return t;
   }
+  // Kedua-dua tab menggunakan amaran gabungan daerah jika disediakan oleh pelayan.
+  function statusRekodPo(r) {
+    return r.amaranPo ? r.amaranPo.status : r.status;
+  }
   const RM = (x) => 'RM ' + Number(x).toFixed(2);
   // Arah amaran harga: 'naik' (beban pengguna, runcit) atau 'turun' (beban pengeluar, ladang/borong).
   // Pelayan memberi r.arah; jika tiada (cache lama), diterbitkan daripada peringkat.
@@ -148,7 +152,7 @@
   function arahHTML(r, opsyen = {}) {
     const a = arah(r);
     if (!a) return '';
-    const st = r.amaranPo ? r.amaranPo.status : r.status;
+    const st = statusRekodPo(r);
     if (!opsyen.sentiasa && st !== 'merah' && st !== 'kuning') return '';
     // Peratus hanya jika sama arah dengan amaran (amaran z/lantai/siling boleh berlaku walaupun minggu ini bergerak sebaliknya)
     const ok =
@@ -221,6 +225,7 @@
     tajuk,
     tiadaData: (v) => TIADA.has(v),
     statusTerburuk,
+    statusRekodPo,
     BOBOT,
     RM,
     arah,

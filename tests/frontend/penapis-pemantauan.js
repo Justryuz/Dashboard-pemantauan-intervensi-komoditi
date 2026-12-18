@@ -158,7 +158,7 @@ const IDS = [
       await opsi('filterState'),
     );
     const kSel = await kpi();
-    ok('KPI Dalam Tapisan = 2 (Selangor)', kSel['Dalam Tapisan'] === '2', kSel);
+    ok('KPI Dalam Tapisan = 2 (Selangor)', kSel['Bilangan PO Dalam Tapisan'] === '2', kSel);
     const peta = await ev(() => ({
       penanda: document.querySelectorAll('.po-marker').length,
       bil: document.getElementById('mapPOCount').textContent,
@@ -180,11 +180,12 @@ const IDS = [
     );
     await pilih('filterNegeri', 'Perlis');
     ok('Perlis -> Kangar sahaja', (await opsi('filterState')).length === 2);
-    ok('KPI Perlis = 1', (await kpi())['Dalam Tapisan'] === '1');
+    ok('KPI Perlis = 1', (await kpi())['Bilangan PO Dalam Tapisan'] === '1');
 
     // 3. PO menetapkan Negeri, dan berkelakuan seperti klik
     await pilih('filterNegeri', 'all');
     await pilih('filterState', 'simpangrenggam');
+    ok('Hanya PO Simpang Renggam dikira', (await kpi())['Bilangan PO Dalam Tapisan'] === '1');
     const s1 = await ev(() => ({
       negeri: document.getElementById('filterNegeri').value,
       po: state.po,
@@ -331,17 +332,17 @@ const IDS = [
         r0.st[7] === null,
       r0.st,
     );
-    ok('KPI selepas Set Semula = 15 PO', (await kpi())['Dalam Tapisan'] === '15');
+    ok('KPI selepas Set Semula = 15 PO', (await kpi())['Bilangan PO Dalam Tapisan'] === '15');
 
     // 7. KPI mengikut Negeri; CSV mengikut tapisan
     await pilih('filterNegeri', 'Johor');
     const kj = await kpi();
     ok(
       'KPI Johor jumlah = 2',
-      kj['Dalam Tapisan'] === '2' &&
-        +kj['Kritikal'] +
-          +kj['Perlu Perhatian'] +
-          +kj['Stabil'] +
+      kj['Bilangan PO Dalam Tapisan'] === '2' &&
+        +kj['Bilangan PO Kritikal'] +
+          +kj['Bilangan PO Perlu Perhatian'] +
+          +kj['Bilangan PO Stabil'] +
           +kj['Tiada Ambang'] ===
           2,
       kj,

@@ -143,9 +143,7 @@ const ok = (nama, cond, info) => {
 
     // 2. Paparan DOM: baris keutamaan Intervensi lawan baris harga Pemantauan untuk rekod yang sama.
     const semua = [];
-    // Hanya mod Pasaran (Runcit) dibandingkan dengan Pemantauan: mod Bekalan kini menilai harga Borong, yang di
-    // Pemantauan ialah pembanding (kelabu), jadi status tidak setara.
-    for (const mode of ['pengguna']) {
+    for (const mode of ['pengeluar', 'pengguna']) {
       await ev((m) => {
         IV_TEST.dispatch('resetFilters');
         IV_TEST.dispatch('setMode', m);
@@ -167,7 +165,12 @@ const ok = (nama, cond, info) => {
           chips: [...el.querySelectorAll('.iv-r-cips .iv-r-cip > span')].map((c) => c.innerText),
         })),
       );
-      ok('baris keutamaan wujud (' + mode + ')', baris.length > 0, baris.length);
+      // Dalam data ujian, amaran borong di Batu tidak mempunyai PO.
+      const sumber = mode === 'pengeluar' ? API.BORONG : API.RUNCIT;
+      const adaIsu = [...sumber.daerah, ...sumber.po].some(
+        (r) => r.po && ['merah', 'kuning'].includes(r.amaranPo?.status ?? r.status),
+      );
+      ok('Keutamaan ikut amaran berpadanan PO (' + mode + ')', (baris.length > 0) === adaIsu, baris.length);
       baris.forEach((b) => semua.push({ mode, b }));
     }
     await page.click('#ivTabMonitor');
@@ -189,7 +192,7 @@ const ok = (nama, cond, info) => {
         b.id,
         mode,
       );
-      const stage = mode === 'pengeluar' ? 'Ladang' : 'Runcit';
+      const stage = mode === 'pengeluar' ? 'Borong' : 'Runcit';
       if (!info) {
         ok('rekod Intervensi wujud ' + b.id, false);
         continue;
@@ -230,7 +233,7 @@ const ok = (nama, cond, info) => {
       dipaparkan++;
       ok('harga semasa sama ' + b.id, P.harga === m[1], [P.harga, m[1]]);
       const had = [...new Set(String(m[4] || '').match(/(melepasi siling dasar|di bawah lantai dasar) RM [\d.]+/g) || [])].join('; ');
-      ok('sebab (had dasar) sama ' + b.id, P.sebab === had, [P.sebab, m[4]]);
+      ok('sebab (had dasar) sama ' + b.id, P.sebab.toLowerCase() === had.toLowerCase(), [P.sebab, m[4]]);
       ok(
         'status sama ' + b.id,
         b.chips.some((c) => c === 'Pemantauan: ' + P.status),

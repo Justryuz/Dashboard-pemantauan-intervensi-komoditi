@@ -131,7 +131,7 @@ const ok = (nama, cond, info) => {
         .map((o) => o[1])
         .join() === 'Semua PO,PO Dengkil,PO Selayang', // diikuti optgroup 'PO tambahan' (suis ON)
     );
-    ok('KPI Dalam Tapisan = 2', (await kpi())['Dalam Tapisan'] === 2);
+    ok('KPI Dalam Tapisan = 2', (await kpi())['Bilangan PO Dalam Tapisan'] === 2);
     await pilih('filterNegeri', 'all');
     ok(
       'Indikator ada Kelabu',
@@ -152,12 +152,16 @@ const ok = (nama, cond, info) => {
       jangka[id] = ['merah', 'kuning', 'hijau'].find((s) => st.includes(s)) || 'kelabu';
     }
     const k1 = await kpi();
+    const isuPO = [...lad, ...run, ...bor].filter((r) =>
+      ['merah', 'kuning'].includes(r.amaranPo ? r.amaranPo.status : r.status),
+    ).length;
+    ok('Isu Komoditi ikut amaran PO termasuk daerah', k1['Isu Komoditi'] === isuPO, { k1, isuPO });
     const bil = (s) => Object.values(jangka).filter((x) => x === s).length;
     ok(
       'KPI ikut status PO',
-      k1['Kritikal'] === bil('merah') &&
-        k1['Perlu Perhatian'] === bil('kuning') &&
-        k1['Stabil'] === bil('hijau') &&
+      k1['Bilangan PO Kritikal'] === bil('merah') &&
+        k1['Bilangan PO Perlu Perhatian'] === bil('kuning') &&
+        k1['Bilangan PO Stabil'] === bil('hijau') &&
         k1['Tiada Ambang'] === bil('kelabu'),
       { k1, jangka },
     );
@@ -207,7 +211,7 @@ const ok = (nama, cond, info) => {
     const kb = await kpi();
     ok(
       'BAYAM: semua PO kelabu',
-      kb['Tiada Ambang'] === 15 && kb['Stabil'] === 0 && kb['Kritikal'] === 0,
+      kb['Tiada Ambang'] === 15 && kb['Bilangan PO Stabil'] === 0 && kb['Bilangan PO Kritikal'] === 0,
       kb,
     );
     ok(
